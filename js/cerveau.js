@@ -34,7 +34,8 @@
   var FILS = [
     ['nomades', 'avis'], ['cac40', 'bdf'], ['cac40', 'freestyle'], ['avis', 'shino'], ['avis', 't2te'],
     ['terminal', 'reseau'], ['reseau', 'bdf'], ['cam02', 'cac40'], ['cam04', 'reseau'], ['orbite', 'avis'],
-    ['personne', 'note'], ['t2te', 'signal'], ['note', 'shino'], ['nomades', 'terminal']
+    ['personne', 'note'], ['t2te', 'signal'], ['note', 'shino'], ['nomades', 'terminal'],
+    ['donald', 'cac40'], ['donald', 'cam04']
   ];
   function epingle(id) {
     var el = tab.querySelector('[data-fil="' + id + '"]');
