@@ -27,7 +27,7 @@
     ech = mqLarge.matches ? Math.min(1.2, w / 1600) : 0.62;
     tab.style.setProperty('--ech', ech.toFixed(4));
     taille.style.width = Math.round(1600 * ech) + 'px';
-    taille.style.height = Math.round(1100 * ech) + 'px';
+    taille.style.height = Math.round(1600 * ech) + 'px';
   }
 
   /* ---------- Fils rouges ---------- */
@@ -35,7 +35,9 @@
     ['nomades', 'avis'], ['cac40', 'bdf'], ['cac40', 'freestyle'], ['avis', 'shino'], ['avis', 't2te'],
     ['terminal', 'reseau'], ['reseau', 'bdf'], ['cam02', 'cac40'], ['cam04', 'reseau'], ['orbite', 'avis'],
     ['personne', 'note'], ['t2te', 'signal'], ['note', 'shino'], ['nomades', 'terminal'],
-    ['donald', 'cac40'], ['donald', 'cam04']
+    ['donald', 'cac40'], ['donald', 'cam04'],
+    ['affiche', 'avis'], ['carte', 'reseau'], ['carte', 'affiche'], ['negatif', 't2te'], ['negatif', 'carte'],
+    ['studio', 'cam04'], ['accessoires', 'note'], ['compression', 'bdf'], ['studio', 'signal']
   ];
   function epingle(id) {
     var el = tab.querySelector('[data-fil="' + id + '"]');
@@ -168,7 +170,7 @@
     var inactif = t - lampe.dernier > 1800;
     if (inactif && !reduit) {
       lampe.cx = 800 + 600 * Math.sin(t / 2900);
-      lampe.cy = 560 + 360 * Math.sin(t / 2100 + 1.3);
+      lampe.cy = 800 + 640 * Math.sin(t / 2100 + 1.3);
     }
     var k = inactif ? 0.035 : 0.22;
     lampe.x += (lampe.cx - lampe.x) * k;
@@ -275,7 +277,33 @@
         var p = v.play(); if (p && p.catch) p.catch(function () {});
       } else v.pause();
     });
+    if (!lecture) couperStudio();
   }
+
+  /* ---------- Moniteur du studio : un clic pour entendre la session ---------- */
+  var studio = tab.querySelector('.moniteur-son');
+  var studioVideo = studio && studio.querySelector('video');
+  var studioEtat = studio && studio.querySelector('.moniteur-etat');
+  var studioOuvert = false;
+  function couperStudio() {
+    if (!studioOuvert) return;
+    studioOuvert = false;
+    studioVideo.muted = true;
+    studio.setAttribute('aria-pressed', 'false');
+    studioEtat.textContent = 'écouter';
+    if (window.DBV && DBV.son) DBV.son.reprendre();
+  }
+  if (studio) studio.addEventListener('click', function () {
+    if (studioOuvert) { couperStudio(); return; }
+    studioOuvert = true;
+    if (!studioVideo.getAttribute('src')) studioVideo.src = studioVideo.getAttribute('data-src');
+    if (window.DBV && DBV.son) DBV.son.suspendre();
+    studioVideo.muted = false;
+    studioVideo.currentTime = 0;
+    var p = studioVideo.play(); if (p && p.catch) p.catch(function () {});
+    studio.setAttribute('aria-pressed', 'true');
+    studioEtat.textContent = 'son du studio';
+  });
 
   /* ---------- Visibilité ---------- */
   function devenirVisible(oui) {

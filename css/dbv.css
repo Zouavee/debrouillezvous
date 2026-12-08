@@ -350,10 +350,10 @@ h2 { margin: 0; font-family: var(--f-pochoir); font-weight: 900; text-transform:
 .cerveau-lumiere:hover, .cerveau-lumiere[aria-pressed="true"] { background: var(--os); color: var(--noir); }
 .cerveau-glisser { display: none; }
 .tableau-fenetre { position: relative; width: 100%; overflow: hidden; }
-.tableau-taille { position: relative; width: 1280px; height: 880px; }
+.tableau-taille { position: relative; width: 1280px; height: 1280px; }
 .tableau {
   --ech: .8; --mx: 0; --my: 0; --lx: 800; --ly: 550; --lr: 250;
-  position: absolute; left: 0; top: 0; width: 1600px; height: 1100px; overflow: hidden;
+  position: absolute; left: 0; top: 0; width: 1600px; height: 1600px; overflow: hidden;
   transform: scale(var(--ech)); transform-origin: 0 0;
   background:
     radial-gradient(120% 90% at 50% 45%, transparent 40%, rgba(0,0,0,.75)),
@@ -422,6 +422,18 @@ h2 { margin: 0; font-family: var(--f-pochoir); font-weight: 900; text-transform:
 .moniteur p { margin: 0; display: flex; justify-content: space-between; padding: 3px 8px; font-size: 10px; background: var(--signal); color: #000; }
 .moniteur p.rouge { background: var(--alerte); color: #fff; }
 .moniteur video { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: #050505; filter: grayscale(1) contrast(1.6) brightness(.8); }
+.moniteur video.vertical { aspect-ratio: 9 / 16; }
+.moniteur-son { display: block; text-align: left; }
+.moniteur-son[aria-pressed="true"] { border-color: var(--signal); }
+.moniteur-son[aria-pressed="true"] video { filter: grayscale(.2) contrast(1.2); }
+.moniteur-son[aria-pressed="true"] .moniteur-etat::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: #000; animation: pouls .8s steps(2) infinite; }
+.tirage { padding: 8px; background: #f2efe8; box-shadow: 0 24px 50px rgba(0,0,0,.8); }
+.tirage img { width: 100%; height: auto; filter: grayscale(.4) contrast(1.15); transition: filter .4s; }
+.tirage:hover img { filter: none; }
+.tirage figcaption { position: absolute; right: -14px; bottom: 26px; padding: 6px 10px; background: var(--encre); color: var(--os); font-size: 11px; transform: rotate(-4deg); box-shadow: 0 8px 18px rgba(0,0,0,.6); }
+.affiche { display: block; padding: 0; text-align: left; box-shadow: 0 24px 50px rgba(0,0,0,.8); }
+.affiche img { width: 100%; height: auto; }
+.affiche .lire { position: absolute; left: 10px; bottom: -14px; padding: 5px 9px; background: var(--os); color: var(--encre); font-size: 11px; transform: rotate(2deg); }
 .moniteur::after { content: ""; position: absolute; inset: 18px 0 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.45) 0 1px, transparent 1px 3px); pointer-events: none; }
 
 .oscillo, .reseau, .orbite { background: rgba(6,7,8,.94); border: 1px solid var(--gris-2); box-shadow: 0 26px 50px rgba(0,0,0,.8); font-family: var(--f-mono); }
@@ -445,7 +457,7 @@ h2 { margin: 0; font-family: var(--f-pochoir); font-weight: 900; text-transform:
 .orbite text { fill: var(--os-2); font-size: 10px; font-family: var(--f-mono); }
 .orbite-legende { margin: 4px 0 0; text-align: center; font-family: var(--f-note); font-style: italic; font-size: 19px; }
 
-.fils { position: absolute; inset: 0; width: 1600px; height: 1100px; z-index: 20; pointer-events: none; overflow: visible; }
+.fils { position: absolute; inset: 0; width: 1600px; height: 1600px; z-index: 20; pointer-events: none; overflow: visible; }
 .fils path { fill: none; stroke: #c4271a; stroke-width: 2; opacity: .9; stroke-linecap: round; transition: stroke-dashoffset 1.6s var(--ease); }
 .fils circle { fill: #e0331f; stroke: rgba(0,0,0,.5); stroke-width: 1; }
 .fils circle.reflet { fill: rgba(255,255,255,.55); stroke: none; }
