@@ -24,7 +24,8 @@
   var TETES = [
     { id: 'donald', nom: 'Donald' }, { id: 'britney', nom: 'Britney' }, { id: 'manson', nom: 'Manson' },
     { id: 'mehdi', nom: 'Mehdi' }, { id: 'shek', nom: 'Shek' }, { id: 'waluigi', nom: 'Waluigi' },
-    { id: 'architecte', nom: 'L\'architecte', secret: true }
+    { id: 'mercure', nom: 'Mercure B101', secret: true, pouvoir: 'mercure', legende: 'artillerie lourde' },
+    { id: 'architecte', nom: 'Mr Robot', secret: true, pouvoir: 'robot', legende: 'pirate tout' }
   ];
   var ZONES = [
     { nom: 'zone 1 : ciel de Tours', debut: 0 },
@@ -144,6 +145,7 @@
     choc: function () { bruit(0.5, 0.4, 700); bip(150, 0.4, 'square', 0.08, 38); },
     zone: function () { bip(110, 0.9, 'sawtooth', 0.045, 440); bip(165, 0.9, 'sawtooth', 0.03, 660); },
     alerte: function () { bip(700, 0.11, 'square', 0.035); bip(700, 0.11, 'square', 0.035, 0, 0.2); },
+    pirate: function () { [1400, 700, 2100].forEach(function (f, i) { bip(f, 0.05, 'square', 0.03, 0, i * 0.045); }); },
     secret: function () { [523, 659, 784, 1046, 1568].forEach(function (f, i) { bip(f, 0.12 + i * 0.03, 'square', 0.045, 0, i * 0.07); }); bruit(0.25, 0.08, 3000); }
   };
   function son(n) { try { SONS[n](); } catch (e) {} }
@@ -195,7 +197,7 @@
     invasion = DBV.Invasion.creer({
       H: H, W: function () { return W; }, joueur: joueur,
       image: function () { return images[TETES[choix].id]; },
-      bip: bip, bruit: bruit, tactile: tactile(),
+      bip: bip, bruit: bruit, tactile: tactile(), pouvoir: TETES[choix].pouvoir || null,
       secousse: function (v) { secousse = Math.max(secousse, v); },
       flash: function (v) { flash = Math.max(flash, v); },
       vider: viderPourInvasion, fin: finInvasion, mort: mortInvasion
@@ -297,7 +299,8 @@
     { id: 'casting', titre: 'Casting complet', indice: 'chaque tête a sa chance.', texte: 'décoller avec les six têtes.' },
     { id: 'bunker', titre: 'Le bunker', indice: 'le studio est un bunker. restes-y.', texte: 'rester quinze secondes en pause.' },
     { id: 'insomnie', titre: 'Insomniaque', indice: 'les logs s\'effacent à 4 h 15.', texte: 'jouer entre minuit et 4 h 15, heure de Paris.' },
-    { id: 'code', titre: 'Le code', indice: 'le titre cache un bouton. ou un mot.', texte: 'taper b101 dans le menu, ou toucher cinq fois le titre. l\'architecte est à toi.' }
+    { id: 'code', titre: 'Le code B101', indice: 'le titre cache un bouton. ou un mot.', texte: 'taper b101 dans le menu, ou toucher cinq fois le titre : Mercure B101 entre en jeu, avec son artillerie.' },
+    { id: 'mrrobot', titre: 'Mr Robot', indice: 'deux mots collés, comme un pseudo. ou un doigt qui insiste.', texte: 'taper mrrobot dans le menu, ou garder le doigt deux secondes sur le titre : l\'architecte entre en jeu, et il pirate tout.' }
   ];
   var trouves = (function () {
     var o = {};
@@ -307,7 +310,9 @@
   var trouvesPartie = [], tampons = [], pauseT = 0, serieCentre = 0;
   function secret(id) { for (var i = 0; i < SECRETS.length; i++) if (SECRETS[i].id === id) return SECRETS[i]; return null; }
   function nombreTrouves() { return SECRETS.filter(function (s) { return trouves[s.id]; }).length; }
-  function architecteLibre() { return !!(trouves.quinze || trouves.code); }
+  function architecteLibre() { return !!(trouves.quinze || trouves.mrrobot); }
+  function mercureLibre() { return !!trouves.code; }
+  function teteLibre(t) { return !t.secret || (t.id === 'mercure' ? mercureLibre() : architecteLibre()); }
   function decouvrir(id) {
     var s = secret(id);
     if (!s || trouves[id]) return false;
@@ -329,8 +334,9 @@
   }
   // le menu : compteur et liste, les secrets non trouvés ne montrent que leur indice
   function majDossier() {
-    var compte = $('#jeuDossierCompte'), liste = $('#jeuDossierListe');
+    var compte = $('#jeuDossierCompte'), liste = $('#jeuDossierListe'), total = $('#jeuDossierTotal');
     if (compte) compte.textContent = nombreTrouves();
+    if (total) total.textContent = SECRETS.length;
     if (!liste) return;
     liste.textContent = '';
     SECRETS.forEach(function (s) {
@@ -359,23 +365,29 @@
     }
   }
   // le code tapé dans le menu, ou cinq touches rapides sur le titre
-  var codeTape = '', tapsTitre = [];
-  function codeTrouve() {
-    var nouveau = decouvrir('code');
-    var i = TETES.map(function (t) { return t.id; }).indexOf('architecte');
+  var codeTape = '', tapsTitre = [], appuiTitre = 0;
+  function codeTrouve(secretId, teteId) {
+    var nouveau = decouvrir(secretId);
+    var i = TETES.map(function (t) { return t.id; }).indexOf(teteId);
     if (i >= 0) { choix = i; majTete(); }
     var marque = $('.jeu-marque');
     if (marque) { marque.classList.remove('code-trouve'); void marque.offsetWidth; marque.classList.add('code-trouve'); }
     if (!nouveau) son('secret');
   }
   var marqueJeu = $('.jeu-marque');
-  if (marqueJeu) marqueJeu.addEventListener('pointerdown', function () {
-    if (etat !== 'menu') return;
-    var t = performance.now();
-    tapsTitre = tapsTitre.filter(function (x) { return t - x < 1800; });
-    tapsTitre.push(t);
-    if (tapsTitre.length >= 5) { tapsTitre = []; codeTrouve(); }
-  });
+  if (marqueJeu) {
+    marqueJeu.addEventListener('pointerdown', function () {
+      if (etat !== 'menu') return;
+      var t = performance.now();
+      tapsTitre = tapsTitre.filter(function (x) { return t - x < 1800; });
+      tapsTitre.push(t);
+      if (tapsTitre.length >= 5) { tapsTitre = []; codeTrouve('code', 'mercure'); }
+      clearTimeout(appuiTitre);
+      appuiTitre = setTimeout(function () { tapsTitre = []; codeTrouve('mrrobot', 'architecte'); }, 2000);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { marqueJeu.addEventListener(ev, function () { clearTimeout(appuiTitre); }); });
+    marqueJeu.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
   var boutonDossier = $('#jeuDossier');
   if (boutonDossier) boutonDossier.addEventListener('click', function () {
     var liste = $('#jeuDossierListe');
@@ -395,6 +407,8 @@
     if (!TETES[choix].secret) { jouees[TETES[choix].id] = true; ecrireLocal('dbv-tetes-jouees', JSON.stringify(Object.keys(jouees))); }
     if (TETES.filter(function (t) { return !t.secret && !jouees[t.id]; }).length === 0) decouvrir('casting');
     if (heureParis() < 4 * 60 + 15) decouvrir('insomnie');
+    if (TETES[choix].pouvoir === 'robot') banniere = { texte: 'Mr Robot en ligne', t: 0 };
+    if (TETES[choix].pouvoir === 'mercure') banniere = { texte: 'Mercure B101 en ligne', t: 0 };
     toile.focus && toile.focus();
   }
 
@@ -520,7 +534,12 @@
       o = dangers[i];
       o.x -= dx + 30 * h; o.phase += h * o.vit; o.rot += o.vr * h;
       o.y = o.base + Math.sin(o.phase) * o.amp;
-      if (etat === 'jeu' && !o.mort) {
+      if (TETES[choix].pouvoir === 'robot' && !o.pirate && etat === 'jeu' && o.x > j.x && o.x - j.x < 430) {
+        o.pirate = true; son('pirate');
+        for (var pk = 0; pk < 10; pk++) particule(o.x, o.y, al(-140, 140), al(-140, 140), al(0.3, 0.7), al(2, 4), pk % 2 ? '#3dff6b' : '#ffffff');
+      }
+      if (o.pirate) { o.amp = Math.max(0, o.amp - h * 90); o.vr *= 0.98; }
+      if (etat === 'jeu' && !o.mort && !o.pirate) {
         var ex = o.x - j.x, ey = o.y - j.y, rs = (o.r + j.r) * 0.85;
         if (ex * ex + ey * ey < rs * rs) {
           var avaitBouclier = !!j.bouclier && j.invuln <= 0;
@@ -541,14 +560,14 @@
           y = al(70, H - 70);
           if (!suivant || Math.abs(y - (suivant.haut + suivant.bas) / 2) > (suivant.bas - suivant.haut) / 2 + 56) break;
         }
-        eruptions.push({ y: y, h: 52, t: 0 });
+        eruptions.push({ y: y, h: 52, t: 0, pirate: TETES[choix].pouvoir === 'robot' });
         son('alerte');
       }
     }
     for (i = 0; i < eruptions.length; i++) {
       o = eruptions[i];
       o.t += h;
-      if (o.t > 0.95 && o.t < 1.45 && etat === 'jeu' && Math.abs(j.y - o.y) < o.h / 2 + j.r * 0.6) toucher();
+      if (!o.pirate && o.t > 0.95 && o.t < 1.45 && etat === 'jeu' && Math.abs(j.y - o.y) < o.h / 2 + j.r * 0.6) toucher();
     }
     eruptions = eruptions.filter(function (o) { return o.t < 1.55; });
 
@@ -1235,18 +1254,32 @@
       else dessinerBouclier(o, by);
     }
 
-    for (i = 0; i < dangers.length; i++) { o = dangers[i]; dessinerTete(o.tete, o.x, o.y, 48, o.rot); }
+    for (i = 0; i < dangers.length; i++) {
+      o = dangers[i];
+      if (!o.pirate) { dessinerTete(o.tete, o.x, o.y, 48, o.rot); continue; }
+      var gl = Math.random() < 0.25 ? al(-6, 6) : 0;
+      dessinerTete(o.tete, o.x + gl, o.y, 48, o.rot, 0.38);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(61,255,107,.85)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+      ctx.strokeRect(o.x - 28, o.y - 30, 56, 60); ctx.setLineDash([]);
+      ctx.fillStyle = '#3dff6b'; ctx.font = '500 11px Plex, monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('piraté', o.x, o.y - 40);
+      ctx.restore();
+    }
 
     for (i = 0; i < eruptions.length; i++) {
       o = eruptions[i];
       if (o.t < 0.95) {
         var a = 0.25 + 0.25 * Math.sin(o.t * 30);
-        ctx.fillStyle = 'rgba(255,58,29,' + a.toFixed(2) + ')';
+        var coul = o.pirate ? '61,255,107' : '255,58,29';
+        ctx.fillStyle = 'rgba(' + coul + ',' + (o.pirate ? a * 0.5 : a).toFixed(2) + ')';
         ctx.fillRect(0, o.y - o.h / 2, W, o.h);
-        ctx.strokeStyle = 'rgba(255,58,29,.9)'; ctx.lineWidth = 1; ctx.setLineDash([12, 8]);
+        ctx.strokeStyle = 'rgba(' + coul + ',.9)'; ctx.lineWidth = 1; ctx.setLineDash([12, 8]);
         ctx.strokeRect(-2, o.y - o.h / 2, W + 4, o.h); ctx.setLineDash([]);
-        ctx.fillStyle = '#ff3a1d'; ctx.font = '500 13px Plex, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.fillText('éruption solaire imminente', 16, o.y);
+        ctx.fillStyle = o.pirate ? '#3dff6b' : '#ff3a1d'; ctx.font = '500 13px Plex, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(o.pirate ? 'éruption solaire piratée : tir annulé' : 'éruption solaire imminente', 16, o.y);
+      } else if (o.pirate) {
+        // rien ne sort : le tir a été coupé à la source
       } else if (o.t < 1.45) {
         var k = 1 - Math.abs((o.t - 1.2) / 0.25);
         var g = ctx.createLinearGradient(0, o.y - o.h, 0, o.y + o.h);
@@ -1379,11 +1412,11 @@
   /* ---------- Menu ---------- */
   function majTete() {
     teteImg.src = 'assets/img/tetes/' + TETES[choix].id + '.webp';
-    teteNom.textContent = TETES[choix].nom;
+    teteNom.textContent = TETES[choix].nom + (TETES[choix].legende ? ' : ' + TETES[choix].legende : '');
     ecrireLocal('dbv-tete', String(choix));
   }
   function changerTete(d) {
-    do { choix = (choix + d + TETES.length) % TETES.length; } while (TETES[choix].secret && !architecteLibre());
+    do { choix = (choix + d + TETES.length) % TETES.length; } while (!teteLibre(TETES[choix]));
     majTete();
   }
   $('#tetePrec').addEventListener('click', function () { changerTete(-1); });
@@ -1464,8 +1497,9 @@
       changerTete(k === 'ArrowLeft' ? -1 : 1);
     }
     if (etat === 'menu' && e.key && e.key.length === 1) {
-      codeTape = (codeTape + e.key.toLowerCase()).slice(-4);
-      if (codeTape === 'b101') { codeTape = ''; codeTrouve(); }
+      codeTape = (codeTape + e.key.toLowerCase()).slice(-7);
+      if (codeTape.slice(-4) === 'b101') { codeTape = ''; codeTrouve('code', 'mercure'); }
+      else if (codeTape === 'mrrobot') { codeTape = ''; codeTrouve('mrrobot', 'architecte'); }
     }
   }
   document.addEventListener('keydown', surTouche);
@@ -1487,7 +1521,7 @@
     dimensionner();
     reinitialiser();
     etat = 'menu';
-    if (TETES[choix].secret && !architecteLibre()) choix = 0;
+    if (!teteLibre(TETES[choix])) choix = 0;
     majTete();
     majDossier();
     panFin.hidden = true; panMenu.hidden = false;

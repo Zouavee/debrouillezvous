@@ -416,6 +416,9 @@
     var points = 0, tues = 0, combo = 0, comboT = 0, blesse = false, prime = 0;
     var touches = {}, glisse = null, chute = null, prochaineExplo = 0, pv0 = null, retour = null;
     var evts = {};
+    // pouvoirs des têtes secrètes : 'mercure' (artillerie) ou 'robot' (piratage)
+    var pouvoir = env.pouvoir || null;
+    var hack = { prochain: 3.5, reste: 0 };
 
     env.vider();
     S.alarme();
@@ -506,15 +509,39 @@
       for (var k = 0; k < n; k++) {
         var a = base + (k - (n - 1) / 2) * ecart;
         balles.push({ u: u, v: v, vu: Math.cos(a) * vit, vv: Math.sin(a) * vit });
+        if (hack.reste > 0) pirater(balles[balles.length - 1]);
       }
     }
     function rafale(u, v, n, vit, decal) {
-      for (var k = 0; k < n; k++) { var a = decal + k / n * TAU; balles.push({ u: u, v: v, vu: Math.cos(a) * vit, vv: Math.sin(a) * vit }); }
+      for (var k = 0; k < n; k++) { var a = decal + k / n * TAU; balles.push({ u: u, v: v, vu: Math.cos(a) * vit, vv: Math.sin(a) * vit }); if (hack.reste > 0) pirater(balles[balles.length - 1]); }
+    }
+    // une balle piratée repart vers l'ennemi le plus proche, ou vers le vaisseau-mère
+    function pirater(q) {
+      if (q.pirate) return;
+      q.pirate = true;
+      var cible = null, dmin = 1e9;
+      for (var m = 0; m < aliens.length; m++) {
+        var a = aliens[m];
+        if (a.mort) continue;
+        var dd = Math.hypot(a.u - q.u, a.v - q.v);
+        if (dd < dmin) { dmin = dd; cible = a; }
+      }
+      if (boss && (!cible || Math.hypot(boss.u - q.u, boss.v - q.v) < dmin)) cible = boss;
+      var ang = cible ? Math.atan2(cible.v - q.v, cible.u - q.u) : Math.atan2(-q.vv, -q.vu);
+      q.vu = Math.cos(ang) * 560; q.vv = Math.sin(ang) * 560;
+    }
+    function lancerPiratage() {
+      hack.reste = 4.2; hack.prochain = 8.5;
+      glitch = 0.9; env.flash(0.25); env.secousse(6);
+      [1400, 700, 2100, 350, 1750].forEach(function (f, i) { env.bip(f, 0.06, 'square', 0.035, 0, i * 0.05); });
+      annonce('Système CAC 40 piraté', 'les tirs changent de camp', '#3dff6b');
+      for (var k = 0; k < balles.length; k++) pirater(balles[k]);
+      if (boss && boss.laser) boss.laser = null;
     }
 
     /* ---------- Joueur ---------- */
     function tirer() {
-      var angles = p.triple > 0 ? [-0.2, 0, 0.2] : [0];
+      var angles = pouvoir === 'mercure' ? (p.triple > 0 ? [-0.32, -0.16, 0, 0.16, 0.32] : [-0.14, 0, 0.14]) : (p.triple > 0 ? [-0.2, 0, 0.2] : [0]);
       for (var k = 0; k < angles.length; k++) {
         var a = angles[k];
         tirs.push({ u: p.u + 28, v: p.v + 14, vu: Math.cos(a) * 980, vv: Math.sin(a) * 980, a: a });
@@ -658,7 +685,11 @@
       if (t > 0.6 && t < 1.5) glitch = Math.max(glitch, 0.5 + Math.random() * 0.35);
       if (!evts.slam && t > 1.62) { evts.slam = true; env.secousse(16); zoom = 1; env.flash(0.5); S.slam(); }
       if (!evts.vite && t > 2.3) { evts.vite = true; try { if (env.musique) env.musique.playbackRate = 1.12; } catch (er) {} }
-      if (t > 2.95) { phase = 'combat'; tc = 0; warp = 0; }
+      if (t > 2.95) {
+        phase = 'combat'; tc = 0; warp = 0;
+        if (pouvoir === 'mercure') annonce('Artillerie B101', 'cadence triplée, tir en éventail', '#3dff6b');
+        if (pouvoir === 'robot') annonce('Mr Robot en ligne', 'les systèmes du CAC 40 vont tomber', '#3dff6b');
+      }
     }
     function majPilotage(dt) {
       var kx = (touches.ArrowRight || touches.KeyD ? 1 : 0) - (touches.ArrowLeft || touches.KeyA ? 1 : 0);
@@ -668,7 +699,7 @@
       var s = 1 - Math.exp(-dt * 16);
       p.u += (p.cu - p.u) * s; p.v += (p.cv - p.v) * s;
       p.cad -= dt;
-      if (p.cad <= 0) { p.cad = 0.11; tirer(); }
+      if (p.cad <= 0) { p.cad = pouvoir === 'mercure' ? 0.045 : 0.11; tirer(); }
     }
     function majVictoire(dt, dtReel) {
       tv += dtReel;
@@ -718,6 +749,10 @@
       }
       p.invuln = Math.max(0, p.invuln - dt);
       p.eclair = Math.max(0, p.eclair - dt);
+      if (pouvoir === 'robot' && phase === 'combat') {
+        if (hack.reste > 0) hack.reste = Math.max(0, hack.reste - dt);
+        else { hack.prochain -= dt; if (hack.prochain <= 0) lancerPiratage(); }
+      }
       p.triple = Math.max(0, p.triple - dt);
       comboT = Math.max(0, comboT - dt);
       if (comboT === 0) combo = 0;
@@ -784,10 +819,24 @@
         }
         if (touche) { etincelles(q.u, q.v, 5, 160, ['#3dff6b', '#ffffff']); tirs.splice(k, 1); }
       }
+      for (k = balles.length - 1; k >= 0; k--) {
+        q = balles[k];
+        if (!q.pirate) continue;
+        var frappe = false;
+        for (var m2 = 0; m2 < aliens.length; m2++) {
+          var a2 = aliens[m2];
+          if (!a2.mort && Math.hypot(q.u - a2.u, q.v - a2.v) < a2.r) { blesser(a2, 2); frappe = true; break; }
+        }
+        if (!frappe && boss && boss.u < L() * 0.96) {
+          var pu = (q.u - boss.u) / (182 * echBoss), pv = (q.v - boss.v - 6 * echBoss) / (64 * echBoss);
+          if (pu * pu + pv * pv < 1) { blesserBoss(2); frappe = true; }
+        }
+        if (frappe) { etincelles(q.u, q.v, 7, 200, ['#3dff6b', '#ffffff']); balles.splice(k, 1); }
+      }
       if (p.invuln > 0) return;
       for (k = 0; k < balles.length; k++) {
         q = balles[k];
-        if (Math.hypot(q.u - p.u, q.v - p.v) < 15) { balles.splice(k, 1); blesserJoueur(); return; }
+        if (!q.pirate && Math.hypot(q.u - p.u, q.v - p.v) < 15) { balles.splice(k, 1); blesserJoueur(); return; }
       }
       for (k = 0; k < aliens.length; k++) {
         a = aliens[k];
@@ -880,7 +929,12 @@
       }
       // balles ennemies et tirs
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      for (k = 0; k < balles.length; k++) { q = balles[k]; e = ecran(q.u, q.v); ctx.drawImage(sp.balle.img, e[0] - 12, e[1] - 12, 24, 24); }
+      for (k = 0; k < balles.length; k++) {
+        q = balles[k]; e = ecran(q.u, q.v);
+        if (!q.pirate) { ctx.drawImage(sp.balle.img, e[0] - 12, e[1] - 12, 24, 24); continue; }
+        ctx.fillStyle = 'rgba(61,255,107,.35)'; ctx.beginPath(); ctx.arc(e[0], e[1], 10, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#c8ffd6'; ctx.beginPath(); ctx.arc(e[0], e[1], 4, 0, TAU); ctx.fill();
+      }
       for (k = 0; k < tirs.length; k++) { q = tirs[k]; e = ecran(q.u, q.v); dessinerSprite(ctx, sp.tir, e[0], e[1], A + q.a, 1, 0); }
       ctx.restore();
 
@@ -1037,7 +1091,9 @@
           if (img && img.complete && img.naturalWidth) ctx.drawImage(img, x0 + k * 26, 82, 20, 20 * img.naturalHeight / img.naturalWidth);
         }
         texteMono(ctx, p.bombe > 0 ? (env.tactile ? 'bombe A15 prête' : 'bombe A15 prête : espace') : 'bombe utilisée', x0, 112, 12, p.bombe > 0 ? '#3dff6b' : '#74767b');
-        if (p.triple > 0) texteMono(ctx, 'tir triple ' + Math.ceil(p.triple) + ' s', x0, 130, 12, '#3dff6b');
+        if (p.triple > 0) texteMono(ctx, (pouvoir === 'mercure' ? 'cinq canons ' : 'tir triple ') + Math.ceil(p.triple) + ' s', x0, 130, 12, '#3dff6b');
+        if (pouvoir === 'mercure') texteMono(ctx, 'artillerie B101', x0, 148, 12, '#3dff6b');
+        if (pouvoir === 'robot') texteMono(ctx, hack.reste > 0 ? 'PIRATAGE EN COURS' : 'piratage dans ' + Math.ceil(hack.prochain) + ' s', x0, 148, 12, hack.reste > 0 ? '#3dff6b' : '#b8b5ae');
         var mult = Math.min(5, 1 + Math.floor(combo / 4));
         if (mult > 1 && comboT > 0) texteGeant(ctx, 'COMBO x' + mult, W - 110, 120, 34 + mult * 4, '#3dff6b', Math.min(1, comboT * 2), 2);
       }
