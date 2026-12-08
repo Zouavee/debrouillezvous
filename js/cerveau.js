@@ -187,7 +187,12 @@
     'personne ne viendra. donc on y va.',
     'la façade tient encore. pour combien de temps ?',
     'intranet : 0 utilisateur connecté. 1 intrus.',
-    'freestyle cac40 : diffusion autorisée par personne.'
+    'freestyle cac40 : diffusion autorisée par personne.',
+    'bonjour, l\'ami.',
+    'l\'architecte a laissé des traces. cherche.',
+    'éteins la lumière. lis les murs.',
+    '04:15 approche.',
+    'b101() : commande inconnue. ou pas.'
   ];
   var ordre = PENSEES.map(function (_, i) { return i; }).sort(function () { return Math.random() - 0.5; });
   var iPensee = 0, penseeEnCours = false;

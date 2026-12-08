@@ -303,6 +303,8 @@
     etat = 'fin';
     var rang = RANGS[0][1];
     RANGS.forEach(function (r) { if (score >= r[0]) rang = r[1]; });
+    if (score === 15) rang = 'Quinze. Pile. Coïncidence ?';
+    else if (score === 101) rang = 'B101 en personne';
     $('#finScore').textContent = score;
     $('#finRang').textContent = rang;
     var rec = parseInt(lireLocal('dbv-record'), 10) || 0;

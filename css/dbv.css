@@ -459,6 +459,53 @@ h2 { margin: 0; font-family: var(--f-pochoir); font-weight: 900; text-transform:
 }
 .tableau.allume .lampe { opacity: 0; }
 
+/* ---------- Références cachées ---------- */
+/* encre invisible : visible seulement dans le faisceau de la lampe, lumière éteinte */
+.uv {
+  position: absolute; inset: 0; z-index: 45; pointer-events: none; transition: opacity .6s;
+  -webkit-mask-image: radial-gradient(circle calc(var(--lr) * .58px) at calc(var(--lx) * 1px) calc(var(--ly) * 1px), #000 0, #000 38%, transparent 100%);
+  mask-image: radial-gradient(circle calc(var(--lr) * .58px) at calc(var(--lx) * 1px) calc(var(--ly) * 1px), #000 0, #000 38%, transparent 100%);
+}
+.tableau.allume .uv { opacity: 0; }
+.uv p {
+  position: absolute; left: calc(var(--x) * 1px); top: calc(var(--y) * 1px); margin: 0; transform: rotate(calc(var(--r) * 1deg));
+  font-family: var(--f-note); font-style: italic; font-size: 25px; line-height: 1.1; color: #8dffa6; white-space: nowrap;
+  text-shadow: 0 0 1px #021a08, 0 0 2px #021a08, 0 0 6px rgba(61,255,107,.9), 0 0 18px rgba(61,255,107,.45);
+}
+.uv .morse { font-family: var(--f-mono, monospace); font-style: normal; font-size: 22px; letter-spacing: .1em; }
+/* micro-textes au crayon : là, mais minuscules */
+.tableau .micro {
+  position: absolute; left: calc(var(--x) * 1px); top: calc(var(--y) * 1px); z-index: 31; pointer-events: none;
+  transform: rotate(calc(var(--r) * 1deg)); font-family: var(--f-note); font-style: italic; font-size: 7px; line-height: 1; color: rgba(235,232,225,.3); white-space: nowrap;
+}
+/* texte qui n'apparaît qu'à la sélection */
+.selection-secrete { color: transparent; text-shadow: none; }
+.selection-secrete::selection { color: var(--noir); background: var(--signal); }
+.pied-mentions .point { color: inherit; text-decoration: none; cursor: default; }
+/* murmures, en bas à gauche */
+.murmures { position: fixed; left: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 90; display: grid; gap: 6px; pointer-events: none; max-width: min(90vw, 460px); }
+.murmures p { margin: 0; padding: 6px 10px; background: rgba(2,2,3,.86); border: 1px solid var(--gris-2); font: 12px/1.4 var(--f-mono, monospace); color: var(--os); animation: murmure-entre .3s ease-out; transition: opacity .7s; }
+.murmures p.part { opacity: 0; }
+@keyframes murmure-entre { from { opacity: 0; transform: translateY(6px); } }
+.radio-prete .murmures { bottom: calc(80px + env(safe-area-inset-bottom)); }
+/* mode robot (code Konami) */
+.mode-robot #site { filter: grayscale(1) contrast(1.5) brightness(.8); transition: filter .2s; }
+.voile-robot {
+  position: fixed; inset: 0; z-index: 95; display: grid; place-content: center; gap: 10px; text-align: center; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(61,255,107,.06) 0 1px, transparent 1px 3px), rgba(2,2,3,.55);
+  font-family: var(--f-mono, monospace); color: var(--signal); transition: opacity .8s;
+}
+.voile-robot p { margin: 0; font-size: 13px; letter-spacing: .2em; text-transform: uppercase; }
+.voile-robot .grand { font-family: var(--f-pochoir); font-weight: 900; font-size: clamp(3rem, 10vw, 8rem); letter-spacing: 0; text-transform: uppercase; color: var(--os); text-shadow: 4px 0 var(--alerte), -4px 0 var(--signal); }
+.voile-robot.part { opacity: 0; }
+.secousse-site #site { animation: secousse .5s; }
+@media (prefers-reduced-motion: reduce) { .voile-robot .grand { text-shadow: none; } }
+/* imprimer la page, c'est laisser une trace */
+@media print {
+  body > * { display: none !important; }
+  body::before { content: "Imprimer, c'est laisser une trace. DBV, article 15."; display: block; padding: 30vh 10vw; font: 900 32px/1.2 Impact, sans-serif; color: #000; }
+}
+
 /* ---------- 4. Simulation ---------- */
 .s-simulation { min-height: 110vh; padding: 16vh var(--marge) 12vh calc(var(--marge) + 26px); display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto auto; align-items: center; gap: 4vh 4vw; overflow: hidden; }
 .sim-titre { grid-column: 1; grid-row: 1 / span 2; font-size: clamp(3.4rem, 14vw, 16rem); line-height: .8; display: flex; flex-direction: column; position: relative; z-index: 1; }

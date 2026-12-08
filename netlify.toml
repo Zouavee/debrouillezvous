@@ -102,6 +102,12 @@
   [headers.values]
     Cache-Control = "public, max-age=604800"
 
+# Les archives classées : pas dans les moteurs de recherche.
+[[headers]]
+  for = "/archives/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
 # Le studio de Mercure : pas dans les moteurs de recherche, jamais en cache.
 [[headers]]
   for = "/studio/*"

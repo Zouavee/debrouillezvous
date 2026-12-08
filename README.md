@@ -64,3 +64,23 @@ La page montre tout ce qui a été envoyé (avec l'état des émissions : à ven
 
 14 jingles dans `radio/jingles/`, fabriqués par `python3 outils/radio-jingles.py` (voix de synthèse de macOS, filtre radio, effets hachés). Pour en ajouter : une ligne dans la liste `JINGLES` du script, le lancer (il ne refait que les absents), ajouter le fichier dans `radio/catalogue.txt`, puis `python3 outils/radio.py`. La radio les tire au hasard, sans en repasser un avant que les autres soient passés : un entre chaque son tant qu'il y a moins de 4 sons, puis un tous les 2 à 4 sons.
 - En local : `npm install`, mettre `STUDIO_MOT_DE_PASSE=...` dans un fichier `.env` (jamais versionné), puis `netlify dev`.
+
+## Références cachées
+
+Pour les retrouver, ou les retirer un par un :
+
+- **Code source** : un DBV en ASCII et un message en tête de `index.html`, une balise `<meta name="b101">`, `humans.txt` (crédits) et `robots.txt` (interdit `/archives/` aux robots, donc le montre aux curieux).
+- **Console du navigateur** (`js/secrets.js`) : DBV en ASCII, « Bonjour, l'ami. », la commande `b101()` qui « déchiffre » l'adresse des archives, et `fsociety()`.
+- **Page `/archives/`** : cinq faux documents classés, noircis jusqu'au survol. On y arrive par la console, `robots.txt`, l'encre invisible, ou le point final de « Site : Mr Robot à la réal. » en bas de page (c'est un lien).
+- **Page 404** (`404.html`) : « Fichier effacé avant 4 h 15. »
+- **Encre invisible** sur le mur (`.uv` dans `index.html`) : dix messages verts qui n'apparaissent que sous la lampe, lumière éteinte.
+- **Micro-textes au crayon** sur le mur (`.micro`) : cinq inscriptions de 7 pixels.
+- **Texte qui n'apparaît qu'à la sélection** (`.selection-secrete`) : cinq phrases transparentes, à la fin de textes du site, visibles en sélectionnant ou en copiant.
+- **Mots tapés au clavier**, n'importe où sur le site : b101, cac40, tours, mercure, article15, robot, fsociety, archives, 0415. Un murmure apparaît en bas à gauche.
+- **Code Konami** (haut haut bas bas gauche droite gauche droite B A) : écran « Bonjour, l'ami. », page en noir et blanc.
+- **Écran d'accès** : réponses à B101, MERCURE, FSOCIETY, AIDE, ROOT, ADMIN, CAC40, ROBOT, ARTICLE15, TOURS, 1234...
+- **Horloge du HUD** : à 04:15 UTC « logs effacés », à 01:01 le zéro devient un B, à chaque xx:15:15 elle affiche 015:015:015.
+- **Onglet** : quand on le quitte, « signal perdu », puis « reconnexion » au retour.
+- **Jeu** : mourir à 15 points pile ou à 101 donne un rang secret.
+- **Terminal de pensées du mur** : quelques lignes de plus (« bonjour, l'ami. », « éteins la lumière. lis les murs. »...).
+- **Impression** : imprimer la page n'imprime qu'une phrase.

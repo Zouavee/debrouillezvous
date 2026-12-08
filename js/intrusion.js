@@ -221,11 +221,34 @@
 
   function majReflet() { reflet.textContent = champ.value.toUpperCase(); }
 
+  var REPONSES = {
+    B101: 'identité reconnue : B101. mais le mot de passe, ce n\'est pas toi.',
+    MERCURE: 'Mercure n\'a pas besoin de mot de passe. toi, si.',
+    FSOCIETY: 'mauvaise série. essaie encore.',
+    AIDE: 'commandes disponibles : aucune. indice : c\'est écrit juste au-dessus.',
+    HELP: 'ici on parle français. indice : c\'est écrit juste au-dessus.',
+    ROOT: 'bien essayé. ton adresse a été notée (non).',
+    ADMIN: 'l\'admin, c\'est l\'architecte. et il ne répond pas.',
+    CAC40: 'accès refusé. le CAC 40 reste dehors.',
+    '1234': 'sérieusement ?',
+    PASSWORD: 'sérieusement ?',
+    MOTDEPASSE: 'presque. lis au-dessus.',
+    ROBOT: 'Mr Robot ? il est déjà dedans. toi, pas encore.',
+    ARTICLE15: 'débrouille-toi. littéralement.',
+    TOURS: '47,39 N, 0,68 E. on sait où tu es.'
+  };
   function verifier(auto) {
     var v = champ.value.trim().toUpperCase();
     if (!v) return;
     if (v === MOT) { accorder(); return; }
     if (auto) return;
+    var reponse = REPONSES[v.replace(/[^A-Z0-9]/g, '')];
+    if (reponse) {
+      champ.value = ''; majReflet();
+      retour.className = 'invite-retour';
+      retour.textContent = reponse;
+      return;
+    }
     essais++;
     champ.value = ''; majReflet();
     retour.className = 'invite-retour';

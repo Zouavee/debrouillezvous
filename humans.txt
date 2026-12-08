@@ -1,0 +1,14 @@
+/* HUMAINS */
+
+Réalisation : Mr Robot, à la réal.
+Sujet : Mercure B101.
+Association : Débrouillez-vous, article 15.
+Lieu : Tours, 47,39 N, 0,68 E. Relais : orbite de Mercure.
+
+/* MACHINES */
+
+Aucune bibliothèque. Du HTML, du CSS, du JavaScript, et une planète calculée à la main.
+
+/* NOTE */
+
+Si tu lis ça, tape b101() dans la console du site.

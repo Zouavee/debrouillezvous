@@ -1,0 +1,5 @@
+# DBV : les robots sont les bienvenus. Sauf un, et il est déjà dedans.
+User-agent: *
+Disallow: /archives/
+
+# Mr Robot à la réal

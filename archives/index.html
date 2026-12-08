@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<!--
+  Tu as trouvé les archives. Elles n'existent pas.
+  Ce que tu lis ici n'a jamais été écrit. Article 15.
+-->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#020203">
+  <title>Archives classées | DBV</title>
+  <link rel="icon" href="/assets/icones/dbv.svg" type="image/svg+xml">
+  <style>
+    @font-face { font-family: "Pochoir"; src: url("/assets/polices/pochoir-900.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+    @font-face { font-family: "Plex"; src: url("/assets/polices/mono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "Note"; src: url("/assets/polices/note-400i.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+    :root { --noir: #020203; --os: #ebe8e1; --os-2: #b8b5ae; --gris: #74767b; --gris-2: #2b2d31; --signal: #3dff6b; --alerte: #ff3a1d; --papier: #e4e0d5; --encre: #0d0d0f; }
+    * { box-sizing: border-box; }
+    html { background: var(--noir); color: var(--os); }
+    body { margin: 0; font: 400 13px/1.7 "Plex", ui-monospace, monospace; background: repeating-linear-gradient(0deg, rgba(235,232,225,.03) 0 1px, transparent 1px 3px), var(--noir); }
+    main { max-width: 900px; margin: 0 auto; padding: calc(28px + env(safe-area-inset-top)) clamp(18px, 5vw, 60px) 90px; }
+    .tete { color: var(--signal); margin: 0 0 6vh; white-space: pre-wrap; }
+    .tete span { color: var(--gris); }
+    h1 { margin: 0 0 10px; font: 900 clamp(3rem, 12vw, 7rem)/.85 "Pochoir", Impact, sans-serif; text-transform: uppercase; }
+    .chapeau { margin: 0 0 8vh; color: var(--os-2); font: italic 400 1.3rem/1.35 "Note", Georgia, serif; }
+    .doc { position: relative; margin: 0 0 7vh; padding: 26px 26px 22px; background: var(--papier); color: var(--encre); box-shadow: 0 18px 40px rgba(0,0,0,.6); transform: rotate(var(--r, 0deg)); }
+    .doc::after { content: attr(data-tampon); position: absolute; right: 18px; top: 14px; padding: 2px 8px; border: 2px solid var(--alerte); color: var(--alerte); font: 900 1.1rem/1 "Pochoir", Impact, sans-serif; text-transform: uppercase; transform: rotate(8deg); opacity: .85; }
+    .doc h2 { margin: 0 0 4px; font: 900 1.7rem/1 "Pochoir", Impact, sans-serif; text-transform: uppercase; }
+    .doc .ref { margin: 0 0 16px; font-size: 11px; color: #555; }
+    .doc p { margin: 0 0 10px; max-width: 60ch; }
+    .noir { background: var(--encre); color: var(--encre); padding: 0 3px; cursor: help; transition: background .3s, color .3s; }
+    .noir:hover, .noir:focus { background: transparent; color: var(--alerte); outline: none; }
+    .pied { margin-top: 10vh; color: var(--gris); font-size: 12px; }
+    .pied a { color: var(--os-2); }
+    .micro { font-size: 6px; color: #b9b4a6; }
+    @media (prefers-reduced-motion: no-preference) {
+      .tete::after { content: "_"; animation: clignote 1s steps(2) infinite; }
+      @keyframes clignote { 50% { opacity: 0; } }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="tete">dbv-os 15.0.1 /archives (lecture seule)
+<span>connexion depuis : inconnue. personne ne vous a vu entrer.</span></p>
+    <h1>Archives<br>classées</h1>
+    <p class="chapeau">Cinq pièces que personne n'a jamais vues. Passez la souris sur le noir, ou touchez-le.</p>
+
+    <article class="doc" data-tampon="Secret" style="--r:-.6deg">
+      <h2>Rapport 015-A</h2>
+      <p class="ref">objet : surveillance du sujet B101. auteur : <span class="noir" tabindex="0">une caméra de la place Plumereau</span></p>
+      <p>Le sujet ne regarde jamais l'objectif. Masque de soudeur porté en continu, <span class="noir" tabindex="0">même pour dormir</span> (non vérifié).</p>
+      <p>Alias relevé : <span class="noir" tabindex="0">Benzel Bashington</span>. Le sujet nie. Le sujet rit.</p>
+      <p>Conclusion : la surveillance a été <span class="noir" tabindex="0">repérée au bout de quinze secondes</span>.</p>
+    </article>
+
+    <article class="doc" data-tampon="Diffusion interdite" style="--r:.5deg">
+      <h2>Note interne, CAC 40</h2>
+      <p class="ref">à l'attention du conseil. objet : un freestyle.</p>
+      <p>Un morceau intitulé « Freestyle CAC40 » circule sur une radio qui n'existe pas. Demande de retrait envoyée à <span class="noir" tabindex="0">personne, faute d'adresse</span>.</p>
+      <p>Recommandation : <span class="noir" tabindex="0">ne pas l'écouter. tout le monde l'a écouté.</span></p>
+    </article>
+
+    <article class="doc" data-tampon="Ovni" style="--r:-.3deg">
+      <h2>Fichier Tours</h2>
+      <p class="ref">47,39° N, 0,68° E. signalement n° 015.</p>
+      <p>Plusieurs témoins rapportent une <span class="noir" tabindex="0">tête volante en casquette rouge</span> au-dessus des toits, poursuivie par des tuyaux.</p>
+      <p>Les autorités évoquent <span class="noir" tabindex="0">un jeu vidéo</span>. Les témoins évoquent Mercure.</p>
+    </article>
+
+    <article class="doc" data-tampon="L'architecte" style="--r:.7deg">
+      <h2>Dossier : l'architecte</h2>
+      <p class="ref">identité : <span class="noir" tabindex="0">connue des proches uniquement</span>.</p>
+      <p>Signes particuliers : casquette, cigarette, moitié de visage en métal. Se fait appeler <span class="noir" tabindex="0">Mr Robot, à la réal</span>.</p>
+      <p>A construit le réseau en une nuit. A laissé des traces <span class="noir" tabindex="0">partout, exprès</span>.</p>
+    </article>
+
+    <article class="doc" data-tampon="04:15" style="--r:-.5deg">
+      <h2>Transmission interceptée</h2>
+      <p class="ref">heure : 04:15. canal : DBV Radio. origine : orbite basse.</p>
+      <p>« Bonjour, l'ami. Si tu lis ça, tu es déjà des nôtres. Le mot de passe a toujours été écrit au-dessus. <span class="noir" tabindex="0">Il reste des choses à trouver : sous la lampe, dans la console, et quand on sélectionne ce qui semble vide.</span> »</p>
+      <p class="micro">fin du fichier. aucune copie n'existe. sauf celle-ci.</p>
+    </article>
+
+    <p class="pied">Vous n'avez rien vu. <a href="/">Retour au signal</a>.</p>
+  </main>
+</body>
+</html>

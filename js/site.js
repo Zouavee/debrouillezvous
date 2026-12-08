@@ -126,8 +126,12 @@
   var NAV = { 'article-15': '#article-15', mercure: '#mercure', pieces: '#mercure', cerveau: '#cerveau', radio: '#radio', simulation: '#simulation', contact: '#contact' };
   function deux(n) { return (n < 10 ? '0' : '') + n; }
   function tic() {
-    var d = new Date();
-    horloge.textContent = deux(d.getUTCHours()) + ':' + deux(d.getUTCMinutes()) + ':' + deux(d.getUTCSeconds()) + ' utc';
+    var d = new Date(), h = d.getUTCHours(), m = d.getUTCMinutes(), s = d.getUTCSeconds();
+    var texte = deux(h) + ':' + deux(m) + ':' + deux(s) + ' utc';
+    if (h === 4 && m === 15) texte = '04:15 logs effacés';
+    else if (h === 1 && m === 1) texte = 'B1:01:' + deux(s) + ' utc';
+    else if (m === 15 && s === 15) texte = '015:015:015';
+    if (horloge.textContent !== texte) horloge.textContent = texte;
   }
   function milliers(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
   function hud(y) {
