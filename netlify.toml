@@ -3,6 +3,10 @@
 [build]
   publish = "."
 
+# Les fonctions (et Netlify Blobs) demandent Node 22.12 au moins.
+[build.environment]
+  NODE_VERSION = "22"
+
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
