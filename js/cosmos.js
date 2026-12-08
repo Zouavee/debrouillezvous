@@ -197,9 +197,13 @@
     gl.uniform1f(U.uT, temps);
     gl.uniform2f(U.uSouris, reduit ? 0 : sourisL[0], reduit ? 0 : sourisL[1]);
     gl.uniform1f(U.uDefile, defile);
-    gl.uniform3f(U.uPla, cour.px + (reduit ? 0 : sourisL[0] * 0.03), cour.py + (reduit ? 0 : sourisL[1] * 0.03), cour.pr);
+    // état exposé pour lune.js, qui pose les petits détails sur la planète
+    etat.pla = [cour.px + (reduit ? 0 : sourisL[0] * 0.03), cour.py + (reduit ? 0 : sourisL[1] * 0.03), cour.pr];
+    etat.sol = [cour.sx, cour.sy, cour.sz];
+    etat.rot = temps * 0.035 + defile * 0.22;
+    gl.uniform3f(U.uPla, etat.pla[0], etat.pla[1], etat.pla[2]);
     gl.uniform3f(U.uSol, cour.sx, cour.sy, cour.sz);
-    gl.uniform1f(U.uRot, temps * 0.035 + defile * 0.22);
+    gl.uniform1f(U.uRot, etat.rot);
     gl.uniform1f(U.uFlash, etat.flash);
     gl.uniform1f(U.uPx, 2 / lh);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

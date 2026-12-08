@@ -139,7 +139,10 @@
 
   /* ---------- État ---------- */
   var etat = 'menu', choix = borne(parseInt(lireLocal('dbv-tete'), 10) || 0, 0, TETES.length - 1);
-  var joueur = { x: 300, y: 360, vy: 0, r: 23, angle: 0, bouclier: 0, invuln: 0 };
+  // x : position de vol ; xa : position affichée (elle diffère pendant et juste après l'invasion)
+  var joueur = { x: 300, xa: 300, y: 360, vy: 0, r: 23, angle: 0, bouclier: 0, invuln: 0 };
+  var PREMIERE_INVASION = 12, ECART_INVASIONS = 20;
+  var invasion = null, prochaineInvasion = PREMIERE_INVASION, nInvasion = 0, repriseT = 0;
   var obstacles = [], objets = [], dangers = [], eruptions = [], particules = [], etoiles = [];
   var score = 0, nObstacles = 0, dernierCentre = null, depuis = 0, vitesse = 230, espacement = 380;
   var zone = 0, temps = 0, accum = 0, ralenti = 1, secousse = 0, flash = 0, popScore = 1;
@@ -155,6 +158,7 @@
     ech = toile.height / H;
     W = toile.width / ech;
     joueur.x = borne(W * 0.28, 90, 420);
+    if (etat !== 'invasion' && etat !== 'reprise' && etat !== 'mort') joueur.xa = joueur.x;
   }
 
   function zonePour(s) { var z = 0; for (var i = 0; i < ZONES.length; i++) if (s >= ZONES[i].debut) z = i; return z; }
@@ -163,7 +167,63 @@
     obstacles = []; objets = []; dangers = []; eruptions = []; particules = [];
     score = 0; nObstacles = 0; dernierCentre = null; depuis = 0; zone = 0; ralenti = 1; secousse = 0; flash = 0;
     progression = 0; banniere = null; eruptionDans = 5; nouveauRecord = false; accum = 0;
-    joueur.y = H * 0.56; joueur.vy = 0; joueur.angle = 0; joueur.bouclier = 0; joueur.invuln = 0;
+    joueur.y = H * 0.56; joueur.vy = 0; joueur.angle = 0; joueur.bouclier = 0; joueur.invuln = 0; joueur.xa = joueur.x;
+    invasion = null; prochaineInvasion = PREMIERE_INVASION; nInvasion = 0; repriseT = 0;
+    try { if (musique) musique.playbackRate = 1; } catch (e) {}
+  }
+
+  /* ---------- Le jeu dans le jeu ---------- */
+  function tactile() { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
+  function lancerInvasion() {
+    if (!DBV.Invasion) return;
+    etat = 'invasion';
+    accum = 0;
+    invasion = DBV.Invasion.creer({
+      H: H, W: function () { return W; }, joueur: joueur,
+      image: function () { return images[TETES[choix].id]; },
+      bip: bip, bruit: bruit, musique: musique, tactile: tactile(),
+      secousse: function (v) { secousse = Math.max(secousse, v); },
+      flash: function (v) { flash = Math.max(flash, v); },
+      vider: viderPourInvasion, fin: finInvasion, mort: mortInvasion
+    }, nInvasion);
+    nInvasion++;
+  }
+  function viderPourInvasion() {
+    var gris = ['#ebe8e1', '#ff3a1d', '#74767b', '#ffb347'];
+    obstacles.forEach(function (o) {
+      explosion(o.x + o.w / 2, Math.max(30, o.haut - 40), 16, gris, 420);
+      explosion(o.x + o.w / 2, Math.min(H - 30, o.bas + 40), 16, gris, 420);
+    });
+    dangers.forEach(function (o) { explosion(o.x, o.y, 14, gris, 360); });
+    objets.forEach(function (o) { explosion(o.x, o.y, 8, ['#3dff6b'], 240); });
+    obstacles = []; objets = []; dangers = []; eruptions = []; banniere = null;
+  }
+  function finInvasion(prime, x, y) {
+    invasion = null;
+    score += prime; popScore = 1.8;
+    prochaineInvasion = score + ECART_INVASIONS;
+    var z = zonePour(score);
+    if (z !== zone) { zone = z; banniere = { texte: ZONES[z].nom, t: 0 }; }
+    etat = 'reprise'; repriseT = 0;
+    joueur.xa = x; joueur.y = y; joueur.vy = 0; joueur.invuln = 0; joueur.angle = 0;
+    dernierCentre = null;
+    try { if (musique) musique.playbackRate = 1; } catch (e) {}
+  }
+  function mortInvasion(x, y) {
+    joueur.xa = x; joueur.y = y;
+    mourir();
+  }
+  function majReprise(dt) {
+    repriseT += dt;
+    var k = 1 - Math.exp(-dt * 3);
+    joueur.xa += (joueur.x - joueur.xa) * k;
+    joueur.y += (H * 0.45 + Math.sin(repriseT * 3) * 8 - joueur.y) * k;
+    defTours += dt * 60;
+    if (repriseT > 2.1) {
+      etat = 'jeu'; joueur.xa = joueur.x; joueur.vy = IMPULSION * 0.75;
+      depuis = espacement * 0.35; accum = 0;
+      son('flap');
+    }
   }
 
   /* ---------- Génération ---------- */
@@ -219,10 +279,12 @@
   }
 
   function mourir() {
-    if (etat !== 'jeu') return;
+    if (etat !== 'jeu' && etat !== 'invasion') return;
     etat = 'mort'; mortT = 0; ralenti = 0.25; secousse = 18; flash = 0.8;
+    invasion = null;
+    try { if (musique) musique.playbackRate = 1; } catch (e) {}
     son('choc');
-    explosion(joueur.x, joueur.y, 46, ['#ff3a1d', '#ebe8e1', '#ffb347', '#74767b'], 520);
+    explosion(joueur.xa, joueur.y, 46, ['#ff3a1d', '#ebe8e1', '#ffb347', '#74767b'], 520);
     joueur.vy = -420;
     var r = parseInt(lireLocal('dbv-record'), 10) || 0;
     if (score > r) { ecrireLocal('dbv-record', String(score)); nouveauRecord = true; document.dispatchEvent(new CustomEvent('dbv:record')); }
@@ -253,7 +315,7 @@
     return true;
   }
 
-  function pause() { if (etat !== 'jeu') return; pauseAvant = etat; etat = 'pause'; if (musique) musique.pause(); }
+  function pause() { if (etat !== 'jeu' && etat !== 'invasion' && etat !== 'reprise') return; pauseAvant = etat; etat = 'pause'; if (musique) musique.pause(); }
   function reprendre() { if (etat !== 'pause') return; etat = pauseAvant || 'jeu'; musiqueJouer(); }
 
   /* ---------- Collisions ---------- */
@@ -369,6 +431,7 @@
       else mourir();
     }
     if (progression > 0.5 && Math.random() < h * 30) particule(j.x - 16, j.y + al(-6, 6), al(-160, -90), al(-10, 10), 0.35, 2, 'rgba(159,216,255,.8)');
+    if (etat === 'jeu' && score >= prochaineInvasion && DBV.Invasion) lancerInvasion();
   }
 
   function mettreAJour(dt) {
@@ -390,6 +453,8 @@
       if (etat !== 'pause') defTours += dt * 40;
       return;
     }
+    if (etat === 'invasion' && invasion) { invasion.maj(dt); defTours += dt * 60; return; }
+    if (etat === 'reprise') { majReprise(dt); return; }
     if (etat === 'mort') {
       mortT += dt;
       ralenti = Math.min(1, ralenti + dt * 0.8);
@@ -401,7 +466,7 @@
     }
     accum += dt;
     var n = 0;
-    while (accum >= PAS && n < 12) { avancer(PAS); accum -= PAS; n++; if (etat === 'mort') break; }
+    while (accum >= PAS && n < 12) { avancer(PAS); accum -= PAS; n++; if (etat !== 'jeu' && etat !== 'decollage') break; }
   }
 
   /* ---------- Dessin ---------- */
@@ -629,6 +694,9 @@
       }
     }
 
+    var enInvasion = !!invasion && (etat === 'invasion' || (etat === 'pause' && pauseAvant === 'invasion'));
+    if (enInvasion) invasion.dessiner(ctx);
+
     for (i = 0; i < particules.length; i++) {
       var p = particules[i];
       ctx.globalAlpha = Math.max(0, p.vie / p.max);
@@ -637,18 +705,33 @@
     }
     ctx.globalAlpha = 1;
 
-    if (etat !== 'menu' && etat !== 'fin') {
+    if (etat !== 'menu' && etat !== 'fin' && !enInvasion) {
       var clignote = joueur.invuln > 0 && Math.floor(temps * 18) % 2 === 0;
-      if (!clignote) dessinerTete(TETES[choix].id, joueur.x, joueur.y, 62, joueur.angle);
+      if (!clignote) dessinerTete(TETES[choix].id, joueur.xa, joueur.y, 62, joueur.angle);
       if (joueur.bouclier) {
         ctx.strokeStyle = 'rgba(61,255,107,' + (0.6 + 0.3 * Math.sin(temps * 8)).toFixed(2) + ')';
         ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(joueur.x, joueur.y, 42, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(joueur.xa, joueur.y, 42, 0, Math.PI * 2); ctx.stroke();
       }
     }
 
+    if (enInvasion) invasion.dessinerDessus(ctx);
+    if (etat === 'reprise') {
+      var compte = Math.max(1, 3 - Math.floor(repriseT / 0.7));
+      var phaseC = (repriseT % 0.7) / 0.7;
+      ctx.save();
+      ctx.globalAlpha = 1 - phaseC * 0.7;
+      ctx.font = '900 ' + Math.round(Math.min(160, W * 0.3) * (1.4 - phaseC * 0.4)) + 'px Pochoir, Impact, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ebe8e1';
+      ctx.fillText(String(compte), W / 2, H * 0.42);
+      ctx.globalAlpha = 1;
+      ctx.font = '400 14px Plex, monospace'; ctx.fillStyle = '#3dff6b';
+      ctx.fillText('reprise du vol, gravité rétablie dans ' + compte + ' s', W / 2, H * 0.42 + 90);
+      ctx.restore();
+    }
+
     // interface
-    if (etat === 'jeu' || etat === 'decollage' || etat === 'mort' || etat === 'pause') {
+    if (!enInvasion && (etat === 'jeu' || etat === 'decollage' || etat === 'mort' || etat === 'pause' || etat === 'reprise')) {
       ctx.save();
       ctx.textAlign = 'center'; ctx.textBaseline = 'top';
       ctx.font = '900 ' + Math.round(86 * popScore) + 'px Pochoir, Impact, sans-serif';
@@ -691,6 +774,7 @@
       ctx.font = '400 14px Plex, monospace'; ctx.fillText('touchez ou appuyez sur P', W / 2, H / 2 + 50);
     }
     if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (flash * 0.6).toFixed(3) + ')'; ctx.fillRect(-20, -20, W + 40, H + 40); }
+    if (enInvasion) invasion.post(ctx, toile);
   }
 
   function altitudeTexte() {
@@ -726,15 +810,38 @@
   $('#changerTete').addEventListener('click', function () { panFin.hidden = true; panMenu.hidden = false; etat = 'menu'; reinitialiser(); $('#decoller').focus(); });
   $('#jeuQuitter').addEventListener('click', fermer);
 
+  function monde(e) {
+    var r = toile.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
+  }
   toile.addEventListener('pointerdown', function (e) {
     e.preventDefault();
     if (etat === 'pause') reprendre();
-    else flap();
+    else if (etat === 'invasion' && invasion) {
+      var m = monde(e);
+      try { toile.setPointerCapture(e.pointerId); } catch (er) {}
+      invasion.pointeur('down', m[0], m[1], e.pointerType !== 'mouse');
+    } else flap();
   });
+  toile.addEventListener('pointermove', function (e) {
+    if (etat !== 'invasion' || !invasion) return;
+    var m = monde(e);
+    invasion.pointeur('move', m[0], m[1], e.pointerType !== 'mouse');
+  });
+  ['pointerup', 'pointercancel'].forEach(function (ev) {
+    toile.addEventListener(ev, function (e) { if (invasion) invasion.pointeur('up', 0, 0, e.pointerType !== 'mouse'); });
+  });
+  document.addEventListener('keyup', function (e) { if (invasion && !racine.hidden) invasion.touche(e.code, false); });
   function surTouche(e) {
     if (racine.hidden) return;
     var k = e.code;
     if (k === 'Escape') { e.preventDefault(); fermer(); return; }
+    if (etat === 'invasion' && invasion) {
+      if (k === 'KeyP') { pause(); return; }
+      if (k === 'KeyM') { basculerSon(); return; }
+      if (invasion.touche(k, true)) e.preventDefault();
+      return;
+    }
     var surBouton = e.target && e.target.tagName === 'BUTTON';
     if (surBouton && (k === 'Space' || k === 'Enter' || k === 'NumpadEnter')) return;
     if (k === 'Space' || k === 'ArrowUp' || k === 'KeyW' || k === 'Enter') {
@@ -744,7 +851,7 @@
       else if (etat === 'fin') decoller();
       else if (etat === 'pause') reprendre();
     } else if (k === 'KeyP') {
-      if (etat === 'jeu') pause(); else if (etat === 'pause') reprendre();
+      if (etat === 'jeu' || etat === 'reprise') pause(); else if (etat === 'pause') reprendre();
     } else if (k === 'KeyM') {
       basculerSon();
     } else if (etat === 'menu' && (k === 'ArrowLeft' || k === 'ArrowRight')) {
@@ -752,7 +859,7 @@
     }
   }
   document.addEventListener('keydown', surTouche);
-  document.addEventListener('visibilitychange', function () { if (document.hidden && etat === 'jeu') pause(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && (etat === 'jeu' || etat === 'invasion' || etat === 'reprise')) pause(); });
   window.addEventListener('resize', function () { if (!racine.hidden) dimensionner(); });
 
   /* ---------- Ouverture et fermeture ---------- */
@@ -780,10 +887,12 @@
     doc.classList.remove('jeu-ouvert', 'modal');
     cancelAnimationFrame(boucleId);
     etat = 'menu';
-    if (musique) musique.pause();
+    invasion = null;
+    if (musique) { musique.pause(); try { musique.playbackRate = 1; } catch (e) {} }
     if (DBV.cosmos) DBV.cosmos.pause = false;
     if (DBV.son) DBV.son.reprendre();
     if (focusAvant && focusAvant.focus) focusAvant.focus();
   }
-  DBV.jeu = { ouvrir: ouvrir, fermer: fermer };  if (location.hash === '#jouer') document.addEventListener('dbv:acces', function () { setTimeout(ouvrir, 400); });
+  DBV.jeu = { ouvrir: ouvrir, fermer: fermer };
+  if (location.hash === '#jouer') document.addEventListener('dbv:acces', function () { setTimeout(ouvrir, 400); });
 })();
