@@ -54,7 +54,7 @@ Une page pour mettre DBV Radio à jour sans toucher au code, deux choix :
 - **un son** (48 Mo au plus) : MP3, cover, titre, artiste, description. Il entre dans la rotation au prochain chargement du site.
 - **une émission** (200 Mo au plus) : même chose, avec une date et une heure de début (heure de Paris). À l'heure prévue, la radio laisse finir le son en cours (7 minutes d'attente au plus), passe un jingle, puis l'émission démarre pour tout le monde ; ensuite la playlist reprend au début du son suivant (la boucle est en pause pendant l'émission). Elle apparaît avant dans « Émissions à venir », puis reste dans les archives. Deux émissions ne peuvent pas se chevaucher. Une date passée l'envoie directement dans les archives.
 
-La page montre tout ce qui a été envoyé (avec l'état des émissions : à venir, en direct, archives) et un bouton pour retirer.
+La page montre tout ce qui a été envoyé (avec l'état des émissions : à venir, en direct, archives) et un bouton pour retirer. Ce qui est retiré va dans une **corbeille** : on peut le remettre pendant 30 jours, ensuite les fichiers sont effacés pour de bon (au premier passage dans le studio après ce délai).
 
 - Mot de passe : variable d'environnement `STUDIO_MOT_DE_PASSE` sur Netlify (Site configuration > Environment variables), 8 caractères au moins. Après l'avoir créée ou changée, il faut republier le site.
 - Les fichiers sont rangés dans Netlify Blobs (magasin `dbv-radio`), par tranches de 4 Mo. Code : `netlify/functions/studio.mjs` (envoi, protégé), `netlify/functions/radio.mjs` (lecture publique), `studio/` (la page).

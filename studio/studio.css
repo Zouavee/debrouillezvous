@@ -112,6 +112,12 @@ textarea { resize: vertical; min-height: 7rem; line-height: 1.5; }
 .liste .retirer { grid-column: 3; grid-row: 1 / span 3; padding: 8px 12px; border: 1px solid var(--gris-2); font-size: 12px; color: var(--os-2); }
 .liste .retirer:hover, .liste .retirer:focus-visible { border-color: var(--alerte); color: var(--alerte); }
 .vide { color: var(--gris); font-size: 13px; }
+.corbeille { margin-top: 9vh; }
+.corbeille .vide { margin: 0 0 16px; }
+.corbeille .liste li { opacity: .72; }
+.corbeille .liste li:hover, .corbeille .liste li:focus-within { opacity: 1; }
+.liste .remettre { grid-column: 3; grid-row: 1 / span 3; padding: 8px 12px; border: 1px solid var(--gris-2); font-size: 12px; color: var(--os-2); }
+.liste .remettre:hover, .liste .remettre:focus-visible { border-color: var(--signal); color: var(--signal); }
 .sortir { margin-top: 8vh; font-size: 12px; color: var(--gris); text-decoration: underline; text-underline-offset: 3px; }
 .sortir:hover { color: var(--os); }
 
@@ -124,6 +130,6 @@ textarea { resize: vertical; min-height: 7rem; line-height: 1.5; }
   .depot-cover { min-height: 0; aspect-ratio: 1; }
   .liste li { grid-template-columns: 52px minmax(0, 1fr); }
   .liste .vignette { width: 52px; height: 52px; }
-  .liste .retirer { grid-column: 2; grid-row: auto; justify-self: start; margin-top: 6px; }
+  .liste .retirer, .liste .remettre { grid-column: 2; grid-row: auto; justify-self: start; margin-top: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .depot-onde i { animation: none !important; } }

@@ -13,19 +13,22 @@ export function stock() {
   return getStore({ name: 'dbv-radio', consistency: 'strong' });
 }
 
-export async function lireCatalogue(s) {
-  const r = await s.getWithMetadata('catalogue', { type: 'json' });
+export const CORBEILLE_JOURS = Number(process.env.STUDIO_CORBEILLE_JOURS) || 30; // réglable seulement pour les essais
+
+// « catalogue » : ce qui est sur la radio ; « corbeille » : ce qui a été retiré depuis moins de 30 jours
+export async function lireCatalogue(s, cle = 'catalogue') {
+  const r = await s.getWithMetadata(cle, { type: 'json' });
   return { liste: r && Array.isArray(r.data) ? r.data : [], etag: r ? r.etag : undefined, existe: !!r };
 }
 
 // Écriture avec verrou optimiste : si deux envois se croisent, on relit et on recommence.
 // (Le stockage simulé de « netlify dev » ne donne pas d'étiquette : on écrit alors sans condition.)
-export async function modifierCatalogue(s, transformer) {
+export async function modifierCatalogue(s, transformer, cle = 'catalogue') {
   for (let essai = 0; essai < 6; essai++) {
-    const { liste, etag, existe } = await lireCatalogue(s);
+    const { liste, etag, existe } = await lireCatalogue(s, cle);
     const nouvelle = transformer(liste.slice());
     const condition = etag ? { onlyIfMatch: etag } : existe ? {} : { onlyIfNew: true };
-    const res = await s.setJSON('catalogue', nouvelle, condition);
+    const res = await s.setJSON(cle, nouvelle, condition);
     if (res.modified) return nouvelle;
   }
   throw new Error('Le catalogue est occupé, réessaie dans une seconde.');

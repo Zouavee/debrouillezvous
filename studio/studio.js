@@ -321,7 +321,7 @@
         var retirer = element('button', 'retirer', 'retirer');
         retirer.type = 'button';
         retirer.addEventListener('click', async function () {
-          if (!window.confirm('Retirer « ' + s.titre + ' » de la radio ? Le fichier sera supprimé.')) return;
+          if (!window.confirm('Retirer « ' + s.titre + ' » de la radio ?\nIl reste 30 jours dans la corbeille : tu pourras le remettre.')) return;
           retirer.disabled = true; retirer.textContent = '...';
           try { await api('retirer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: s.id }) }); chargerListe(); }
           catch (err) { retirer.disabled = false; retirer.textContent = 'retirer'; window.alert(err.message); }
@@ -341,8 +341,33 @@
         li.appendChild(retirer);
         ol.appendChild(li);
       });
+      afficherCorbeille(d.corbeille || []);
     } catch (err) {
       if (err.status === 401) sortir('Mot de passe refusé, entre-le à nouveau.');
     }
+  }
+  function afficherCorbeille(liste) {
+    var ol = $('#corbeille');
+    $('#blocCorbeille').hidden = !liste.length;
+    ol.textContent = '';
+    liste.slice().sort(function (a, b) { return a.retire < b.retire ? 1 : -1; }).forEach(function (s) {
+      var li = document.createElement('li'), vis;
+      if (s.pochette) { vis = element('img', 'vignette'); vis.src = s.pochette; vis.alt = ''; vis.loading = 'lazy'; }
+      else vis = element('span', 'vignette vignette-vide', 'DBV');
+      var jour = function (iso) { return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }); };
+      var remettre = element('button', 'remettre', 'remettre');
+      remettre.type = 'button';
+      remettre.addEventListener('click', async function () {
+        remettre.disabled = true; remettre.textContent = '...';
+        try { await api('remettre', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: s.id }) }); chargerListe(); }
+        catch (err) { remettre.disabled = false; remettre.textContent = 'remettre'; window.alert(err.message); }
+      });
+      li.appendChild(vis);
+      li.appendChild(element('span', 'titre', s.titre));
+      li.appendChild(element('span', 'infos', (s.genre === 'emission' ? 'émission, ' : '') + 'retiré le ' + jour(s.retire) + ', effacé pour de bon le ' + jour(s.efface)));
+      li.appendChild(element('span', 'desc', s.description));
+      li.appendChild(remettre);
+      ol.appendChild(li);
+    });
   }
 })();

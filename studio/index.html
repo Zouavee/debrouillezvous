@@ -9,7 +9,7 @@
   <link rel="icon" href="/assets/icones/dbv.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/icones/dbv-180.png">
   <link rel="preload" href="/assets/polices/pochoir-900.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="studio.css?v=4">
+  <link rel="stylesheet" href="studio.css?v=5">
 </head>
 <body>
   <main class="studio">
@@ -83,9 +83,15 @@
         <p class="vide" id="vide" hidden>Rien pour l'instant. Le premier son, c'est toi.</p>
       </section>
 
+      <section class="deja corbeille" id="blocCorbeille" aria-labelledby="corbeilleTitre" hidden>
+        <h2 id="corbeilleTitre">Corbeille</h2>
+        <p class="vide">Ce que tu retires reste ici 30 jours, puis s'efface pour de bon.</p>
+        <ol class="liste" id="corbeille"></ol>
+      </section>
+
       <button class="sortir" id="sortir" type="button">fermer le studio</button>
     </div>
   </main>
-  <script src="studio.js?v=3" defer></script>
+  <script src="studio.js?v=4" defer></script>
 </body>
 </html>

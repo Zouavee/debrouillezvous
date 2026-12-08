@@ -7,9 +7,11 @@
      PUT  /api/studio/pochette/<id>           la cover (déjà réduite par la page)
      POST /api/studio/publier                 { id, genre, titre, artiste, description, duree, taille, tranches, debut }
                                               genre « son » (la rotation) ou « emission » (date et heure précises, ISO)
-     POST /api/studio/retirer                 { id } */
+     POST /api/studio/retirer                 { id } : va dans la corbeille (30 jours), plus sur la radio
+     POST /api/studio/remettre                { id } : sort de la corbeille, revient sur la radio
+   Les fichiers de la corbeille sont effacés pour de bon après 30 jours (à la consultation de la liste). */
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { stock, lireCatalogue, modifierCatalogue, json, publique, TRANCHE, TRANCHES_MAX, SON_MAX, POCHETTE_MAX, ID } from '../lib/radio.mjs';
+import { stock, lireCatalogue, modifierCatalogue, json, publique, TRANCHE, TRANCHES_MAX, SON_MAX, POCHETTE_MAX, ID, CORBEILLE_JOURS } from '../lib/radio.mjs';
 
 export const config = {
   path: '/api/studio/*',
@@ -40,6 +42,18 @@ function typeImage(b) {
   if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
   return '';
 }
+async function effacerFichiers(s, id) {
+  const { blobs } = await s.list({ prefix: `son/${id}/` });
+  await Promise.all(blobs.map((b) => s.delete(b.key)));
+  await s.delete(`pochette/${id}`);
+}
+// une émission ne peut pas revenir sur un créneau déjà pris
+function creneauPris(liste, e) {
+  if (e.genre !== 'emission') return null;
+  const t = Date.parse(e.debut), fin = t + e.duree * 1000;
+  return liste.find((x) => x.genre === 'emission' && x.id !== e.id && Date.parse(x.debut) < fin && Date.parse(x.debut) + x.duree * 1000 > t) || null;
+}
+
 function texte(v, max) {
   return String(v == null ? '' : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 }
@@ -59,8 +73,25 @@ export default async (req) => {
     if (req.method === 'POST' && action === 'entrer') return json({ ok: true });
 
     if (req.method === 'GET' && action === 'liste') {
+      // purge de la corbeille : au-delà de 30 jours, les fichiers sont effacés pour de bon
+      const limite = Date.now() - CORBEILLE_JOURS * 86400000;
+      const { liste: vieux } = await lireCatalogue(s, 'corbeille');
+      const perimes = vieux.filter((e) => Date.parse(e.retire) < limite);
+      if (perimes.length) {
+        const ids = new Set(perimes.map((e) => e.id));
+        await modifierCatalogue(s, (l) => l.filter((e) => !ids.has(e.id)), 'corbeille');
+        const { liste: enLigne } = await lireCatalogue(s);
+        for (const e of perimes) if (!enLigne.some((x) => x.id === e.id)) await effacerFichiers(s, e.id);
+      }
       const { liste } = await lireCatalogue(s);
-      return json({ sons: liste.map(publique) });
+      const { liste: corbeille } = await lireCatalogue(s, 'corbeille');
+      return json({
+        sons: liste.map(publique),
+        corbeille: corbeille.filter((e) => !perimes.some((p) => p.id === e.id)).map((e) => ({
+          ...publique(e), retire: e.retire,
+          efface: new Date(Date.parse(e.retire) + CORBEILLE_JOURS * 86400000).toISOString()
+        }))
+      });
     }
 
     if (req.method === 'PUT' && action === 'son') {
@@ -135,10 +166,27 @@ export default async (req) => {
     if (req.method === 'POST' && action === 'retirer') {
       const d = await req.json().catch(() => null);
       if (!d || !ID.test(d.id || '')) return json({ erreur: 'Identifiant invalide.' }, 400);
-      await modifierCatalogue(s, (l) => l.filter((e) => e.id !== d.id));
-      const { blobs } = await s.list({ prefix: `son/${d.id}/` });
-      await Promise.all(blobs.map((b) => s.delete(b.key)));
-      await s.delete(`pochette/${d.id}`);
+      const { liste } = await lireCatalogue(s);
+      const e = liste.find((x) => x.id === d.id);
+      if (!e) return json({ erreur: 'Introuvable : déjà retiré ?' }, 404);
+      // d'abord dans la corbeille, ensuite hors de la radio : en cas d'accroc, rien ne se perd
+      await modifierCatalogue(s, (l) => l.filter((x) => x.id !== e.id).concat([{ ...e, retire: new Date().toISOString() }]), 'corbeille');
+      await modifierCatalogue(s, (l) => l.filter((x) => x.id !== e.id));
+      return json({ ok: true });
+    }
+
+    if (req.method === 'POST' && action === 'remettre') {
+      const d = await req.json().catch(() => null);
+      if (!d || !ID.test(d.id || '')) return json({ erreur: 'Identifiant invalide.' }, 400);
+      const { liste: corbeille } = await lireCatalogue(s, 'corbeille');
+      const e = corbeille.find((x) => x.id === d.id);
+      if (!e) return json({ erreur: 'Plus dans la corbeille.' }, 404);
+      const { liste } = await lireCatalogue(s);
+      const prise = creneauPris(liste, e);
+      if (prise) return json({ erreur: `Impossible : le créneau est pris par « ${prise.titre} ». Retire-la d'abord, ou renvoie l'émission à une autre heure.` }, 409);
+      const { retire, ...propre } = e;
+      await modifierCatalogue(s, (l) => l.filter((x) => x.id !== e.id).concat([propre]));
+      await modifierCatalogue(s, (l) => l.filter((x) => x.id !== e.id), 'corbeille');
       return json({ ok: true });
     }
 
