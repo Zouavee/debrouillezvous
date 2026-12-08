@@ -1259,7 +1259,7 @@
     var allumee = r.mode === 1 || r.mode === 2 || r.mode === 'archive';
     boutonRadio.classList.toggle('allumee', allumee);
     boutonRadio.setAttribute('aria-pressed', allumee ? 'true' : 'false');
-    $('#jeuRadioCanal').textContent = !allumee ? 'radio' : r.mode === 'archive' ? 'archive' : 'radio ' + r.mode;
+    $('#jeuRadioCanal').textContent = r.mode === 'archive' ? 'archive' : 'radio';
     $('#jeuRadioTitre').textContent = allumee ? r.titre : 'éteinte';
   }
   function radioSuivante() {

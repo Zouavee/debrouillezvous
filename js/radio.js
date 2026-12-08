@@ -1,6 +1,7 @@
-/* DBV Radio : deux canaux, jour et nuit, à la manière d'une radio en direct.
-   Canal 1 : la grille des émissions (heure de Paris), et les morceaux en continu entre deux.
-   Canal 2 : les morceaux de DBV en boucle, entrecoupés de jingles.
+/* DBV Radio : un seul canal affiché, jour et nuit, à la manière d'une radio en direct.
+   Canal 1 (le seul à l'écran) : les émissions de la grille (heure de Paris) quand il y en a,
+   et sinon les morceaux en boucle, entrecoupés de jingles.
+   Canal 2 : la boucle seule, toujours dans le code, sans bouton tant qu'il n'y a pas d'émissions.
    Personne ne « lance » un son : la position est calculée à partir de l'heure, donc tout
    le monde entend la même chose au même moment, sans serveur de diffusion.
    Les données viennent de radio/programme.json (fabriqué par outils/radio.py), plus les sons
@@ -189,7 +190,7 @@
     if (!('mediaSession' in navigator) || !courant) return;
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: courant.titre, artist: (mode === 'archive' ? 'DBV Radio, archive' : 'DBV Radio, ' + CANAUX[mode]) + (courant.sous ? ' : ' + courant.sous : ''),
+        title: courant.titre, artist: (mode === 'archive' ? 'DBV Radio, archive' : 'DBV Radio') + (courant.sous ? ' : ' + courant.sous : ''),
         album: 'Débrouillez-vous, article 15',
         artwork: [{ src: courant.image || 'assets/icones/dbv-512.png', sizes: '512x512' }]
       });
@@ -224,7 +225,7 @@
       var actif = String(mode) === c && !audio.paused;
       b.setAttribute('aria-pressed', actif ? 'true' : 'false');
       var lib = b.querySelector('.bouton-texte');
-      if (lib) lib.textContent = actif ? 'arrêter' : 'écouter le ' + CANAUX[c];
+      if (lib) lib.textContent = actif ? 'arrêter' : 'écouter';
     });
     $$('[data-archive]').forEach(function (b) {
       var actif = mode === 'archive' && archive && archive.id === b.getAttribute('data-archive') && !audio.paused;
@@ -240,6 +241,8 @@
     var ol = $('#radioGrille');
     if (!ol) return;
     var maintenant = Date.now(), liste = aVenir(maintenant, 8);
+    var bloc = ol.closest ? ol.closest('.radio-bloc') : null;
+    if (bloc) bloc.hidden = !liste.length;
     ol.textContent = '';
     if (!liste.length) {
       var li = document.createElement('li');
@@ -354,7 +357,7 @@
     jouer: jouer, arreter: arreter,
     // pour le jeu : ce qui passe, et un seul bouton qui fait éteinte, canal 1, canal 2
     etat: function () { return { pret: !!prog, mode: mode, titre: courant ? courant.titre : '', joue: !!mode && !audio.paused }; },
-    suivant: function () { if (!prog) return; if (mode === 1) jouer(2); else if (mode) arreter(); else jouer(1); },
+    suivant: function () { if (!prog) return; if (mode) arreter(); else jouer(1); },
     // pour essayer avec d'autres données sans toucher au fichier
     charger: function (d) { prog = null; demarrer(d); }
   };

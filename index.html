@@ -25,7 +25,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="preload" href="assets/polices/pochoir-900.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/polices/mono-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/dbv.css?v=20261208170044">
+  <link rel="stylesheet" href="css/dbv.css?v=20261208171626">
   <script>document.documentElement.className = 'js';</script>
 </head>
 <body>
@@ -79,15 +79,8 @@
     <a class="radio-marque" href="#radio">DBV Radio</a>
     <button class="radio-canal" data-canal="1" type="button" aria-pressed="false">
       <span class="radio-icone" aria-hidden="true"></span>
-      <span class="radio-num">1</span>
       <span class="radio-direct"><i aria-hidden="true"></i>en direct</span>
       <span class="radio-titre" data-titre="1"></span>
-    </button>
-    <button class="radio-canal" data-canal="2" type="button" aria-pressed="false">
-      <span class="radio-icone" aria-hidden="true"></span>
-      <span class="radio-num">2</span>
-      <span class="radio-direct"><i aria-hidden="true"></i>en direct</span>
-      <span class="radio-titre" data-titre="2"></span>
     </button>
     <span class="radio-archive-en-cours"><button class="radio-icone-stop" id="radioArchiveStop" type="button" aria-label="Arrêter l'archive"></button><span>archive : </span><span id="radioArchiveTitre"></span></span>
     <a class="radio-programme" href="#radio">programme</a>
@@ -414,36 +407,26 @@
         </div>
       </header>
       <div class="radio-canaux">
-        <article class="radio-carte" aria-label="Canal 1">
-          <p class="radio-carte-tete"><span class="radio-carte-num" aria-hidden="true">1</span><span class="radio-direct"><i aria-hidden="true"></i>en direct</span><span class="radio-carte-type" data-type="1"></span></p>
+        <article class="radio-carte radio-unique" aria-label="DBV Radio, en direct">
+          <p class="radio-carte-tete"><span class="radio-direct"><i aria-hidden="true"></i>en direct</span><span class="radio-carte-type" data-type="1"></span></p>
           <div class="radio-visuel"><img data-image="1" alt="" hidden><span class="radio-visuel-vide" aria-hidden="true">DBV</span></div>
-          <h3 class="radio-carte-titre" data-titre="1"></h3>
-          <p class="radio-carte-sous" data-sous="1"></p>
-          <p class="radio-carte-desc" data-desc="1"></p>
-          <div class="radio-progression" aria-hidden="true"><i data-progres="1"></i></div>
-          <p class="radio-temps"><span data-ecoule="1">0:00</span><span data-reste="1">-0:00</span></p>
-          <button class="bouton radio-bouton" data-canal="1" type="button" aria-pressed="false"><span class="bouton-texte">écouter le canal 1</span></button>
-          <p class="radio-carte-legende">les émissions de la grille, et les morceaux en continu entre deux</p>
-        </article>
-        <article class="radio-carte" aria-label="Canal 2">
-          <p class="radio-carte-tete"><span class="radio-carte-num" aria-hidden="true">2</span><span class="radio-direct"><i aria-hidden="true"></i>en direct</span><span class="radio-carte-type" data-type="2"></span></p>
-          <div class="radio-visuel"><img data-image="2" alt="" hidden><span class="radio-visuel-vide" aria-hidden="true">DBV</span></div>
-          <h3 class="radio-carte-titre" data-titre="2"></h3>
-          <p class="radio-carte-sous" data-sous="2"></p>
-          <p class="radio-carte-desc" data-desc="2"></p>
-          <div class="radio-progression" aria-hidden="true"><i data-progres="2"></i></div>
-          <p class="radio-temps"><span data-ecoule="2">0:00</span><span data-reste="2">-0:00</span></p>
-          <button class="bouton radio-bouton" data-canal="2" type="button" aria-pressed="false"><span class="bouton-texte">écouter le canal 2</span></button>
-          <p class="radio-carte-legende">freestyle infini : les morceaux de DBV en boucle, sans pause</p>
+          <div class="radio-carte-infos">
+            <h3 class="radio-carte-titre" data-titre="1"></h3>
+            <p class="radio-carte-sous" data-sous="1"></p>
+            <p class="radio-carte-desc" data-desc="1"></p>
+            <div class="radio-progression" aria-hidden="true"><i data-progres="1"></i></div>
+            <p class="radio-temps"><span data-ecoule="1">0:00</span><span data-reste="1">-0:00</span></p>
+            <button class="bouton radio-bouton" data-canal="1" type="button" aria-pressed="false"><span class="bouton-texte">écouter</span></button>
+          </div>
         </article>
       </div>
       <div class="radio-bas">
-        <section class="radio-bloc radio-grille-bloc" aria-labelledby="radioGrilleTitre">
-          <h3 id="radioGrilleTitre">À l'antenne, canal 1</h3>
+        <section class="radio-bloc radio-grille-bloc" aria-labelledby="radioGrilleTitre" hidden>
+          <h3 id="radioGrilleTitre">Émissions à venir</h3>
           <ol class="radio-grille" id="radioGrille"></ol>
         </section>
         <section class="radio-bloc" aria-labelledby="radioSonsTitre">
-          <h3 id="radioSonsTitre">En rotation, canal 2</h3>
+          <h3 id="radioSonsTitre">En rotation</h3>
           <ol class="radio-sons" id="radioSons"></ol>
         </section>
         <section class="radio-bloc radio-archives-bloc" id="radioArchivesBloc" aria-labelledby="radioArchivesTitre" hidden>
@@ -533,12 +516,12 @@
   </div>
 
 
-  <script src="js/cosmos.js?v=20261208170044" defer></script>
-  <script src="js/site.js?v=20261208170044" defer></script>
-  <script src="js/intrusion.js?v=20261208170044" defer></script>
-  <script src="js/invasion.js?v=20261208170044" defer></script>
-  <script src="js/jeu.js?v=20261208170044" defer></script>
-  <script src="js/cerveau.js?v=20261208170044" defer></script>
-  <script src="js/radio.js?v=20261208170044" defer></script>
+  <script src="js/cosmos.js?v=20261208171626" defer></script>
+  <script src="js/site.js?v=20261208171626" defer></script>
+  <script src="js/intrusion.js?v=20261208171626" defer></script>
+  <script src="js/invasion.js?v=20261208171626" defer></script>
+  <script src="js/jeu.js?v=20261208171626" defer></script>
+  <script src="js/cerveau.js?v=20261208171626" defer></script>
+  <script src="js/radio.js?v=20261208171626" defer></script>
 </body>
 </html>

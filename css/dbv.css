@@ -598,7 +598,7 @@ h2 { margin: 0; font-family: var(--f-pochoir); font-weight: 900; text-transform:
 .radio-entete .note { margin: 0 0 14px; }
 .radio-heure { margin: 0; font-size: 12px; color: var(--gris); }
 .radio-heure b { margin-left: 8px; font-size: 22px; font-weight: 500; color: var(--os); font-variant-numeric: tabular-nums; }
-.radio-canaux { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--gris-2); background: rgba(2,2,3,.72); }
+.radio-canaux { display: grid; grid-template-columns: 1fr; border: 1px solid var(--gris-2); background: rgba(2,2,3,.72); }
 .radio-carte { position: relative; display: grid; gap: 12px; padding: 26px 28px 30px; }
 .radio-carte + .radio-carte { border-left: 1px solid var(--gris-2); }
 .radio-carte-tete { margin: 0; display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--os-2); }
@@ -618,6 +618,15 @@ h2 { margin: 0; font-family: var(--f-pochoir); font-weight: 900; text-transform:
 .radio-carte-legende { margin: 0; font-size: 11px; color: var(--gris); }
 .radio-carte-desc { margin: 0; max-width: 46ch; font-size: 12px; line-height: 1.5; color: var(--os-2); white-space: pre-line; overflow-wrap: anywhere; }
 .radio-carte-desc:empty { display: none; }
+/* un seul canal : la cover en carré à gauche, ce qui passe à droite */
+.radio-canaux:has(> .radio-carte + .radio-carte) { grid-template-columns: 1fr 1fr; }
+.radio-unique { grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); column-gap: 40px; align-items: end; }
+.radio-unique .radio-carte-tete { grid-column: 1 / -1; }
+.radio-unique .radio-visuel { aspect-ratio: 1; }
+.radio-carte-infos { display: grid; gap: 12px; align-content: end; min-width: 0; }
+.radio-unique .radio-carte-titre { font-size: clamp(2.4rem, 5vw, 5.2rem); }
+.radio-unique .radio-bouton { justify-self: start; min-width: 14rem; }
+.radio-grille-bloc[hidden] + .radio-bloc { grid-column: 1 / -1; max-width: 52rem; }
 .radio-bas { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 6vh 5vw; margin-top: 8vh; }
 .radio-bloc, .radio-entete .note { text-shadow: 0 0 14px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.9); }
 .radio-bloc h3 { margin: 0 0 16px; font-family: var(--f-pochoir); font-weight: 900; text-transform: uppercase; font-size: 1.7rem; }
@@ -725,6 +734,8 @@ h2 { margin: 0; font-family: var(--f-pochoir); font-weight: 900; text-transform:
   .s-radio { padding-left: var(--marge); }
   .radio-entete { grid-template-columns: 1fr; }
   .radio-canaux { grid-template-columns: 1fr; }
+  .radio-unique { grid-template-columns: 1fr; }
+  .radio-unique .radio-bouton { justify-self: stretch; }
   .radio-carte { padding: 22px 18px 24px; }
   .radio-carte + .radio-carte { border-left: 0; border-top: 1px solid var(--gris-2); }
   .radio-bas { grid-template-columns: 1fr; }

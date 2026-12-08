@@ -25,7 +25,7 @@ Ouvrir `index.html`, chercher la phrase, la remplacer. Les alinéas de l'article
 
 ## DBV Radio
 
-Deux canaux, jour et nuit. Canal 1 : la grille des émissions (heure de Paris), et les morceaux en continu entre deux. Canal 2 : les morceaux en boucle avec des jingles. Personne ne lance un son : la position se calcule à partir de l'heure, donc tout le monde entend la même chose au même moment, sans serveur de diffusion.
+Un seul canal à l'écran (choix du 08/12/2026, tant qu'il n'y a pas d'émissions) : les émissions de la grille (heure de Paris) quand il y en a, sinon les morceaux en boucle avec un jingle tous les trois sons. Le canal 2 (la boucle seule) existe toujours dans js/radio.js, sans bouton : pour le remettre, rajouter une carte et un bouton avec data-canal="2". Personne ne lance un son : la position se calcule à partir de l'heure, donc tout le monde entend la même chose au même moment, sans serveur de diffusion.
 
 Le site n'a plus de musique d'accueil : la radio est la seule musique, et seulement quand le visiteur l'allume. Elle continue pendant le jeu (bouton en haut à droite, ou touche R). Le lecteur vidéo et le moniteur du studio la coupent le temps de leur son.
 
