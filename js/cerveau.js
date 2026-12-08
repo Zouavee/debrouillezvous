@@ -36,7 +36,8 @@
     ['personne', 'note'], ['t2te', 'signal'], ['note', 'shino'], ['nomades', 'terminal'],
     ['donald', 'cac40'], ['donald', 'cam04'],
     ['affiche', 'avis'], ['carte', 'reseau'], ['carte', 'affiche'], ['negatif', 't2te'], ['negatif', 'carte'],
-    ['studio', 'cam04'], ['accessoires', 'note'], ['compression', 'bdf'], ['studio', 'signal']
+    ['studio', 'cam04'], ['accessoires', 'note'], ['compression', 'bdf'], ['studio', 'signal'],
+    ['architecte', 'terminal'], ['architecte', 'carte']
   ];
   function epingle(id) {
     var el = tab.querySelector('[data-fil="' + id + '"]');
