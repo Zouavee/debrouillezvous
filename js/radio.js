@@ -39,16 +39,40 @@
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   }
+  function melanger(liste, alea) {
+    for (var i = liste.length - 1; i > 0; i--) { var k = Math.floor(alea() * (i + 1)); var tmp = liste[i]; liste[i] = liste[k]; liste[k] = tmp; }
+    return liste;
+  }
+  // Les jingles sortent d'un sac mélangé : aucun ne revient avant que tous les autres soient passés.
+  // Peu de sons (moins de 4) : un jingle entre chaque son ; sinon un tous les 2 à 4 sons, au hasard.
+  // La graine est fixe : tout le monde a la même boucle, donc entend la même chose.
   function construireBoucle(d) {
-    var seq = [], n = Math.min(3, d.morceaux.length), compte = 0, ji = 0;
-    var tours = Math.max(1, d.jingles.length);
+    var seq = [], morceaux = d.morceaux, jingles = d.jingles, alea = hasard(15);
+    var peu = morceaux.length < 4, sac = [], dernierJingle = null, dernierSon = null;
+    function jingleSuivant() {
+      if (!sac.length) {
+        sac = melanger(jingles.slice(), alea);
+        if (sac.length > 1 && sac[0] === dernierJingle) { var t = sac[0]; sac[0] = sac[sac.length - 1]; sac[sac.length - 1] = t; }
+      }
+      dernierJingle = sac.shift();
+      return dernierJingle;
+    }
+    function ecart() { return peu ? 1 : 2 + Math.floor(alea() * 3); }
+    var jinglesParTour = peu ? morceaux.length : Math.max(1, Math.round(morceaux.length / 3));
+    var tours = jingles.length ? Math.max(1, Math.min(24, Math.ceil(jingles.length / jinglesParTour))) : 1;
+    var avant = ecart();
     for (var r = 0; r < tours; r++) {
-      var alea = hasard(15 + r), liste = d.morceaux.slice();
-      for (var i = liste.length - 1; i > 0; i--) { var k = Math.floor(alea() * (i + 1)); var tmp = liste[i]; liste[i] = liste[k]; liste[k] = tmp; }
+      var liste = melanger(morceaux.slice(), alea);
+      // jamais deux fois le même son d'affilée à la jonction de deux tours
+      if (liste.length > 1 && liste[0] === dernierSon) { var t2 = liste[0]; liste[0] = liste[liste.length - 1]; liste[liste.length - 1] = t2; }
       liste.forEach(function (m) {
         seq.push({ type: 'morceau', ref: m, duree: m.duree });
-        compte++;
-        if (d.jingles.length && compte % n === 0) { var j = d.jingles[ji++ % d.jingles.length]; seq.push({ type: 'jingle', ref: j, duree: j.duree }); }
+        dernierSon = m;
+        if (jingles.length && --avant <= 0) {
+          var j = jingleSuivant();
+          seq.push({ type: 'jingle', ref: j, duree: j.duree });
+          avant = ecart();
+        }
       });
     }
     return seq;
@@ -82,6 +106,24 @@
     return { jour: JOURS[o.weekday.replace('.', '').slice(0, 3)] || 1, sec: (+o.hour) * 3600 + (+o.minute) * 60 + (+o.second) };
   }
   function emission(id) { for (var i = 0; i < prog.emissions.length; i++) if (prog.emissions[i].id === id) return prog.emissions[i]; return null; }
+  // émissions envoyées depuis le studio : elles passent une fois, à la date et à l'heure choisies
+  function uniqueEnCours(ms) {
+    var u = prog.uniques || [];
+    for (var i = 0; i < u.length; i++) if (ms >= u[i].debut && ms < u[i].debut + u[i].duree * 1000) return u[i];
+    return null;
+  }
+  function uniquesPassees(ms) {
+    return (prog.uniques || []).filter(function (u) { return u.debut + u.duree * 1000 <= ms; });
+  }
+  var formatJourLong = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' });
+  var formatHeureParis = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  var formatCleJour = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
+  var formatDateCourte = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric' });
+  function quandUnique(debut, fin, ms) {
+    var jour = formatCleJour.format(new Date(debut));
+    var nom = jour === formatCleJour.format(new Date(ms)) ? 'aujourd\'hui' : jour === formatCleJour.format(new Date(ms + 86400000)) ? 'demain' : formatJourLong.format(new Date(debut));
+    return nom + ', ' + formatHeureParis.format(new Date(debut)) + ' à ' + formatHeureParis.format(new Date(fin));
+  }
   function surJour(c, jour) { return c.jour === 0 || c.jour === jour; }
   // créneau en cours, y compris ceux qui passent minuit ; renvoie aussi les secondes écoulées
   function creneauEnCours(p) {
@@ -99,6 +141,8 @@
   function etat(canal, ms) {
     var s = ms / 1000 - EPOQUE;
     if (canal === 2) return dansBoucle(s, 2);
+    var u = uniqueEnCours(ms);
+    if (u) return { cle: 'u:' + u.id, fichier: u.fichier, offset: (ms - u.debut) / 1000, duree: u.duree, titre: u.nom, sous: u.animateur ? 'avec ' + u.animateur : 'émission', description: u.description || '', image: u.image, type: 'emission' };
     var cr = creneauEnCours(paris(ms));
     if (cr) {
       var e = emission(cr.c.emission);
@@ -240,24 +284,29 @@
   function majGrille() {
     var ol = $('#radioGrille');
     if (!ol) return;
-    var maintenant = Date.now(), liste = aVenir(maintenant, 8);
-    var bloc = ol.closest ? ol.closest('.radio-bloc') : null;
-    if (bloc) bloc.hidden = !liste.length;
-    ol.textContent = '';
-    if (!liste.length) {
-      var li = document.createElement('li');
-      li.className = 'grille-vide';
-      li.innerHTML = '<span class="grille-heure">jour et nuit</span><span class="grille-nom">DBV en continu</span><span class="grille-qui">les morceaux et les jingles, en attendant les émissions</span>';
-      ol.appendChild(li);
-      return;
-    }
-    liste.forEach(function (x) {
-      var e = emission(x.c.emission), li = document.createElement('li');
-      if (x.enCours) li.className = 'en-cours';
+    var maintenant = Date.now(), items = [];
+    (prog.uniques || []).forEach(function (u) {
+      var fin = u.debut + u.duree * 1000;
+      if (fin <= maintenant) return;
+      var enCours = maintenant >= u.debut;
+      items.push({ t: u.debut, heure: quandUnique(u.debut, fin, maintenant), nom: u.nom, qui: enCours ? 'en direct sur DBV Radio' : (u.animateur ? 'avec ' + u.animateur : ''), enCours: enCours });
+    });
+    items.sort(function (x, y) { return x.t - y.t; });
+    aVenir(maintenant, 8).forEach(function (x) {
+      var e = emission(x.c.emission);
       var quand = x.dj === 0 ? 'aujourd\'hui' : x.dj === 1 ? 'demain' : NOMS_JOURS[x.jour];
-      var h = document.createElement('span'); h.className = 'grille-heure'; h.textContent = quand + ', ' + hm(x.c.debut) + ' à ' + hm(x.c.fin);
-      var n = document.createElement('span'); n.className = 'grille-nom'; n.textContent = e ? e.nom : '';
-      var q = document.createElement('span'); q.className = 'grille-qui'; q.textContent = x.enCours ? 'en direct sur le canal 1' : (e && e.animateur ? 'avec ' + e.animateur : '');
+      items.push({ heure: quand + ', ' + hm(x.c.debut) + ' à ' + hm(x.c.fin), nom: e ? e.nom : '', qui: x.enCours ? 'en direct sur DBV Radio' : (e && e.animateur ? 'avec ' + e.animateur : ''), enCours: x.enCours });
+    });
+    items = items.slice(0, 8);
+    var bloc = ol.closest ? ol.closest('.radio-bloc') : null;
+    if (bloc) bloc.hidden = !items.length;
+    ol.textContent = '';
+    items.forEach(function (x) {
+      var li = document.createElement('li');
+      if (x.enCours) li.className = 'en-cours';
+      var h = document.createElement('span'); h.className = 'grille-heure'; h.textContent = x.heure;
+      var n = document.createElement('span'); n.className = 'grille-nom'; n.textContent = x.nom;
+      var q = document.createElement('span'); q.className = 'grille-qui'; q.textContent = x.qui;
       li.appendChild(h); li.appendChild(n); li.appendChild(q);
       ol.appendChild(li);
     });
@@ -277,10 +326,15 @@
       });
     }
     var bloc = $('#radioArchivesBloc'), ul = $('#radioArchives');
+    var passees = uniquesPassees(Date.now()).sort(function (x, y) { return y.debut - x.debut; }).map(function (u) {
+      return { id: 'u-' + u.id, nom: u.nom, animateur: u.animateur, invites: '', date: formatDateCourte.format(new Date(u.debut)), description: u.description, fichier: u.fichier, image: u.image, duree: u.duree, etiquettes: [], tracklist: [] };
+    });
+    majListes.passees = passees.length;
+    var archives = passees.concat(prog.emissions.slice().reverse());
     if (bloc && ul) {
-      bloc.hidden = !prog.emissions.length;
+      bloc.hidden = !archives.length;
       ul.textContent = '';
-      prog.emissions.slice().reverse().forEach(function (e) {
+      archives.forEach(function (e) {
         var li = document.createElement('li'), b = document.createElement('button');
         b.type = 'button'; b.className = 'archive'; b.setAttribute('data-archive', e.id); b.setAttribute('aria-pressed', 'false');
         var vis = document.createElement('span'); vis.className = 'archive-visuel';
@@ -290,6 +344,7 @@
         var qui = document.createElement('span'); qui.className = 'archive-qui'; qui.textContent = [e.animateur, e.invites].filter(Boolean).join(', ');
         var tags = document.createElement('span'); tags.className = 'archive-tags'; tags.textContent = e.etiquettes.join('  /  ');
         b.appendChild(vis); b.appendChild(date); b.appendChild(nom); b.appendChild(qui); b.appendChild(tags);
+        if (e.description) { var ds = document.createElement('span'); ds.className = 'archive-desc'; ds.textContent = e.description; b.appendChild(ds); }
         b.addEventListener('click', function () { jouerArchive(e); });
         li.appendChild(b);
         if (e.tracklist.length) {
@@ -320,7 +375,11 @@
     majTout();
     majHeure();
     var minute = Math.floor(Date.now() / 60000);
-    if (minute !== tic.minute) { tic.minute = minute; majGrille(); }
+    if (minute !== tic.minute) {
+      tic.minute = minute;
+      majGrille();
+      if (uniquesPassees(Date.now()).length !== majListes.passees) majListes();
+    }
   }
 
   /* ---------- Démarrage ---------- */
@@ -374,6 +433,10 @@
     var deja = {};
     d.morceaux.forEach(function (m) { deja[m.id] = true; });
     var sons = res[1] && Array.isArray(res[1].sons) ? res[1].sons : [];
+    var emissions = res[1] && Array.isArray(res[1].emissions) ? res[1].emissions : [];
+    d.uniques = emissions.map(function (e) {
+      return { id: e.id, nom: e.titre, animateur: e.artiste || '', description: e.description || '', fichier: e.fichier, image: e.pochette || '', duree: e.duree, debut: Date.parse(e.debut) };
+    }).filter(function (u) { return u.id && u.fichier && u.duree > 0 && isFinite(u.debut); });
     sons.forEach(function (s) {
       if (!s || !s.id || deja[s.id] || !s.fichier || !(s.duree > 0)) return;
       d.morceaux.push({ id: s.id, titre: s.titre, artiste: s.artiste, beat: '', annee: '', description: s.description || '', fichier: s.fichier, pochette: s.pochette || '', duree: s.duree });

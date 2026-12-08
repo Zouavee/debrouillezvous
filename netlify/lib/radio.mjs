@@ -4,7 +4,8 @@
 import { getStore } from '@netlify/blobs';
 
 export const TRANCHE = 4 * 1024 * 1024;
-export const TRANCHES_MAX = 12;               // 48 Mo par son : un MP3 de dix minutes passe large
+export const TRANCHES_MAX = 50;               // 200 Mo : une émission de deux heures en MP3 passe
+export const SON_MAX = 48 * 1024 * 1024;      // un son seul : 48 Mo
 export const POCHETTE_MAX = 3 * 1024 * 1024;  // la page du studio réduit la cover avant envoi
 export const ID = /^[a-z0-9][a-z0-9-]{2,70}$/;
 
@@ -37,10 +38,12 @@ export function json(donnees, statut = 200, entetes = {}) {
   });
 }
 
-// Ce que la radio publique voit d'un son.
+// Ce que la radio publique voit d'un son ou d'une émission.
 export function publique(e) {
   return {
     id: e.id,
+    genre: e.genre === 'emission' ? 'emission' : 'son',
+    debut: e.genre === 'emission' ? e.debut : undefined,
     titre: e.titre,
     artiste: e.artiste,
     description: e.description || '',

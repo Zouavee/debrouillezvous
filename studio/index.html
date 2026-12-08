@@ -9,14 +9,14 @@
   <link rel="icon" href="/assets/icones/dbv.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/icones/dbv-180.png">
   <link rel="preload" href="/assets/polices/pochoir-900.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="studio.css?v=2">
+  <link rel="stylesheet" href="studio.css?v=4">
 </head>
 <body>
   <main class="studio">
     <header class="entete">
       <a class="retour" href="/#radio">debrouillez-vous.com</a>
       <h1>Studio<br>DBV Radio</h1>
-      <p class="note">Ton son, ta cover, deux lignes. Ça part direct dans la rotation de la radio.</p>
+      <p class="note">Ton son, ta cover, deux lignes. Ça part direct sur la radio, ou à l'heure que tu choisis.</p>
     </header>
 
     <form class="porte" id="porte" autocomplete="on">
@@ -30,10 +30,16 @@
 
     <div class="poste" id="poste" hidden>
       <form class="envoi" id="envoi" novalidate>
+        <fieldset class="genre">
+          <legend>Ce que tu envoies</legend>
+          <label><input type="radio" name="genre" value="son" checked><span><b>Un son</b>il tourne sur la radio, jour et nuit</span></label>
+          <label><input type="radio" name="genre" value="emission"><span><b>Une émission</b>elle passe en direct à la date et à l'heure choisies, puis reste dans les archives</span></label>
+        </fieldset>
+
         <div class="depots">
           <label class="depot depot-son" id="depotSon">
             <input type="file" id="fichierSon" accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a">
-            <span class="depot-titre">Le son</span>
+            <span class="depot-titre" id="titreDepot">Le son</span>
             <span class="depot-info" id="infoSon">MP3, 48 Mo au plus. Glisse-le ici ou appuie.</span>
             <span class="depot-onde" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
           </label>
@@ -45,10 +51,20 @@
           </label>
         </div>
 
-        <label class="champ">Titre
+        <div class="horaire" id="horaire" hidden>
+          <label class="champ">Date
+            <input type="date" id="date">
+          </label>
+          <label class="champ">Heure de début (heure de Paris)
+            <input type="time" id="heure" step="60">
+          </label>
+          <p class="horaire-info" id="infoHoraire"></p>
+        </div>
+
+        <label class="champ"><span id="libTitre">Titre</span>
           <input type="text" id="titre" maxlength="90" autocomplete="off" required>
         </label>
-        <label class="champ">Artiste
+        <label class="champ"><span id="libArtiste">Artiste</span>
           <input type="text" id="artiste" maxlength="60" value="Mercure B101" autocomplete="off">
         </label>
         <label class="champ">Description
@@ -56,7 +72,7 @@
           <span class="compteur" id="compteur">0 / 400</span>
         </label>
 
-        <button class="bouton bouton-plein" id="envoyer" type="submit">Envoyer sur la radio</button>
+        <button class="bouton bouton-plein" id="envoyer" type="submit"><span id="libEnvoyer">Envoyer sur la radio</span></button>
         <div class="progression" id="progression" hidden><i id="barre"></i></div>
         <p class="etat" id="etatEnvoi" role="status" aria-live="polite"></p>
       </form>
@@ -70,6 +86,6 @@
       <button class="sortir" id="sortir" type="button">fermer le studio</button>
     </div>
   </main>
-  <script src="studio.js?v=2" defer></script>
+  <script src="studio.js?v=3" defer></script>
 </body>
 </html>

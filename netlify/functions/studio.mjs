@@ -5,10 +5,11 @@
      GET  /api/studio/liste                   les sons déjà sur la radio
      PUT  /api/studio/son/<id>/<n>            une tranche du fichier audio (4 Mo au plus)
      PUT  /api/studio/pochette/<id>           la cover (déjà réduite par la page)
-     POST /api/studio/publier                 { id, titre, artiste, description, duree, taille, tranches }
+     POST /api/studio/publier                 { id, genre, titre, artiste, description, duree, taille, tranches, debut }
+                                              genre « son » (la rotation) ou « emission » (date et heure précises, ISO)
      POST /api/studio/retirer                 { id } */
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { stock, lireCatalogue, modifierCatalogue, json, publique, TRANCHE, TRANCHES_MAX, POCHETTE_MAX, ID } from '../lib/radio.mjs';
+import { stock, lireCatalogue, modifierCatalogue, json, publique, TRANCHE, TRANCHES_MAX, SON_MAX, POCHETTE_MAX, ID } from '../lib/radio.mjs';
 
 export const config = {
   path: '/api/studio/*',
@@ -65,7 +66,7 @@ export default async (req) => {
     if (req.method === 'PUT' && action === 'son') {
       if (!ID.test(id || '')) return json({ erreur: 'Identifiant invalide.' }, 400);
       const i = Number(n);
-      if (!Number.isInteger(i) || i < 0 || i >= TRANCHES_MAX) return json({ erreur: 'Fichier trop lourd : 48 Mo au plus.' }, 413);
+      if (!Number.isInteger(i) || i < 0 || i >= TRANCHES_MAX) return json({ erreur: 'Fichier trop lourd : 200 Mo au plus.' }, 413);
       const corps = await req.arrayBuffer();
       const octets = new Uint8Array(corps);
       if (!octets.length || octets.length > TRANCHE) return json({ erreur: 'Morceau de fichier invalide.' }, 400);
@@ -92,8 +93,22 @@ export default async (req) => {
       const tranches = Number(d.tranches), taille = Number(d.taille), duree = Number(d.duree);
       if (!Number.isInteger(tranches) || tranches < 1 || tranches > TRANCHES_MAX) return json({ erreur: 'Nombre de morceaux invalide.' }, 400);
       if (!(duree > 1 && duree < 4 * 3600)) return json({ erreur: 'Durée du son illisible.' }, 400);
+      const genre = d.genre === 'emission' ? 'emission' : 'son';
+      if (genre === 'son' && taille > SON_MAX) return json({ erreur: 'Un son fait 48 Mo au plus. Pour plus long, choisis « une émission ».' }, 413);
       const titre = texte(d.titre, 90);
-      if (!titre) return json({ erreur: 'Il manque le titre.' }, 400);
+      if (!titre) return json({ erreur: genre === 'emission' ? 'Il manque le nom de l\'émission.' : 'Il manque le titre.' }, 400);
+      let debut;
+      if (genre === 'emission') {
+        const t = Date.parse(d.debut);
+        if (!Number.isFinite(t)) return json({ erreur: 'Date ou heure de l\'émission illisible.' }, 400);
+        if (Math.abs(t - Date.now()) > 400 * 86400000) return json({ erreur: 'Date trop lointaine.' }, 400);
+        debut = new Date(t).toISOString();
+        // deux émissions ne peuvent pas se chevaucher
+        const { liste } = await lireCatalogue(s);
+        const fin = t + duree * 1000;
+        const prise = liste.find((e) => e.genre === 'emission' && e.id !== d.id && Date.parse(e.debut) < fin && Date.parse(e.debut) + e.duree * 1000 > t);
+        if (prise) return json({ erreur: `Ce créneau est déjà pris par « ${prise.titre} ». Choisis une autre heure.` }, 409);
+      }
       // toutes les tranches doivent être arrivées, et faire la taille annoncée
       let total = 0, type = '';
       for (let i = 0; i < tranches; i++) {
@@ -105,13 +120,14 @@ export default async (req) => {
       if (total !== taille) return json({ erreur: 'Envoi incomplet, recommence.' }, 409);
       const pochette = !!(await s.getMetadata(`pochette/${d.id}`));
       const entree = {
-        id: d.id, titre,
+        id: d.id, genre, titre,
         artiste: texte(d.artiste, 60) || 'Mercure B101',
         description: texte(d.description, 400),
         duree: Math.round(duree * 1000) / 1000,
         taille, tranches, type, pochette,
         ajoute: new Date().toISOString()
       };
+      if (debut) entree.debut = debut;
       await modifierCatalogue(s, (l) => l.filter((e) => e.id !== d.id).concat([entree]));
       return json({ ok: true, son: publique(entree) });
     }

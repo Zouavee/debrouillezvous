@@ -1,5 +1,5 @@
 /* Côté public de DBV Radio : ce que le studio a mis en ligne.
-     GET /api/radio/sons            la liste, lue par js/radio.js au chargement
+     GET /api/radio/sons            { sons, emissions }, lu par js/radio.js au chargement
      GET /api/radio/son/<id>        le son, servi par plages (le lecteur saute au bon endroit)
      GET /api/radio/pochette/<id>   la cover */
 import { stock, lireCatalogue, json, publique, TRANCHE, ID } from '../lib/radio.mjs';
@@ -26,7 +26,10 @@ export default async (req) => {
   try {
     if (action === 'sons') {
       const { liste } = await lireCatalogue(s);
-      return json({ sons: liste.map(publique) }, 200, {
+      return json({
+        sons: liste.filter((e) => e.genre !== 'emission').map(publique),
+        emissions: liste.filter((e) => e.genre === 'emission').map(publique)
+      }, 200, {
         'cache-control': 'public, max-age=30',
         'netlify-cdn-cache-control': 'public, max-age=30, stale-while-revalidate=60'
       });

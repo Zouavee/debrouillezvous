@@ -14,8 +14,20 @@ Freestyle CAC40 | Mercure B101 |  |  | assets/audio/freestyle-cac40.mp3 | assets
 radio/jingles/dbv-radio-1.m4a
 radio/jingles/dbv-radio-2.m4a
 radio/jingles/dbv-radio-3.m4a
+radio/jingles/dbv-radio-4.m4a
+radio/jingles/dbv-radio-5.m4a
+radio/jingles/dbv-radio-6.m4a
+radio/jingles/dbv-radio-7.m4a
+radio/jingles/dbv-radio-8.m4a
+radio/jingles/dbv-radio-9.m4a
+radio/jingles/dbv-radio-10.m4a
+radio/jingles/dbv-radio-11.m4a
+radio/jingles/dbv-radio-12.m4a
+radio/jingles/dbv-radio-13.m4a
+radio/jingles/dbv-radio-14.m4a
 
 [grille]
 # jour | début | fin | nom exact de l'émission
 # jour : lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche ou tous. Heures de Paris.
-# Hors des créneaux, le canal 1 passe les morceaux en continu.
+# Hors des créneaux, la radio passe les morceaux en continu.
+# Les émissions envoyées depuis le studio (/studio) n'ont pas besoin d'être écrites ici.

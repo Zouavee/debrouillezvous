@@ -80,6 +80,22 @@ textarea { resize: vertical; min-height: 7rem; line-height: 1.5; }
 .depot-cover .depot-titre, .depot-cover .depot-info { z-index: 1; }
 
 .champ { color: var(--os-2); font-size: 12px; position: relative; }
+.genre { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; padding: 0; border: 0; }
+.genre legend { margin-bottom: 10px; padding: 0; font-size: 12px; color: var(--os-2); }
+.genre label { position: relative; cursor: pointer; }
+.genre input { position: absolute; opacity: 0; }
+.genre span { display: grid; gap: 4px; height: 100%; padding: 14px 16px; border: 1px solid var(--gris-2); font-size: 12px; color: var(--gris); transition: border-color .2s, background .2s; }
+.genre b { font: 900 1.6rem/1 "Pochoir", Impact, sans-serif; text-transform: uppercase; color: var(--os-2); }
+.genre input:checked + span { border-color: var(--signal); background: rgba(61,255,107,.06); color: var(--os-2); }
+.genre input:checked + span b { color: var(--os); }
+.genre input:focus-visible + span { outline: 2px solid var(--os); outline-offset: 2px; }
+.horaire { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 14px; }
+.horaire[hidden] { display: none; }
+.horaire input { color-scheme: dark; }
+.horaire-info { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--signal); min-height: 1.4em; }
+.horaire-info.erreur { color: var(--alerte); }
+.liste .statut { color: var(--signal); }
+.liste .statut.passee { color: var(--gris); }
 .compteur { position: absolute; right: 10px; bottom: 9px; font-size: 11px; color: var(--gris); }
 
 .progression { height: 4px; background: var(--gris-2); overflow: hidden; }
@@ -101,7 +117,10 @@ textarea { resize: vertical; min-height: 7rem; line-height: 1.5; }
 
 @media (max-width: 640px) {
   .depots { grid-template-columns: 1fr; }
+  .genre, .horaire { grid-template-columns: 1fr; }
   .depot { min-height: 170px; }
+  .depot-son { min-height: 220px; }
+  .depot-onde { height: 54px; top: 20px; }
   .depot-cover { min-height: 0; aspect-ratio: 1; }
   .liste li { grid-template-columns: 52px minmax(0, 1fr); }
   .liste .vignette { width: 52px; height: 52px; }

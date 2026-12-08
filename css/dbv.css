@@ -652,6 +652,7 @@ h2 { margin: 0; font-family: var(--f-pochoir); font-weight: 900; text-transform:
 .archive-nom { font-family: var(--f-pochoir); font-weight: 900; font-size: 1.5rem; text-transform: uppercase; line-height: .95; }
 .archive-qui { font-family: var(--f-note); font-style: italic; font-size: 1.05rem; color: var(--os-2); }
 .archive-tags { font-size: 11px; color: var(--signal); }
+.archive-desc { font-size: 12px; line-height: 1.5; color: var(--gris); white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .radio-archives details { margin-top: 6px; font-size: 12px; color: var(--os-2); }
 .radio-archives summary { cursor: pointer; }
 .radio-archives details ol { margin: 8px 0 0; padding-left: 18px; }

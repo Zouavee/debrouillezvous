@@ -49,9 +49,18 @@ Pour essayer en local : `python3 -m http.server 8915` dans ce dossier, puis http
 
 ## Studio de Mercure (/studio)
 
-Une page pour mettre un son sur DBV Radio sans toucher au code : MP3, cover, titre, artiste, description. Le son entre dans la rotation des deux canaux au prochain chargement du site, et la page montre la liste des sons envoyés avec un bouton pour les retirer.
+Une page pour mettre DBV Radio à jour sans toucher au code, deux choix :
+
+- **un son** (48 Mo au plus) : MP3, cover, titre, artiste, description. Il entre dans la rotation au prochain chargement du site.
+- **une émission** (200 Mo au plus) : même chose, avec une date et une heure de début (heure de Paris). Elle passe à l'antenne à ce moment-là pour tout le monde, apparaît avant dans « Émissions à venir », puis reste dans les archives. Deux émissions ne peuvent pas se chevaucher. Une date passée l'envoie directement dans les archives.
+
+La page montre tout ce qui a été envoyé (avec l'état des émissions : à venir, en direct, archives) et un bouton pour retirer.
 
 - Mot de passe : variable d'environnement `STUDIO_MOT_DE_PASSE` sur Netlify (Site configuration > Environment variables), 8 caractères au moins. Après l'avoir créée ou changée, il faut republier le site.
 - Les fichiers sont rangés dans Netlify Blobs (magasin `dbv-radio`), par tranches de 4 Mo. Code : `netlify/functions/studio.mjs` (envoi, protégé), `netlify/functions/radio.mjs` (lecture publique), `studio/` (la page).
-- 48 Mo au plus par son. La cover est recadrée en carré et réduite dans le navigateur avant l'envoi.
+- La cover est recadrée en carré et réduite dans le navigateur avant l'envoi.
+
+## Jingles
+
+14 jingles dans `radio/jingles/`, fabriqués par `python3 outils/radio-jingles.py` (voix de synthèse de macOS, filtre radio, effets hachés). Pour en ajouter : une ligne dans la liste `JINGLES` du script, le lancer (il ne refait que les absents), ajouter le fichier dans `radio/catalogue.txt`, puis `python3 outils/radio.py`. La radio les tire au hasard, sans en repasser un avant que les autres soient passés : un entre chaque son tant qu'il y a moins de 4 sons, puis un tous les 2 à 4 sons.
 - En local : `npm install`, mettre `STUDIO_MOT_DE_PASSE=...` dans un fichier `.env` (jamais versionné), puis `netlify dev`.

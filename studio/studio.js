@@ -3,7 +3,9 @@
    recadrée en carré et allégée ici avant l'envoi, la durée est lue dans le navigateur. */
 (function () {
   'use strict';
-  var TRANCHE = 4 * 1024 * 1024, MAX = 48 * 1024 * 1024;
+  var TRANCHE = 4 * 1024 * 1024, MAX_SON = 48 * 1024 * 1024, MAX_EMISSION = 200 * 1024 * 1024;
+  var genre = 'son';
+  function max() { return genre === 'emission' ? MAX_EMISSION : MAX_SON; }
   function $(s) { return document.querySelector(s); }
   function attendre(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function lire(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -113,9 +115,12 @@
   async function choisirSon(f) {
     var info = $('#infoSon');
     son = null; marquer('#depotSon', false);
-    if (!f) { info.textContent = 'MP3, 48 Mo au plus. Glisse-le ici ou appuie.'; return; }
+    if (!f) { info.textContent = consigneSon(); majHoraire(); return; }
     if (!/\.(mp3|m4a)$/i.test(f.name) && !/^audio\/(mpeg|mp3|mp4|x-m4a|aac)$/.test(f.type)) { info.textContent = 'Ce fichier n\'est pas un MP3.'; return; }
-    if (f.size > MAX) { info.textContent = 'Trop lourd (' + mo(f.size) + ') : 48 Mo au plus.'; return; }
+    if (f.size > max()) {
+      info.textContent = 'Trop lourd (' + mo(f.size) + ') : ' + (genre === 'emission' ? '200' : '48') + ' Mo au plus.' + (genre === 'son' ? '\nPour un long fichier, choisis « une émission ».' : '');
+      return;
+    }
     info.textContent = 'lecture du fichier ...';
     var duree = await dureeExacte(f) || await dureeAnnoncee(f);
     if ($('#fichierSon').files[0] !== f) return; // un autre fichier a été choisi entre-temps
@@ -124,7 +129,65 @@
     marquer('#depotSon', true);
     info.textContent = f.name + '\n' + minutes(duree) + ', ' + mo(f.size);
     if (!$('#titre').value.trim()) $('#titre').value = nomPropre(f.name);
+    majHoraire();
   }
+  function consigneSon() { return (genre === 'emission' ? 'MP3, 200 Mo au plus.' : 'MP3, 48 Mo au plus.') + ' Glisse-le ici ou appuie.'; }
+
+  /* ---------- Son ou émission ---------- */
+  // heure de Paris, quel que soit le fuseau du téléphone
+  var fmtParis = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+  function murParis(ms) {
+    var o = {};
+    fmtParis.formatToParts(new Date(ms)).forEach(function (p) { o[p.type] = p.value; });
+    return Date.UTC(+o.year, +o.month - 1, +o.day, +o.hour, +o.minute, +o.second);
+  }
+  function parisVersMs(date, heure) {
+    var j = date.split('-').map(Number), h = heure.split(':').map(Number);
+    if (j.length !== 3 || h.length < 2 || j.some(isNaN) || h.some(isNaN)) return NaN;
+    var voulu = Date.UTC(j[0], j[1] - 1, j[2], h[0], h[1]);
+    var t = voulu - (murParis(voulu) - voulu);
+    return t + (voulu - murParis(t)); // second passage pour les jours de changement d'heure
+  }
+  function deux(n) { return ('0' + n).slice(-2); }
+  var fmtJour = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' });
+  var fmtHeure = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  function quand(ms) { return fmtJour.format(new Date(ms)) + ' à ' + fmtHeure.format(new Date(ms)); }
+  function debutChoisi() { return parisVersMs($('#date').value, $('#heure').value); }
+  function horaireParDefaut() {
+    // l'heure pleine suivante, à Paris
+    var m = new Date(murParis(Date.now()) + 3600000);
+    $('#date').value = m.getUTCFullYear() + '-' + deux(m.getUTCMonth() + 1) + '-' + deux(m.getUTCDate());
+    $('#heure').value = deux(m.getUTCHours()) + ':00';
+  }
+  function majHoraire() {
+    var info = $('#infoHoraire');
+    if (genre !== 'emission') return;
+    var t = debutChoisi();
+    if (!isFinite(t)) { info.textContent = 'Choisis la date et l\'heure.'; info.className = 'horaire-info erreur'; return; }
+    var texte = 'Passe le ' + quand(t);
+    if (son) texte += ', jusqu\'à ' + fmtHeure.format(new Date(t + son.duree * 1000));
+    texte += ' (heure de Paris).';
+    if (t < Date.now()) texte += '\nCette date est passée : l\'émission ira directement dans les archives.';
+    info.textContent = texte;
+    info.className = 'horaire-info' + (t < Date.now() ? ' erreur' : '');
+  }
+  function majGenre() {
+    var em = genre === 'emission';
+    $('#horaire').hidden = !em;
+    $('#titreDepot').textContent = em ? 'L\'émission' : 'Le son';
+    $('#libTitre').textContent = em ? 'Nom de l\'émission' : 'Titre';
+    $('#libArtiste').textContent = em ? 'Animée par' : 'Artiste';
+    desc.placeholder = em ? 'De quoi ça parle, qui est invité, la tracklist si tu veux.' : 'Deux lignes sur le son : l\'histoire, le beat, qui est dessus.';
+    $('#libEnvoyer').textContent = em ? 'Programmer l\'émission' : 'Envoyer sur la radio';
+    if (em && !$('#date').value) horaireParDefaut();
+    var f = $('#fichierSon').files[0];
+    if (f) choisirSon(f); else $('#infoSon').textContent = consigneSon();
+    majHoraire();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="genre"]'), function (r) {
+    r.addEventListener('change', function () { if (r.checked) { genre = r.value; majGenre(); } });
+  });
+  ['#date', '#heure'].forEach(function (sel) { $(sel).addEventListener('input', majHoraire); $(sel).addEventListener('change', majHoraire); });
 
   /* ---------- La cover : recadrée en carré, 1200 px au plus, en JPG ---------- */
   function reduire(f) {
@@ -187,8 +250,14 @@
     e.preventDefault();
     if (envoiEnCours) return;
     var titre = $('#titre').value.trim();
-    if (!son) { etat(etatEnvoi, 'Choisis d\'abord le son.', 'erreur'); return; }
-    if (!titre) { etat(etatEnvoi, 'Il manque le titre.', 'erreur'); $('#titre').focus(); return; }
+    if (!son) { etat(etatEnvoi, genre === 'emission' ? 'Choisis d\'abord le fichier de l\'émission.' : 'Choisis d\'abord le son.', 'erreur'); return; }
+    if (!titre) { etat(etatEnvoi, genre === 'emission' ? 'Il manque le nom de l\'émission.' : 'Il manque le titre.', 'erreur'); $('#titre').focus(); return; }
+    var debut = genre === 'emission' ? debutChoisi() : null;
+    if (genre === 'emission') {
+      if (!isFinite(debut)) { etat(etatEnvoi, 'Choisis la date et l\'heure de l\'émission.', 'erreur'); return; }
+      if (debut < Date.now() && !window.confirm('Cette date est passée : l\'émission ira directement dans les archives. On continue ?')) return;
+    }
+    var genreEnvoi = genre;
     var f = son.fichier, n = Math.ceil(f.size / TRANCHE), id = identifiant(titre);
     var etapes = n + (cover ? 1 : 0) + 1, faites = 0;
     envoiEnCours = true; bouton.disabled = true;
@@ -210,11 +279,13 @@
       await avecReprise(function () {
         return api('publier', {
           method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ id: id, titre: titre, artiste: $('#artiste').value.trim(), description: desc.value.trim(), duree: son.duree, taille: f.size, tranches: n })
+          body: JSON.stringify({ id: id, genre: genreEnvoi, debut: debut ? new Date(debut).toISOString() : undefined, titre: titre, artiste: $('#artiste').value.trim(), description: desc.value.trim(), duree: son.duree, taille: f.size, tranches: n })
         });
       });
       barre(1);
-      etat(etatEnvoi, '« ' + titre + ' » est sur DBV Radio.\nIl entre dans la rotation dès qu\'on recharge le site.', 'ok');
+      etat(etatEnvoi, genreEnvoi === 'emission'
+        ? '« ' + titre + ' » est programmée le ' + quand(debut) + '.\nElle passera en direct sur DBV Radio, puis restera dans les archives.'
+        : '« ' + titre + ' » est sur DBV Radio.\nIl entre dans la rotation dès qu\'on recharge le site.', 'ok');
       viderFormulaire();
       chargerListe();
     } catch (err) {
@@ -239,6 +310,7 @@
     try {
       var d = await api('liste');
       var sons = (d.sons || []).slice().sort(function (a, b) { return a.ajoute < b.ajoute ? 1 : -1; });
+      var maintenant = Date.now();
       ol.textContent = '';
       $('#vide').hidden = sons.length > 0;
       sons.forEach(function (s) {
@@ -256,7 +328,15 @@
         });
         li.appendChild(vis);
         li.appendChild(element('span', 'titre', s.titre));
-        li.appendChild(element('span', 'infos', [s.artiste, minutes(s.duree), date ? 'ajouté le ' + date : ''].filter(Boolean).join(', ')));
+        if (s.genre === 'emission') {
+          var t0 = Date.parse(s.debut), t1 = t0 + s.duree * 1000;
+          var statut = maintenant < t0 ? 'à venir' : maintenant < t1 ? 'en direct maintenant' : 'dans les archives';
+          var ligne = element('span', 'infos', 'émission, ' + quand(t0) + ', ' + minutes(s.duree) + (s.artiste ? ', avec ' + s.artiste : '') + ', ');
+          ligne.appendChild(element('span', 'statut' + (maintenant >= t1 ? ' passee' : ''), statut));
+          li.appendChild(ligne);
+        } else {
+          li.appendChild(element('span', 'infos', [s.artiste, minutes(s.duree), date ? 'ajouté le ' + date : ''].filter(Boolean).join(', ')));
+        }
         li.appendChild(element('span', 'desc', s.description));
         li.appendChild(retirer);
         ol.appendChild(li);

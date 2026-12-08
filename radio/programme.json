@@ -1,5 +1,5 @@
 {
- "genere": "2026-12-08T15:24:18Z",
+ "genere": "2026-12-08T16:23:35Z",
  "morceaux": [
   {
    "id": "mercure-b101-freestyle-cac40",
@@ -25,6 +25,50 @@
   {
    "fichier": "radio/jingles/dbv-radio-3.m4a",
    "duree": 7.438
+  },
+  {
+   "fichier": "radio/jingles/dbv-radio-4.m4a",
+   "duree": 5.585
+  },
+  {
+   "fichier": "radio/jingles/dbv-radio-5.m4a",
+   "duree": 8.03
+  },
+  {
+   "fichier": "radio/jingles/dbv-radio-6.m4a",
+   "duree": 4.969
+  },
+  {
+   "fichier": "radio/jingles/dbv-radio-7.m4a",
+   "duree": 6.576
+  },
+  {
+   "fichier": "radio/jingles/dbv-radio-8.m4a",
+   "duree": 4.01
+  },
+  {
+   "fichier": "radio/jingles/dbv-radio-9.m4a",
+   "duree": 4.758
+  },
+  {
+   "fichier": "radio/jingles/dbv-radio-10.m4a",
+   "duree": 6.083
+  },
+  {
+   "fichier": "radio/jingles/dbv-radio-11.m4a",
+   "duree": 7.067
+  },
+  {
+   "fichier": "radio/jingles/dbv-radio-12.m4a",
+   "duree": 4.138
+  },
+  {
+   "fichier": "radio/jingles/dbv-radio-13.m4a",
+   "duree": 7.601
+  },
+  {
+   "fichier": "radio/jingles/dbv-radio-14.m4a",
+   "duree": 4.762
   }
  ],
  "grille": []
