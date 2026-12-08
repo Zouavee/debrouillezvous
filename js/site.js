@@ -24,7 +24,7 @@
 
   function majBouton() {
     boutonSon.setAttribute('aria-pressed', joue ? 'true' : 'false');
-    texteSon.textContent = joue ? 'Mercure B101, Freestyle CAC40' : 'son coupé';
+    texteSon.textContent = joue ? 'Freestyle CAC40' : 'son coupé';
     boutonSon.title = joue ? 'Couper la musique' : 'Lancer Mercure B101, Freestyle CAC40';
   }
   function fondu(vers, ms, fin) {
@@ -77,6 +77,7 @@
         article: planete(-a * 0.95, 0.62, 0.42, -8, 4, 0.18),
         mercure: planete(0.05, 0.4, 0.55, 0, 0, -1),
         pieces: planete(0, -1.5, 0.9, 92, 1.5, -0.25),
+        cerveau: planete(a * 0.9, 1.1, 0.2, 200, 10, 0.2),
         transmissions: planete(a * 0.8, 0.8, 0.13, 150, 16, 0.3),
         simulation: planete(-a * 0.2, -1.32, 0.75, 70, 1.25, -0.6),
         contact: planete(a * 1.3, -1.4, 0.6, 45, 1.05, -0.8)
@@ -87,6 +88,7 @@
       article: planete(-a * 0.8, 0.2, 0.62, -10, 3.6, 0.15),
       mercure: planete(a * 0.32, 0.02, 0.78, 0, 0, -1),
       pieces: planete(a * 0.1, -1.6, 1.05, 95, 1.6, -0.25),
+      cerveau: planete(a * 0.95, 1.15, 0.2, 200, 10, 0.2),
       transmissions: planete(a * 0.82, 0.64, 0.16, 150, 14, 0.3),
       simulation: planete(-a * 0.62, -1.25, 0.95, 60, 1.22, -0.9),
       contact: planete(a * 1.3, -1.3, 0.7, 45, 1.05, -0.8)
@@ -158,8 +160,8 @@
   /* ---------- HUD ---------- */
   var horloge = $('#horloge'), folio = $('#folio'), jauge = $('#jauge'), distance = $('#distance');
   var liensNav = $$('.hud-nav a');
-  var FOLIOS = { signal: '015.0', 'article-15': '015.1', mercure: '015.2', pieces: '015.2', transmissions: '015.3', simulation: '015.4', contact: '015.5' };
-  var NAV = { 'article-15': '#article-15', mercure: '#mercure', pieces: '#mercure', transmissions: '#transmissions', simulation: '#simulation', contact: '#contact' };
+  var FOLIOS = { signal: '015.0', 'article-15': '015.1', mercure: '015.2', pieces: '015.2', cerveau: '015.3', transmissions: '015.4', simulation: '015.5', contact: '015.6' };
+  var NAV = { 'article-15': '#article-15', mercure: '#mercure', pieces: '#mercure', cerveau: '#cerveau', transmissions: '#transmissions', simulation: '#simulation', contact: '#contact' };
   function deux(n) { return (n < 10 ? '0' : '') + n; }
   function tic() {
     var d = new Date();

@@ -55,9 +55,10 @@
     <nav class="hud-nav" id="nav" aria-label="Sections">
       <a href="#article-15"><i>1°</i> Article 15</a>
       <a href="#mercure"><i>2°</i> Mercure B101</a>
-      <a href="#transmissions"><i>3°</i> Transmissions</a>
-      <a href="#simulation"><i>4°</i> Simulation</a>
-      <a href="#contact"><i>5°</i> Contact</a>
+      <a href="#cerveau"><i>3°</i> Sa tête</a>
+      <a href="#transmissions"><i>4°</i> Transmissions</a>
+      <a href="#simulation"><i>5°</i> Simulation</a>
+      <a href="#contact"><i>6°</i> Contact</a>
     </nav>
     <div class="hud-etat">
       <span class="hud-horloge" id="horloge">--:--:-- utc</span>
@@ -185,6 +186,155 @@
       </div>
     </section>
 
+    <!-- 2 bis. Dans la tête de B101 : le mur d'enquête -->
+    <section class="s-cerveau" id="cerveau" data-cosmos="cerveau" aria-labelledby="cerveauTitre">
+      <header class="cerveau-entete">
+        <h2 id="cerveauTitre">Dans la tête<br>de B101</h2>
+        <p class="note">Tout est relié, rien n'est rangé. Promenez la lampe, cliquez sur les pièces.</p>
+        <button class="cerveau-lumiere" id="lumiere" type="button" aria-pressed="false">allumer la lumière</button>
+      </header>
+      <div class="tableau-fenetre" id="tableauFenetre">
+        <div class="tableau-taille" id="tableauTaille">
+          <div class="tableau" id="tableau">
+
+            <!-- graffitis de fond -->
+            <span class="graff couche-1" style="--x:130;--y:330;--r:-8" aria-hidden="true">15</span>
+            <span class="graff couche-1" style="--x:930;--y:650;--r:6" aria-hidden="true">101</span>
+            <span class="graff couche-1" style="--x:1330;--y:740;--r:-4" aria-hidden="true">88</span>
+            <pre class="hexa couche-1" style="--x:1215;--y:395;--r:90" aria-hidden="true">4d 45 52 43 55 52 45 20  MERCURE.
+42 31 30 31 00 00 00 15  B101....
+41 52 54 2e 31 35 00 00  ART.15..
+00 00 00 00 de ad be ef  ........</pre>
+
+            <!-- téléscripteur -->
+            <div class="telescripteur" aria-hidden="true">
+              <div class="telescripteur-bande">
+                <span>CAC 40 <b class="bas">▼ <i data-cours>7 015,15</i></b></span><span>DBV <b class="haut">▲ 15,00 %</b></span><span>B101 <b class="haut">▲ hors cote</b></span><span>BANQUE DE FRANCE <b class="bas">▼ fermée</b></span><span>MERCURE <b class="haut">▲ 430 °C</b></span><span>INTRANET <b class="bas">● hors ligne</b></span><span>TOURS <b class="haut">▲ 37000</b></span><span>ARTICLE 15 <b class="haut">● en vigueur</b></span><span>VÉRITÉ <b class="bas">▼ suspendue</b></span>
+                <span>CAC 40 <b class="bas">▼ <i data-cours>7 015,15</i></b></span><span>DBV <b class="haut">▲ 15,00 %</b></span><span>B101 <b class="haut">▲ hors cote</b></span><span>BANQUE DE FRANCE <b class="bas">▼ fermée</b></span><span>MERCURE <b class="haut">▲ 430 °C</b></span><span>INTRANET <b class="bas">● hors ligne</b></span><span>TOURS <b class="haut">▲ 37000</b></span><span>ARTICLE 15 <b class="haut">● en vigueur</b></span><span>VÉRITÉ <b class="bas">▼ suspendue</b></span>
+              </div>
+            </div>
+
+            <!-- rangée haute -->
+            <figure class="obj polaroid" data-fil="nomades" style="--x:60;--y:95;--w:300;--r:-5">
+              <img src="assets/img/cerveau/nomades.webp" alt="Deux hommes au visage couvert, dans le désert" width="760" height="760" loading="lazy" decoding="async" style="--ratio:1">
+              <figcaption>Le visage est une donnée. Ne la donne jamais.</figcaption>
+            </figure>
+            <figure class="obj polaroid" data-fil="cac40" style="--x:430;--y:110;--w:360;--r:3">
+              <img src="assets/img/cerveau/cac40.webp" alt="Un téléphone affiche l'indice CAC 40 devant des courbes boursières" width="760" height="487" loading="lazy" decoding="async" style="--ratio:1.56">
+              <figcaption>Ils comptent en points. Nous, on compte les jours.</figcaption>
+              <svg class="rature" viewBox="0 0 200 80" aria-hidden="true"><path d="M12 44 C 10 14, 120 4, 182 22 C 204 30, 196 66, 120 72 C 60 78, 6 70, 22 36"/></svg>
+            </figure>
+            <article class="obj avis" data-fil="avis" style="--x:860;--y:80;--w:290;--r:-2">
+              <p class="avis-titre">Avis de recherche</p>
+              <img src="assets/img/pieces/VbpcnKoKmqM.webp" alt="Le sujet B101 porte des lunettes de soudeur" width="1280" height="720" loading="lazy" decoding="async">
+              <p class="avis-nom">Sujet B101</p>
+              <p class="avis-texte">signalement : lunettes de soudeur, aucune trace numérique, voix reconnaissable entre mille.</p>
+              <p class="avis-texte">si vous le croisez : ne dites rien, écoutez.</p>
+            </article>
+            <article class="obj note-interne" data-fil="note" style="--x:1200;--y:120;--w:330;--r:4">
+              <p class="note-ref">Note interne n&deg; 15/101</p>
+              <p><b>Objet :</b> sujet B101.</p>
+              <p>Le sujet <span class="caviar" tabindex="0" data-vrai="publie">███████</span> des freestyles depuis <span class="caviar" tabindex="0" data-vrai="toujours">████████</span>. Il ne laisse ni <span class="caviar" tabindex="0" data-vrai="visage">██████</span> ni <span class="caviar" tabindex="0" data-vrai="empreinte">█████████</span>.</p>
+              <p>Ses fichiers ont été <span class="caviar" tabindex="0" data-vrai="effacés">████████</span> par un réseau dénommé <span class="caviar" tabindex="0" data-vrai="Débrouillez-vous">██████████████</span>.</p>
+              <p><b>Recommandation :</b> <span class="caviar" tabindex="0" data-vrai="monter le son">█████████████</span>.</p>
+            </article>
+            <p class="obj tampon-libre couche-3" style="--x:1370;--y:92;--r:12" aria-hidden="true">Classifié</p>
+            <p class="obj post rouge couche-3" data-fil="personne" style="--x:1430;--y:380;--w:150;--r:7">personne ne viendra (art. 15)</p>
+            <p class="obj post couche-3" style="--x:1110;--y:330;--w:170;--r:-6">qui contrôle le serveur contrôle la vérité</p>
+            <p class="obj post couche-3" style="--x:690;--y:372;--w:150;--r:8">le CAC monte, la rue descend</p>
+            <p class="obj post noir couche-3" style="--x:1000;--y:480;--w:180;--r:-8">ne jamais signer avec son vrai nom</p>
+
+            <!-- rangée du milieu -->
+            <button class="obj polaroid" type="button" data-fil="t2te" data-video="Dozl2iaK0Zs" data-titre="Mercure B101, T2TE" style="--x:40;--y:520;--w:280;--r:3">
+              <img src="assets/img/pieces/Dozl2iaK0Zs.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" style="--ratio:1.78">
+              <span class="legende">Dans le noir, la lampe décide de ce qui existe.</span>
+              <span class="lire">T2TE, lire la pièce</span>
+            </button>
+            <div class="obj fenetre-term" data-fil="terminal" style="--x:360;--y:465;--w:420;--r:-1">
+              <p class="term-tete"><span>b101@tete:~$ tail -f cerveau.log</span><span class="term-point"></span></p>
+              <div class="term-corps" id="cerveauLog" aria-hidden="true"></div>
+            </div>
+            <figure class="obj moniteur" data-fil="cam02" style="--x:820;--y:560;--w:300;--r:2">
+              <p><span>cam. 02, sommet</span><span>REC</span></p>
+              <video muted loop playsinline preload="none" data-src="assets/flux/flux-2.mp4"></video>
+            </figure>
+            <button class="obj polaroid" type="button" data-fil="shino" data-video="4r2LNTQellc" data-titre="Mercure B101, Shino" style="--x:1160;--y:440;--w:250;--r:6">
+              <img src="assets/img/pieces/4r2LNTQellc.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" style="--ratio:1.78">
+              <span class="legende">Sans contact.</span>
+              <span class="lire">Shino, lire la pièce</span>
+            </button>
+            <figure class="obj polaroid petit" data-fil="bdf" style="--x:1375;--y:610;--w:200;--r:-4">
+              <img src="assets/img/cerveau/banque-de-france.webp" alt="Façade de la Banque de France, de nuit" width="320" height="320" loading="lazy" decoding="async" style="--ratio:1">
+              <figcaption>La façade tient encore.</figcaption>
+            </figure>
+
+            <!-- rangée basse -->
+            <div class="obj oscillo" data-fil="signal" style="--x:40;--y:800;--w:330;--r:-2">
+              <p class="oscillo-tete"><span>signal capté</span><span id="oscilloEtat">son coupé</span></p>
+              <canvas id="oscillo" width="660" height="220"></canvas>
+            </div>
+            <div class="obj reseau" data-fil="reseau" style="--x:410;--y:770;--w:380;--r:1">
+              <p class="reseau-tete">cartographie du réseau</p>
+              <svg viewBox="0 0 380 230" role="img" aria-label="Réseau reliant B101 à DBV, Tours, le CAC 40, la Banque de France, l'intranet, Mercure et l'article 15">
+                <g class="reseau-liens">
+                  <path id="l1" d="M190 115 L70 45"/><path id="l2" d="M190 115 L190 30"/><path id="l3" d="M190 115 L315 50"/><path id="l4" d="M190 115 L320 180"/>
+                  <path id="l5" d="M190 115 L65 185"/><path id="l6" d="M190 115 L190 205"/><path id="l7" d="M190 115 L40 115"/><path id="l8" d="M190 115 L345 115"/>
+                  <path d="M70 45 L190 30"/><path d="M315 50 L320 180"/><path d="M65 185 L40 115"/><path d="M190 205 L345 115"/>
+                </g>
+                <g class="reseau-paquets">
+                  <circle r="3"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#l3"/></animateMotion></circle>
+                  <circle r="3" class="v"><animateMotion dur="3.1s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#l1"/></animateMotion></circle>
+                  <circle r="3"><animateMotion dur="2.7s" repeatCount="indefinite"><mpath href="#l4"/></animateMotion></circle>
+                  <circle r="3" class="v"><animateMotion dur="1.9s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#l6"/></animateMotion></circle>
+                  <circle r="3"><animateMotion dur="3.6s" repeatCount="indefinite"><mpath href="#l8"/></animateMotion></circle>
+                </g>
+                <g class="reseau-noeuds">
+                  <g transform="translate(190 115)"><circle r="20" class="centre"/><text>B101</text></g>
+                  <g transform="translate(70 45)"><circle r="5"/><text y="-11">DBV</text></g>
+                  <g transform="translate(190 30)"><circle r="5"/><text y="-11">TOURS</text></g>
+                  <g transform="translate(315 50)"><circle r="5"/><text y="-11">CAC 40</text></g>
+                  <g transform="translate(320 180)"><circle r="5"/><text y="20">BDF</text></g>
+                  <g transform="translate(65 185)"><circle r="5"/><text y="20">INTRANET</text></g>
+                  <g transform="translate(190 205)"><circle r="5"/><text y="20">MERCURE</text></g>
+                  <g transform="translate(40 115)"><circle r="5"/><text y="-11">ART. 15</text></g>
+                  <g transform="translate(345 115)"><circle r="5" class="rouge"/><text y="-11">?</text></g>
+                </g>
+              </svg>
+            </div>
+            <figure class="obj moniteur" data-fil="cam04" style="--x:830;--y:815;--w:270;--r:-3">
+              <p class="rouge"><span>cam. 04, conférence</span><span>REC</span></p>
+              <video muted loop playsinline preload="none" data-src="assets/flux/flux-4.mp4"></video>
+            </figure>
+            <button class="obj polaroid" type="button" data-fil="freestyle" data-video="8G1TDkxDGBM" data-titre="Mercure B101, Freestyle CAC40" style="--x:1115;--y:770;--w:230;--r:-5">
+              <img src="assets/img/pieces/8G1TDkxDGBM.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" style="--ratio:1.78">
+              <span class="legende">Message aux actionnaires.</span>
+              <span class="lire">Freestyle CAC40, lire la pièce</span>
+            </button>
+            <div class="obj orbite" data-fil="orbite" style="--x:1355;--y:885;--w:230;--r:3">
+              <svg viewBox="0 0 230 190" role="img" aria-label="Orbite de Mercure : une année dure 88 jours">
+                <ellipse cx="115" cy="95" rx="95" ry="93"/>
+                <circle class="soleil" cx="95.4" cy="95" r="9"/>
+                <circle class="mercure" r="4"><animateMotion dur="8.8s" repeatCount="indefinite" path="M20 95 a95 93 0 1 0 190 0 a95 93 0 1 0 -190 0"/></circle>
+                <text x="6" y="80">périhélie</text><text x="6" y="118">46 M km</text>
+                <text x="168" y="80">aphélie</text><text x="168" y="118">70 M km</text>
+              </svg>
+              <p class="orbite-legende">1 an là-bas : 88 jours</p>
+            </div>
+            <p class="obj post couche-3" style="--x:30;--y:975;--w:250;--r:4">le micro est une arme, le studio est un bunker</p>
+            <p class="obj post noir couche-3" style="--x:330;--y:1010;--w:210;--r:-3">effacer les logs avant 4 h 15</p>
+            <p class="obj post couche-3" style="--x:640;--y:1015;--w:190;--r:5">B101 : robot, humain, ou les deux ?</p>
+            <p class="obj post couche-3" style="--x:1105;--y:965;--w:215;--r:-4">Tours, Mercure : 91 millions de km. Faisable.<small>47,39&deg; N, 0,68&deg; E</small></p>
+            <p class="obj tampon-libre vert couche-3" style="--x:560;--y:420;--r:-9" aria-hidden="true">Article 15</p>
+            <p class="obj tampon-libre couche-3" style="--x:215;--y:772;--r:7" aria-hidden="true">Preuve n&deg; 7</p>
+
+            <svg class="fils" id="fils" viewBox="0 0 1600 1100" aria-hidden="true"></svg>
+            <div class="lampe" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+      <p class="cerveau-glisser" aria-hidden="true">glissez pour fouiller le mur</p>
+    </section>
+
     <!-- 3. Transmissions -->
     <section class="s-transmissions" id="transmissions" data-cosmos="transmissions">
       <header class="trans-entete">
@@ -300,5 +450,6 @@
   <script src="js/site.js" defer></script>
   <script src="js/intrusion.js" defer></script>
   <script src="js/jeu.js" defer></script>
+  <script src="js/cerveau.js" defer></script>
 </body>
 </html>
