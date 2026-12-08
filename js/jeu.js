@@ -17,7 +17,6 @@
   var ctx = toile.getContext('2d');
   var panMenu = $('#jeuMenu'), panFin = $('#jeuFin');
   var teteImg = $('#teteImg'), teteNom = $('#teteNom');
-  var musique = $('#musiqueJeu');
 
   var H = 720, W = 1280, ech = 1, dpr = 1;
   var G = 1850, IMPULSION = -560, CHUTE_MAX = 900, PAS = 1 / 120;
@@ -146,15 +145,9 @@
     alerte: function () { bip(700, 0.11, 'square', 0.035); bip(700, 0.11, 'square', 0.035, 0, 0.2); }
   };
   function son(n) { try { SONS[n](); } catch (e) {} }
-  function musiqueJouer() {
-    if (!musique || muet) return;
-    musique.volume = 0.42;
-    var p = musique.play(); if (p && p.catch) p.catch(function () {});
-  }
   function basculerSon() {
     muet = !muet;
     ecrireLocal('dbv-son', muet ? 'non' : 'oui');
-    if (muet) musique.pause(); else if (etat === 'jeu' || etat === 'decollage') musiqueJouer();
   }
 
   /* ---------- État ---------- */
@@ -189,7 +182,6 @@
     progression = 0; banniere = null; eruptionDans = 5; nouveauRecord = false; accum = 0;
     joueur.y = H * 0.56; joueur.vy = 0; joueur.angle = 0; joueur.bouclier = 0; joueur.invuln = 0; joueur.xa = joueur.x;
     invasion = null; prochaineInvasion = PREMIERE_INVASION; nInvasion = 0; repriseT = 0;
-    try { if (musique) musique.playbackRate = 1; } catch (e) {}
   }
 
   /* ---------- Le jeu dans le jeu ---------- */
@@ -201,7 +193,7 @@
     invasion = DBV.Invasion.creer({
       H: H, W: function () { return W; }, joueur: joueur,
       image: function () { return images[TETES[choix].id]; },
-      bip: bip, bruit: bruit, musique: musique, tactile: tactile(),
+      bip: bip, bruit: bruit, tactile: tactile(),
       secousse: function (v) { secousse = Math.max(secousse, v); },
       flash: function (v) { flash = Math.max(flash, v); },
       vider: viderPourInvasion, fin: finInvasion, mort: mortInvasion
@@ -227,7 +219,6 @@
     etat = 'reprise'; repriseT = 0;
     joueur.xa = x; joueur.y = y; joueur.vy = 0; joueur.invuln = 0; joueur.angle = 0;
     dernierCentre = null;
-    try { if (musique) musique.playbackRate = 1; } catch (e) {}
   }
   function mortInvasion(x, y) {
     joueur.xa = x; joueur.y = y;
@@ -294,8 +285,6 @@
     panMenu.hidden = true; panFin.hidden = true;
     etat = 'decollage'; decollageT = 0;
     audio();
-    if (musique) { try { musique.currentTime = 0; } catch (e) {} }
-    musiqueJouer();
     toile.focus && toile.focus();
   }
 
@@ -303,7 +292,6 @@
     if (etat !== 'jeu' && etat !== 'invasion') return;
     etat = 'mort'; mortT = 0; ralenti = 0.25; secousse = 18; flash = 0.8;
     invasion = null;
-    try { if (musique) musique.playbackRate = 1; } catch (e) {}
     son('choc');
     explosion(joueur.xa, joueur.y, 46, ['#ff3a1d', '#ebe8e1', '#ffb347', '#74767b'], 520);
     joueur.vy = -420;
@@ -313,7 +301,6 @@
 
   function finPartie() {
     etat = 'fin';
-    if (musique) musique.pause();
     var rang = RANGS[0][1];
     RANGS.forEach(function (r) { if (score >= r[0]) rang = r[1]; });
     $('#finScore').textContent = score;
@@ -336,8 +323,8 @@
     return true;
   }
 
-  function pause() { if (etat !== 'jeu' && etat !== 'invasion' && etat !== 'reprise') return; pauseAvant = etat; etat = 'pause'; if (musique) musique.pause(); }
-  function reprendre() { if (etat !== 'pause') return; etat = pauseAvant || 'jeu'; musiqueJouer(); }
+  function pause() { if (etat !== 'jeu' && etat !== 'invasion' && etat !== 'reprise') return; pauseAvant = etat; etat = 'pause'; }
+  function reprendre() { if (etat !== 'pause') return; etat = pauseAvant || 'jeu'; }
 
   /* ---------- Collisions ---------- */
   function cercleRect(cx, cy, r, x, y, w, h) {
@@ -1262,6 +1249,26 @@
   $('#changerTete').addEventListener('click', function () { panFin.hidden = true; panMenu.hidden = false; etat = 'menu'; reinitialiser(); $('#decoller').focus(); });
   $('#jeuQuitter').addEventListener('click', fermer);
 
+  /* ---------- DBV Radio pendant la partie ---------- */
+  var boutonRadio = $('#jeuRadio'), radioTic = 0;
+  function majRadio() {
+    if (!boutonRadio) return;
+    var r = DBV.radio && DBV.radio.etat ? DBV.radio.etat() : null;
+    boutonRadio.hidden = !r || !r.pret;
+    if (!r || !r.pret) return;
+    var allumee = r.mode === 1 || r.mode === 2 || r.mode === 'archive';
+    boutonRadio.classList.toggle('allumee', allumee);
+    boutonRadio.setAttribute('aria-pressed', allumee ? 'true' : 'false');
+    $('#jeuRadioCanal').textContent = !allumee ? 'radio' : r.mode === 'archive' ? 'archive' : 'radio ' + r.mode;
+    $('#jeuRadioTitre').textContent = allumee ? r.titre : 'éteinte';
+  }
+  function radioSuivante() {
+    if (!DBV.radio || !DBV.radio.suivant) return;
+    DBV.radio.suivant();
+    majRadio();
+  }
+  if (boutonRadio) boutonRadio.addEventListener('click', function () { radioSuivante(); if (etat === 'jeu' || etat === 'invasion') toile.focus && toile.focus(); });
+
   function monde(e) {
     var r = toile.getBoundingClientRect();
     return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
@@ -1291,6 +1298,7 @@
     if (etat === 'invasion' && invasion) {
       if (k === 'KeyP') { pause(); return; }
       if (k === 'KeyM') { basculerSon(); return; }
+      if (k === 'KeyR') { radioSuivante(); return; }
       if (invasion.touche(k, true)) e.preventDefault();
       return;
     }
@@ -1306,6 +1314,8 @@
       if (etat === 'jeu' || etat === 'reprise') pause(); else if (etat === 'pause') reprendre();
     } else if (k === 'KeyM') {
       basculerSon();
+    } else if (k === 'KeyR') {
+      radioSuivante();
     } else if (etat === 'menu' && (k === 'ArrowLeft' || k === 'ArrowRight')) {
       changerTete(k === 'ArrowLeft' ? -1 : 1);
     }
@@ -1322,7 +1332,9 @@
     racine.hidden = false;
     doc.classList.add('jeu-ouvert', 'modal');
     if (DBV.cosmos) DBV.cosmos.pause = true;
-    if (DBV.son) DBV.son.suspendre();
+    if (DBV.son) DBV.son.suspendre('jeu');
+    majRadio();
+    clearInterval(radioTic); radioTic = setInterval(majRadio, 1000);
     muet = lireLocal('dbv-son') === 'non';
     dimensionner();
     reinitialiser();
@@ -1340,9 +1352,9 @@
     cancelAnimationFrame(boucleId);
     etat = 'menu';
     invasion = null;
-    if (musique) { musique.pause(); try { musique.playbackRate = 1; } catch (e) {} }
     if (DBV.cosmos) DBV.cosmos.pause = false;
-    if (DBV.son) DBV.son.reprendre();
+    clearInterval(radioTic);
+    if (DBV.son) DBV.son.reprendre('jeu');
     if (focusAvant && focusAvant.focus) focusAvant.focus();
   }
   DBV.jeu = { ouvrir: ouvrir, fermer: fermer };

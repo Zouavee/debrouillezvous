@@ -194,15 +194,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .hud-nav a[aria-current="true"] i { color: var(--signal); }
 .hud-etat { display: flex; align-items: center; gap: 18px; color: var(--os-2); }
 .hud-horloge { font-variant-numeric: tabular-nums; }
-.hud-son { display: flex; align-items: center; gap: 8px; color: var(--os-2); }
-.hud-son:hover { color: var(--os); }
-.barres { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
-.barres i { width: 2px; height: 3px; background: currentColor; }
-.hud-son[aria-pressed="true"] .barres i { animation: barre .9s ease-in-out infinite; }
-.hud-son[aria-pressed="true"] .barres i:nth-child(2) { animation-delay: -.3s; }
-.hud-son[aria-pressed="true"] .barres i:nth-child(3) { animation-delay: -.6s; }
-.hud-son[aria-pressed="true"] .barres i:nth-child(4) { animation-delay: -.15s; }
-@keyframes barre { 0%, 100% { height: 3px; } 50% { height: 12px; } }
 .hud-menu { display: none; }
 
 .rail {
@@ -550,6 +541,17 @@ h2 { margin: 0; font-family: var(--f-pochoir); font-weight: 900; text-transform:
 .jeu-actions .bouton { padding: 14px 20px; }
 .jeu-quitter { position: absolute; z-index: 3; right: 16px; top: 14px; padding: 8px 14px; border: 1px solid var(--gris); font-size: 12px; background: rgba(0,0,0,.5); }
 .jeu-quitter:hover { background: var(--os); color: var(--noir); }
+.jeu-radio {
+  position: absolute; z-index: 3; right: 16px; top: 58px; display: flex; align-items: center; gap: 8px; max-width: min(62vw, 360px);
+  padding: 7px 12px; border: 1px solid var(--gris); font-size: 12px; background: rgba(0,0,0,.5); color: var(--os-2); text-align: left;
+}
+.jeu-radio[hidden] { display: none; }
+.jeu-radio i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--gris); }
+.jeu-radio b { flex: none; font-weight: 500; color: var(--os); }
+.jeu-radio span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jeu-radio:hover { border-color: var(--os); color: var(--os); }
+.jeu-radio.allumee { border-color: var(--signal); }
+.jeu-radio.allumee i { background: var(--signal); box-shadow: 0 0 10px var(--signal); animation: pouls 1.4s ease-in-out infinite; }
 
 .jeu-ouvert, .jeu-ouvert body { overflow: hidden; }
 .modal .viseur { display: none !important; }
@@ -742,7 +744,6 @@ h2 { margin: 0; font-family: var(--f-pochoir); font-weight: 900; text-transform:
 }
 
 @media (max-width: 420px) {
-  .hud-son-texte { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

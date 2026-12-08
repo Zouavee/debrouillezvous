@@ -13,63 +13,17 @@
   function lireLocal(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function ecrireLocal(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
-  /* ---------- Son ---------- */
-  var musique = $('#musique');
-  var boutonSon = $('#son');
-  var texteSon = $('.hud-son-texte');
-  var VOLUME = 0.5;
-  var fonduId = 0;
-  var suspendu = 0;
-  var joue = false;
-
-  function majBouton() {
-    boutonSon.setAttribute('aria-pressed', joue ? 'true' : 'false');
-    texteSon.textContent = joue ? 'Freestyle CAC40' : 'son coupé';
-    boutonSon.title = joue ? 'Couper la musique' : 'Lancer Mercure B101, Freestyle CAC40';
+  /* ---------- Son ----------
+     Plus de musique d'accueil : DBV Radio est la seule musique du site, et seulement quand on l'allume.
+     DBV.son coordonne : le lecteur vidéo et le moniteur du studio font taire la radio, le jeu la laisse jouer. */
+  function silence(source, oui) {
+    if (source === 'radio' || source === 'jeu') return;
+    document.dispatchEvent(new CustomEvent('dbv:silence', { detail: oui }));
   }
-  function fondu(vers, ms, fin) {
-    var id = ++fonduId, de = musique.volume, t0 = performance.now();
-    (function pas(t) {
-      if (id !== fonduId) return;
-      var e = borne((t - t0) / ms, 0, 1);
-      musique.volume = borne(de + (vers - de) * e, 0, 1);
-      if (e < 1) requestAnimationFrame(pas); else if (fin) fin();
-    })(t0);
-  }
-  function jouer() {
-    if (!musique) return;
-    joue = true; majBouton();
-    if (suspendu) return;
-    var p;
-    try { p = musique.play(); } catch (e) { p = null; }
-    if (p && p.then) p.then(function () { fondu(VOLUME, 1800); }).catch(function () { joue = false; majBouton(); });
-    else fondu(VOLUME, 1800);
-  }
-  function couper() {
-    joue = false; majBouton();
-    fondu(0, 500, function () { musique.pause(); });
-  }
-  boutonSon.addEventListener('click', function () {
-    if (joue) { couper(); ecrireLocal('dbv-son', 'non'); }
-    else { jouer(); ecrireLocal('dbv-son', 'oui'); }
-  });
   DBV.son = {
-    // source : 'radio' quand c'est la radio qui prend la main ; sinon la radio se tait aussi
-    suspendre: function (source) {
-      suspendu++; if (joue) fondu(0, 350, function () { musique.pause(); });
-      if (source !== 'radio') document.dispatchEvent(new CustomEvent('dbv:silence', { detail: true }));
-    },
-    reprendre: function (source) {
-      suspendu = Math.max(0, suspendu - 1);
-      if (!suspendu && joue) { var p = musique.play(); if (p && p.catch) p.catch(function () {}); fondu(VOLUME, 1200); }
-      if (source !== 'radio') document.dispatchEvent(new CustomEvent('dbv:silence', { detail: false }));
-    }
+    suspendre: function (source) { silence(source, true); },
+    reprendre: function (source) { silence(source, false); }
   };
-  document.addEventListener('visibilitychange', function () {
-    if (!joue) return;
-    if (document.hidden) musique.pause();
-    else if (!suspendu) { var p = musique.play(); if (p && p.catch) p.catch(function () {}); }
-  });
 
   /* ---------- Chorégraphie du cosmos ---------- */
   var sectionsCosmos = $$('[data-cosmos]');
@@ -379,8 +333,6 @@
     var d = new Date();
     $('#signalDate').textContent = deux(d.getDate()) + '.' + deux(d.getMonth() + 1) + '.' + d.getFullYear();
     tic(); setInterval(tic, 1000);
-    majBouton();
-    if (detail && detail.son && lireLocal('dbv-son') !== 'non') jouer();
 
     REVELES.forEach(function (s) { $$(s).forEach(function (el) { el.setAttribute('data-revele', ''); }); });
     var dechiffres = $$('[data-dechiffre]');

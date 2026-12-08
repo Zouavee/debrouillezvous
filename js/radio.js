@@ -348,6 +348,9 @@
   }
   DBV.radio = {
     jouer: jouer, arreter: arreter,
+    // pour le jeu : ce qui passe, et un seul bouton qui fait éteinte, canal 1, canal 2
+    etat: function () { return { pret: !!prog, mode: mode, titre: courant ? courant.titre : '', joue: !!mode && !audio.paused }; },
+    suivant: function () { if (!prog) return; if (mode === 1) jouer(2); else if (mode) arreter(); else jouer(1); },
     // pour essayer avec d'autres données sans toucher au fichier
     charger: function (d) { prog = null; demarrer(d); }
   };

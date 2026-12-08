@@ -12,7 +12,6 @@
   var champ = document.getElementById('code');
   var reflet = document.getElementById('reflet');
   var retour = document.getElementById('inviteRetour');
-  var musique = document.getElementById('musique');
   var reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var CLE = 'dbv-acces';
   var MOT = 'DBV';
@@ -218,19 +217,7 @@
   }
 
   /* ---------- Déroulé ---------- */
-  var essais = 0, termine = false, sonPret = false;
-
-  function preparerSon() {
-    // Débloque la musique pendant un geste de l'utilisateur, pour pouvoir la lancer à l'entrée.
-    if (sonPret || !musique) return;
-    sonPret = true;
-    try {
-      musique.muted = true;
-      var p = musique.play();
-      if (p && p.then) p.then(function () { if (!termine) { musique.pause(); } musique.muted = false; }).catch(function () { musique.muted = false; sonPret = false; });
-      else { musique.pause(); musique.muted = false; }
-    } catch (e) { sonPret = false; }
-  }
+  var essais = 0, termine = false;
 
   function majReflet() { reflet.textContent = champ.value.toUpperCase(); }
 
@@ -252,7 +239,6 @@
     termine = true;
     champ.disabled = true;
     memoriser();
-    if (musique) { try { musique.volume = 0; var p = musique.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
     retour.className = 'invite-retour ok';
     retour.textContent = 'empreinte reconnue.';
     var lignes = ['vérification de l\'empreinte DBV ... ok', 'ouverture du réseau article 15 ... ok', 'bienvenue, agent.'];
@@ -279,9 +265,8 @@
     retour.textContent = '';
     verifier(true);
   });
-  champ.addEventListener('keydown', function (e) { preparerSon(); if (e.key === 'Enter') { e.preventDefault(); verifier(false); } });
+  champ.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); verifier(false); } });
   invite.addEventListener('submit', function (e) { e.preventDefault(); verifier(false); });
-  intro.addEventListener('pointerdown', preparerSon);
   // iOS n'ouvre le clavier que si le champ prend le focus pendant le geste lui-même
   intro.addEventListener('click', function () { if (!invite.hidden && !termine) champ.focus(); });
   document.addEventListener('keydown', function (e) {

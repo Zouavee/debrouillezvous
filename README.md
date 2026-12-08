@@ -8,7 +8,7 @@ Site de l'association Débrouillez-vous (article 15). Page unique, sans compilat
 - `css/dbv.css` : la mise en page.
 - `js/intrusion.js` : l'écran de piratage du début. Le mot attendu est dans `var MOT = 'DBV';`. Une fois entré, le visiteur n'y repasse plus jusqu'à la fermeture de l'onglet.
 - `js/cosmos.js` : le fond spatial et la planète Mercure, calculés en direct (WebGL).
-- `js/site.js` : musique, déplacements de la planète au fil du défilement, lecteur vidéo, formulaire.
+- `js/site.js` : déplacements de la planète au fil du défilement, lecteur vidéo, formulaire.
 - `js/jeu.js` : le jeu Make Tours Great Again (quatre zones, de Tours à Mercure).
 - `assets/` : polices, sons, images, vignettes des clips, vidéos de l'intro.
 - `netlify.toml` : publication, redirections des anciennes adresses (/about, /media, /game...), en-têtes de sécurité.
@@ -26,6 +26,8 @@ Ouvrir `index.html`, chercher la phrase, la remplacer. Les alinéas de l'article
 ## DBV Radio
 
 Deux canaux, jour et nuit. Canal 1 : la grille des émissions (heure de Paris), et les morceaux en continu entre deux. Canal 2 : les morceaux en boucle avec des jingles. Personne ne lance un son : la position se calcule à partir de l'heure, donc tout le monde entend la même chose au même moment, sans serveur de diffusion.
+
+Le site n'a plus de musique d'accueil : la radio est la seule musique, et seulement quand le visiteur l'allume. Elle continue pendant le jeu (bouton en haut à droite, ou touche R). Le lecteur vidéo et le moniteur du studio la coupent le temps de leur son.
 
 1. Mettre les sons dans `radio/sons/` (MP3 ou M4A), les images dans `radio/images/`.
 2. Les déclarer dans `radio/catalogue.txt` : une ligne par morceau, émission, jingle ou créneau de la grille (le fichier explique le format).

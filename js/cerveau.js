@@ -12,7 +12,6 @@
   var log = document.getElementById('cerveauLog');
   var osc = document.getElementById('oscillo');
   var oscEtat = document.getElementById('oscilloEtat');
-  var musique = document.getElementById('musique');
   var mqLarge = window.matchMedia('(min-width: 821px)');
   var mqFin = window.matchMedia('(pointer: fine)');
   var reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -98,34 +97,13 @@
   }, { passive: true });
   fen.addEventListener('pointerleave', function () { lampe.dernier = -1e9; par.cx = 0; par.cy = 0; });
 
-  /* ---------- Signal : le Freestyle passe dans l'analyseur ---------- */
-  var ctxA = null, analyseur = null, donnees = null, essaye = false;
-  function brancherAudio() {
-    if (ctxA) { if (ctxA.state === 'suspended') ctxA.resume(); return; }
-    if (essaye || !musique || musique.paused) return;
-    essaye = true;
-    try {
-      var C = window.AudioContext || window.webkitAudioContext;
-      ctxA = new C();
-      var source = ctxA.createMediaElementSource(musique);
-      analyseur = ctxA.createAnalyser();
-      analyseur.fftSize = 1024;
-      analyseur.smoothingTimeConstant = 0.75;
-      source.connect(analyseur);
-      analyseur.connect(ctxA.destination);
-      donnees = new Uint8Array(analyseur.fftSize);
-      if (ctxA.state === 'suspended') ctxA.resume();
-    } catch (e) { analyseur = null; }
-  }
-  ['pointerdown', 'keydown'].forEach(function (ev) {
-    document.addEventListener(ev, function () { if (vu) brancherAudio(); }, { passive: true });
-  });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && ctxA && ctxA.state !== 'running') ctxA.resume(); });
+  /* ---------- Signal : l'oscilloscope s'anime quand DBV Radio passe ---------- */
+  function radio() { return window.DBV && DBV.radio && DBV.radio.etat ? DBV.radio.etat() : null; }
 
   var octx = osc.getContext('2d');
   var niveau = 0;
   function dessinerSignal(t) {
-    var W = osc.width, H = osc.height, joue = musique && !musique.paused;
+    var r = radio(), W = osc.width, H = osc.height, joue = !!(r && r.joue);
     octx.clearRect(0, 0, W, H);
     octx.strokeStyle = 'rgba(235,232,225,.07)'; octx.lineWidth = 1;
     octx.beginPath();
@@ -137,18 +115,8 @@
     octx.shadowColor = joue ? 'rgba(61,255,107,.7)' : 'rgba(255,58,29,.5)';
     octx.shadowBlur = 8;
     octx.beginPath();
-    var somme = 0, i, n, y;
-    if (joue && analyseur) {
-      analyseur.getByteTimeDomainData(donnees);
-      n = donnees.length;
-      for (i = 0; i < n; i++) {
-        var v = donnees[i] / 128 - 1;
-        somme += v * v;
-        y = H / 2 + v * H * 0.46;
-        if (i === 0) octx.moveTo(0, y); else octx.lineTo(i / (n - 1) * W, y);
-      }
-      niveau = niveau * 0.7 + Math.min(1, Math.sqrt(somme / n) * 3.2) * 0.3;
-    } else {
+    var i, n, y;
+    {
       n = 160;
       var amp = joue ? 18 : 3;
       for (i = 0; i < n; i++) {
@@ -159,7 +127,7 @@
     }
     octx.stroke();
     octx.shadowBlur = 0;
-    var etat = joue ? 'Freestyle CAC40' : 'son coupé';
+    var etat = joue ? (r.titre || 'DBV Radio') : 'radio éteinte';
     if (oscEtat.textContent !== etat) { oscEtat.textContent = etat; oscEtat.classList.toggle('actif', joue); }
   }
 

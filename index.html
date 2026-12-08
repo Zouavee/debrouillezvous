@@ -25,7 +25,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="preload" href="assets/polices/pochoir-900.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/polices/mono-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/dbv.css?v=20261208164419">
+  <link rel="stylesheet" href="css/dbv.css?v=20261208164836">
   <script>document.documentElement.className = 'js';</script>
 </head>
 <body>
@@ -70,7 +70,6 @@
     </nav>
     <div class="hud-etat">
       <span class="hud-horloge" id="horloge">--:--:-- utc</span>
-      <button class="hud-son" id="son" type="button" aria-pressed="false"><span class="barres" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="hud-son-texte">son coupé</span></button>
       <button class="hud-menu" id="menu" type="button" aria-expanded="false" aria-controls="nav">menu</button>
     </div>
   </header>
@@ -515,7 +514,7 @@
         <button class="jeu-fleche" id="teteSuiv" type="button" aria-label="Tête suivante">&rsaquo;</button>
       </div>
       <button class="bouton bouton-clair" id="decoller" type="button"><span>Décoller</span></button>
-      <p class="jeu-aide">Espace, clic ou toucher pour monter. Au 20e point, les aliens attaquent : visez à la souris ou au doigt, espace pour la bombe. P pour la pause, Échap pour quitter.</p>
+      <p class="jeu-aide">Espace, clic ou toucher pour monter. Au 20e point, les aliens attaquent : visez à la souris ou au doigt, espace pour la bombe. P pour la pause, R pour DBV Radio, Échap pour quitter.</p>
     </div>
     <div class="jeu-panneau jeu-fin" id="jeuFin" hidden>
       <p class="jeu-perdu">T'as perdu</p>
@@ -528,17 +527,16 @@
       </div>
     </div>
     <button class="jeu-quitter" id="jeuQuitter" type="button">quitter</button>
+    <button class="jeu-radio" id="jeuRadio" type="button" aria-pressed="false" title="DBV Radio (touche R)" hidden><i aria-hidden="true"></i><b id="jeuRadioCanal">radio</b><span id="jeuRadioTitre">éteinte</span></button>
   </div>
 
-  <audio id="musique" src="assets/audio/freestyle-cac40.mp3" loop preload="none"></audio>
-  <audio id="musiqueJeu" src="assets/audio/jeu.m4a" loop preload="none"></audio>
 
-  <script src="js/cosmos.js?v=20261208164419" defer></script>
-  <script src="js/site.js?v=20261208164419" defer></script>
-  <script src="js/intrusion.js?v=20261208164419" defer></script>
-  <script src="js/invasion.js?v=20261208164419" defer></script>
-  <script src="js/jeu.js?v=20261208164419" defer></script>
-  <script src="js/cerveau.js?v=20261208164419" defer></script>
-  <script src="js/radio.js?v=20261208164419" defer></script>
+  <script src="js/cosmos.js?v=20261208164836" defer></script>
+  <script src="js/site.js?v=20261208164836" defer></script>
+  <script src="js/intrusion.js?v=20261208164836" defer></script>
+  <script src="js/invasion.js?v=20261208164836" defer></script>
+  <script src="js/jeu.js?v=20261208164836" defer></script>
+  <script src="js/cerveau.js?v=20261208164836" defer></script>
+  <script src="js/radio.js?v=20261208164836" defer></script>
 </body>
 </html>
