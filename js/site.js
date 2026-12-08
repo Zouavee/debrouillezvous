@@ -78,7 +78,6 @@
         mercure: planete(0.05, 0.4, 0.55, 0, 0, -1),
         pieces: planete(0, -1.5, 0.9, 92, 1.5, -0.25),
         cerveau: planete(a * 0.9, 1.1, 0.2, 200, 10, 0.2),
-        transmissions: planete(a * 0.8, 0.8, 0.13, 150, 16, 0.3),
         simulation: planete(-a * 0.2, -1.32, 0.75, 70, 1.25, -0.6),
         contact: planete(a * 1.3, -1.4, 0.6, 45, 1.05, -0.8)
       };
@@ -89,7 +88,6 @@
       mercure: planete(a * 0.32, 0.02, 0.78, 0, 0, -1),
       pieces: planete(a * 0.1, -1.6, 1.05, 95, 1.6, -0.25),
       cerveau: planete(a * 0.95, 1.15, 0.2, 200, 10, 0.2),
-      transmissions: planete(a * 0.82, 0.64, 0.16, 150, 14, 0.3),
       simulation: planete(-a * 0.62, -1.25, 0.95, 60, 1.22, -0.9),
       contact: planete(a * 1.3, -1.3, 0.7, 45, 1.05, -0.8)
     };
@@ -160,8 +158,8 @@
   /* ---------- HUD ---------- */
   var horloge = $('#horloge'), folio = $('#folio'), jauge = $('#jauge'), distance = $('#distance');
   var liensNav = $$('.hud-nav a');
-  var FOLIOS = { signal: '015.0', 'article-15': '015.1', mercure: '015.2', pieces: '015.2', cerveau: '015.3', transmissions: '015.4', simulation: '015.5', contact: '015.6' };
-  var NAV = { 'article-15': '#article-15', mercure: '#mercure', pieces: '#mercure', cerveau: '#cerveau', transmissions: '#transmissions', simulation: '#simulation', contact: '#contact' };
+  var FOLIOS = { signal: '015.0', 'article-15': '015.1', mercure: '015.2', pieces: '015.2', cerveau: '015.3', simulation: '015.4', contact: '015.5' };
+  var NAV = { 'article-15': '#article-15', mercure: '#mercure', pieces: '#mercure', cerveau: '#cerveau', simulation: '#simulation', contact: '#contact' };
   function deux(n) { return (n < 10 ? '0' : '') + n; }
   function tic() {
     var d = new Date();
@@ -215,7 +213,7 @@
   });
 
   /* ---------- Apparitions et déchiffrement ---------- */
-  var REVELES = ['.signal-bas', '.signal-donnees', '.article-entete', '.alineas li', '.article-note', '.dossier', '.trans-entete', '.journal li', '.lien-fort', '.sim-texte', '.console'];
+  var REVELES = ['.signal-bas', '.signal-donnees', '.article-entete', '.alineas li', '.article-note', '.dossier', '.lien-fort', '.sim-texte', '.console'];
   var GLYPHES = '█▓▒░#%&@$*+=<>/\\01ABCDEFXZ';
   function preparerDechiffre(p) {
     var texte = p.textContent;
@@ -292,9 +290,8 @@
     c.addEventListener('click', function () { lever(!c.classList.contains('leve')); });
   });
 
-  /* ---------- Viseur et aperçus ---------- */
-  var viseur = $('#viseur'), viseurXY = $('#viseurXY'), apercu = $('#transApercu');
-  var apercuSrc = '';
+  /* ---------- Viseur ---------- */
+  var viseur = $('#viseur'), viseurXY = $('#viseurXY');
   window.addEventListener('pointermove', function (e) {
     if (e.pointerType !== 'mouse') return;
     var x = e.clientX, y = e.clientY;
@@ -305,15 +302,6 @@
     var saisie = t.closest && t.closest('input, textarea, iframe');
     viseur.classList.toggle('actif', !!interactif && !saisie);
     viseur.classList.toggle('texte', !!saisie);
-    var trans = t.closest && t.closest('.trans');
-    if (trans && mqLarge.matches) {
-      var src = trans.getAttribute('data-apercu');
-      if (src !== apercuSrc) { apercuSrc = src; apercu.src = src; }
-      apercu.classList.add('visible');
-      apercu.style.transform = 'translate3d(' + (x + 28) + 'px,' + (y - 90) + 'px,0) rotate(-2deg)';
-    } else if (apercu.classList.contains('visible')) {
-      apercu.classList.remove('visible');
-    }
   }, { passive: true });
   document.addEventListener('mouseleave', function () { viseur.style.transform = 'translate3d(-100px,-100px,0)'; });
 
