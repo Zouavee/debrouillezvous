@@ -46,3 +46,12 @@ Les messages arrivent dans Netlify, rubrique Forms, formulaire « contact ». Po
 Netlify publie automatiquement la branche `preview` du dépôt GitHub Zouavee/debrouillezvous. La refonte est sur la branche `refonte-mercure` : la fusionner dans `preview` et pousser met le site en ligne.
 
 Pour essayer en local : `python3 -m http.server 8915` dans ce dossier, puis http://localhost:8915 (le formulaire ne marche que sur Netlify).
+
+## Studio de Mercure (/studio)
+
+Une page pour mettre un son sur DBV Radio sans toucher au code : MP3, cover, titre, artiste, description. Le son entre dans la rotation des deux canaux au prochain chargement du site, et la page montre la liste des sons envoyés avec un bouton pour les retirer.
+
+- Mot de passe : variable d'environnement `STUDIO_MOT_DE_PASSE` sur Netlify (Site configuration > Environment variables), 8 caractères au moins. Après l'avoir créée ou changée, il faut republier le site.
+- Les fichiers sont rangés dans Netlify Blobs (magasin `dbv-radio`), par tranches de 4 Mo. Code : `netlify/functions/studio.mjs` (envoi, protégé), `netlify/functions/radio.mjs` (lecture publique), `studio/` (la page).
+- 48 Mo au plus par son. La cover est recadrée en carré et réduite dans le navigateur avant l'envoi.
+- En local : `npm install`, mettre `STUDIO_MOT_DE_PASSE=...` dans un fichier `.env` (jamais versionné), puis `netlify dev`.
