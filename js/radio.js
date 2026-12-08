@@ -11,7 +11,7 @@
   var DBV = window.DBV = window.DBV || {};
   var EPOQUE = Date.UTC(2026, 0, 5) / 1000; // un lundi, point zéro de la boucle
   var CANAUX = { 1: 'canal 1', 2: 'canal 2' };
-  var prog = null, boucle = [], totalBoucle = 0;
+  var prog = null, boucle = [], totalBoucle = 0, plan = [];
   var audio = new Audio();
   audio.preload = 'none';
   var mode = null;            // null, 1, 2 ou 'archive'
@@ -106,14 +106,51 @@
     return { jour: JOURS[o.weekday.replace('.', '').slice(0, 3)] || 1, sec: (+o.hour) * 3600 + (+o.minute) * 60 + (+o.second) };
   }
   function emission(id) { for (var i = 0; i < prog.emissions.length; i++) if (prog.emissions[i].id === id) return prog.emissions[i]; return null; }
-  // émissions envoyées depuis le studio : elles passent une fois, à la date et à l'heure choisies
-  function uniqueEnCours(ms) {
-    var u = prog.uniques || [];
-    for (var i = 0; i < u.length; i++) if (ms >= u[i].debut && ms < u[i].debut + u[i].duree * 1000) return u[i];
+  /* Émissions envoyées depuis le studio. Elles ne coupent pas un son : à l'heure prévue, on laisse
+     finir le son en cours, un jingle annonce l'émission, puis elle passe. Pendant ce temps la boucle
+     est en pause, et après l'émission elle repart au début du son suivant. Tout se déduit de l'heure
+     et du catalogue : chacun calcule le même plan et entend la même chose. */
+  var ATTENTE_MAX = 420; // un son plus long que ça : on coupe à l'heure pile plutôt que d'attendre
+  function jingleAnnonce() {
+    var j = prog.jingles || [];
+    for (var i = 0; i < j.length; i++) if (/dbv-radio-3\./.test(j[i].fichier)) return j[i];
+    return j[0] || null;
+  }
+  // secondes avant la fin de l'élément de la boucle qui passe au temps de boucle L
+  function resteElement(L) {
+    var t = ((L % totalBoucle) + totalBoucle) % totalBoucle;
+    for (var i = 0; i < boucle.length; i++) { if (t < boucle[i].duree) return boucle[i].duree - t; t -= boucle[i].duree; }
+    return 0;
+  }
+  function construirePlan() {
+    var liste = (prog.uniques || []).slice().sort(function (a, b) { return a.debut - b.debut; });
+    var j = jingleAnnonce(), dj = j ? j.duree : 0, pause = 0, finPrec = -Infinity, segs = [];
+    liste.forEach(function (u) {
+      var a = u.debut / 1000 - EPOQUE, debut;
+      if (a < finPrec) debut = finPrec; // la précédente déborde : celle-ci la suit directement
+      else {
+        var reste = resteElement(a + totalBoucle / 2 - pause);
+        debut = a + (reste > ATTENTE_MAX ? 0 : reste);
+      }
+      var fin = debut + dj + u.duree;
+      segs.push({ u: u, debut: debut, annonce: debut + dj, fin: fin });
+      pause += fin - debut; finPrec = fin;
+    });
+    return segs;
+  }
+  function segmentA(s) {
+    for (var i = 0; i < plan.length; i++) if (s >= plan[i].debut && s < plan[i].fin) return plan[i];
     return null;
   }
+  // temps passé en émission avant s : la boucle ne compte pas ce temps-là
+  function pauseAvant(s) {
+    var p = 0;
+    for (var i = 0; i < plan.length; i++) if (plan[i].fin <= s) p += plan[i].fin - plan[i].debut;
+    return p;
+  }
   function uniquesPassees(ms) {
-    return (prog.uniques || []).filter(function (u) { return u.debut + u.duree * 1000 <= ms; });
+    var s = ms / 1000 - EPOQUE;
+    return plan.filter(function (g) { return g.fin <= s; }).map(function (g) { return g.u; });
   }
   var formatJourLong = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' });
   var formatHeureParis = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -141,8 +178,15 @@
   function etat(canal, ms) {
     var s = ms / 1000 - EPOQUE;
     if (canal === 2) return dansBoucle(s, 2);
-    var u = uniqueEnCours(ms);
-    if (u) return { cle: 'u:' + u.id, fichier: u.fichier, offset: (ms - u.debut) / 1000, duree: u.duree, titre: u.nom, sous: u.animateur ? 'avec ' + u.animateur : 'émission', description: u.description || '', image: u.image, type: 'emission' };
+    var g = segmentA(s);
+    if (g) {
+      var u = g.u;
+      if (s < g.annonce) {
+        var jg = jingleAnnonce();
+        return { cle: 'uj:' + u.id, fichier: jg.fichier, offset: s - g.debut, duree: g.annonce - g.debut, titre: 'DBV Radio', sous: 'tout de suite : ' + u.nom, image: '', type: 'jingle' };
+      }
+      return { cle: 'u:' + u.id, fichier: u.fichier, offset: s - g.annonce, duree: u.duree, titre: u.nom, sous: u.animateur ? 'avec ' + u.animateur : 'émission', description: u.description || '', image: u.image, type: 'emission' };
+    }
     var cr = creneauEnCours(paris(ms));
     if (cr) {
       var e = emission(cr.c.emission);
@@ -151,7 +195,7 @@
         return { cle: 'e:' + e.id + ':' + cr.c.jour + ':' + cr.c.debut, fichier: e.fichier, offset: cr.depuis, duree: e.duree, titre: e.nom, sous: qui || 'émission', image: e.image, type: 'emission', emission: e };
       }
     }
-    return dansBoucle(s + totalBoucle / 2, 1);
+    return dansBoucle(s + totalBoucle / 2 - pauseAvant(s), 1);
   }
   // les prochains créneaux sur sept jours, dans l'ordre
   function aVenir(ms, combien) {
@@ -284,12 +328,11 @@
   function majGrille() {
     var ol = $('#radioGrille');
     if (!ol) return;
-    var maintenant = Date.now(), items = [];
-    (prog.uniques || []).forEach(function (u) {
-      var fin = u.debut + u.duree * 1000;
-      if (fin <= maintenant) return;
-      var enCours = maintenant >= u.debut;
-      items.push({ t: u.debut, heure: quandUnique(u.debut, fin, maintenant), nom: u.nom, qui: enCours ? 'en direct sur DBV Radio' : (u.animateur ? 'avec ' + u.animateur : ''), enCours: enCours });
+    var maintenant = Date.now(), sNow = maintenant / 1000 - EPOQUE, items = [];
+    plan.forEach(function (g) {
+      if (g.fin <= sNow) return;
+      var u = g.u, enCours = sNow >= g.debut;
+      items.push({ t: u.debut, heure: quandUnique(u.debut, u.debut + u.duree * 1000, maintenant), nom: u.nom, qui: enCours ? 'en direct sur DBV Radio' : (u.animateur ? 'avec ' + u.animateur : ''), enCours: enCours });
     });
     items.sort(function (x, y) { return x.t - y.t; });
     aVenir(maintenant, 8).forEach(function (x) {
@@ -397,6 +440,7 @@
     boucle = construireBoucle(d);
     totalBoucle = boucle.reduce(function (a, x) { return a + x.duree; }, 0);
     if (!totalBoucle) return;
+    plan = construirePlan();
     document.documentElement.classList.add('radio-prete');
     majListes();
     tic.minute = null;
@@ -416,6 +460,7 @@
     jouer: jouer, arreter: arreter,
     // pour le jeu : ce qui passe, et un seul bouton qui fait éteinte, canal 1, canal 2
     etat: function () { return { pret: !!prog, mode: mode, titre: courant ? courant.titre : '', joue: !!mode && !audio.paused }; },
+    antenne: function (ms) { return prog ? etat(1, ms) : null; },
     suivant: function () { if (!prog) return; if (mode) arreter(); else jouer(1); },
     // pour essayer avec d'autres données sans toucher au fichier
     charger: function (d) { prog = null; demarrer(d); }
@@ -424,7 +469,7 @@
   var fixe = fetch('radio/programme.json', { cache: 'no-cache' })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .catch(function () { return null; });
-  var studio = fetch('/api/radio/sons')
+  var studio = fetch('/api/radio/sons', { cache: 'no-cache' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .catch(function () { return null; });
   Promise.all([fixe, studio]).then(function (res) {

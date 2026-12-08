@@ -52,7 +52,7 @@ Pour essayer en local : `python3 -m http.server 8915` dans ce dossier, puis http
 Une page pour mettre DBV Radio à jour sans toucher au code, deux choix :
 
 - **un son** (48 Mo au plus) : MP3, cover, titre, artiste, description. Il entre dans la rotation au prochain chargement du site.
-- **une émission** (200 Mo au plus) : même chose, avec une date et une heure de début (heure de Paris). Elle passe à l'antenne à ce moment-là pour tout le monde, apparaît avant dans « Émissions à venir », puis reste dans les archives. Deux émissions ne peuvent pas se chevaucher. Une date passée l'envoie directement dans les archives.
+- **une émission** (200 Mo au plus) : même chose, avec une date et une heure de début (heure de Paris). À l'heure prévue, la radio laisse finir le son en cours (7 minutes d'attente au plus), passe un jingle, puis l'émission démarre pour tout le monde ; ensuite la playlist reprend au début du son suivant (la boucle est en pause pendant l'émission). Elle apparaît avant dans « Émissions à venir », puis reste dans les archives. Deux émissions ne peuvent pas se chevaucher. Une date passée l'envoie directement dans les archives.
 
 La page montre tout ce qui a été envoyé (avec l'état des émissions : à venir, en direct, archives) et un bouton pour retirer.
 
