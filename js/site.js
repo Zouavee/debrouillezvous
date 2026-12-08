@@ -24,7 +24,8 @@
 
   function majBouton() {
     boutonSon.setAttribute('aria-pressed', joue ? 'true' : 'false');
-    texteSon.textContent = joue ? 'son actif' : 'son coupé';
+    texteSon.textContent = joue ? 'Mercure B101, Freestyle CAC40' : 'son coupé';
+    boutonSon.title = joue ? 'Couper la musique' : 'Lancer Mercure B101, Freestyle CAC40';
   }
   function fondu(vers, ms, fin) {
     var id = ++fonduId, de = musique.volume, t0 = performance.now();
