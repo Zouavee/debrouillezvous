@@ -141,7 +141,7 @@
   var etat = 'menu', choix = borne(parseInt(lireLocal('dbv-tete'), 10) || 0, 0, TETES.length - 1);
   // x : position de vol ; xa : position affichée (elle diffère pendant et juste après l'invasion)
   var joueur = { x: 300, xa: 300, y: 360, vy: 0, r: 23, angle: 0, bouclier: 0, invuln: 0 };
-  var PREMIERE_INVASION = 12, ECART_INVASIONS = 20;
+  var PREMIERE_INVASION = 20, ECART_INVASIONS = 30;
   var invasion = null, prochaineInvasion = PREMIERE_INVASION, nInvasion = 0, repriseT = 0;
   var obstacles = [], objets = [], dangers = [], eruptions = [], particules = [], etoiles = [];
   var score = 0, nObstacles = 0, dernierCentre = null, depuis = 0, vitesse = 230, espacement = 380;

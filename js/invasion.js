@@ -11,13 +11,16 @@
   function sortie(t) { t = borne(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
   var TAU = Math.PI * 2;
 
-  /* ---------- Sprites, dessinés une fois avec leur lueur ---------- */
+  /* ---------- Sprites. La coque de chaque vaisseau est peinte une fois (dégradés, reflets,
+     lueurs) ; ce qui bouge (yeux, réacteurs, feux, écran boursier, radar, tourelles) est
+     dessiné à chaque image par-dessus. Tous les vaisseaux regardent vers la gauche. ---------- */
   var SP = null;
-  function creerSprite(w, h, dessin) {
+  function creerSprite(w, h, dessin, res) {
+    res = res || 2;
     var c = document.createElement('canvas');
-    c.width = Math.ceil(w * 2); c.height = Math.ceil(h * 2);
+    c.width = Math.ceil(w * res); c.height = Math.ceil(h * res);
     var g = c.getContext('2d');
-    g.scale(2, 2); g.translate(w / 2, h / 2);
+    g.scale(res, res); g.translate(w / 2, h / 2);
     dessin(g);
     var b = document.createElement('canvas');
     b.width = c.width; b.height = c.height;
@@ -27,50 +30,205 @@
     gb.fillStyle = '#ffffff'; gb.fillRect(0, 0, b.width, b.height);
     return { img: c, blanc: b, w: w, h: h };
   }
+  function degrade(g, x0, y0, x1, y1, arrets) {
+    var d = g.createLinearGradient(x0, y0, x1, y1);
+    arrets.forEach(function (a) { d.addColorStop(a[0], a[1]); });
+    return d;
+  }
+  function radial(g, x, y, r0, r1, arrets) {
+    var d = g.createRadialGradient(x, y, r0, x, y, r1);
+    arrets.forEach(function (a) { d.addColorStop(a[0], a[1]); });
+    return d;
+  }
+  // lumières qui courent sous la coque du vaisseau-mère
+  var FEUX_BOSS = (function () {
+    var l = [];
+    for (var x = -130; x <= 150; x += 28) l.push([x, 44 + 18 * (1 - Math.pow((x - 20) / 175, 2))]);
+    return l;
+  })();
+
   function preparer() {
     if (SP) return SP;
     SP = {};
-    SP.drone = creerSprite(64, 52, function (g) {
-      g.shadowColor = '#3dff6b'; g.shadowBlur = 12;
-      g.fillStyle = 'rgba(8,36,16,.95)'; g.strokeStyle = '#3dff6b'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(-24, 0); g.lineTo(6, -18); g.lineTo(22, -8); g.lineTo(12, 0); g.lineTo(22, 8); g.lineTo(6, 18); g.closePath(); g.fill(); g.stroke();
-      g.shadowBlur = 6; g.fillStyle = '#e4ffe9'; g.beginPath(); g.arc(-6, 0, 4.5, 0, TAU); g.fill();
+
+    // Éclaireur : une raie biomécanique, veines vertes, œil vivant
+    SP.drone = creerSprite(86, 66, function (g) {
+      var raie = new Path2D();
+      raie.moveTo(-33, 0);
+      raie.bezierCurveTo(-25, -9, -9, -12, 1, -28);
+      raie.bezierCurveTo(8, -21, 16, -14, 35, -16);
+      raie.bezierCurveTo(27, -7, 25, -3, 37, 0);
+      raie.bezierCurveTo(25, 3, 27, 7, 35, 16);
+      raie.bezierCurveTo(16, 14, 8, 21, 1, 28);
+      raie.bezierCurveTo(-9, 12, -25, 9, -33, 0);
+      raie.closePath();
+      g.save();
+      g.shadowColor = 'rgba(61,255,107,.6)'; g.shadowBlur = 16;
+      g.fillStyle = radial(g, -8, -6, 2, 42, [[0, '#2f6145'], [0.45, '#0f2718'], [1, '#030805']]);
+      g.fill(raie);
+      g.restore();
+      g.save(); g.clip(raie);
+      g.strokeStyle = 'rgba(61,255,107,.5)'; g.lineWidth = 0.9;
+      [[-20, -3, 0, -15, 3, -25], [-14, -2, 12, -11, 30, -14], [-20, 3, 0, 15, 3, 25], [-14, 2, 12, 11, 30, 14], [-6, 0, 16, 0, 34, 0]].forEach(function (v) {
+        g.beginPath(); g.moveTo(v[0], v[1]); g.quadraticCurveTo(v[2], v[3], v[4], v[5]); g.stroke();
+      });
+      g.fillStyle = degrade(g, 0, -22, 0, 4, [[0, 'rgba(255,255,255,.18)'], [1, 'rgba(255,255,255,0)']]);
+      g.beginPath(); g.ellipse(-3, -10, 24, 8, -0.15, 0, TAU); g.fill();
+      g.restore();
+      g.strokeStyle = 'rgba(130,255,170,.95)'; g.lineWidth = 1.3; g.stroke(raie);
+      g.fillStyle = degrade(g, 0, -8, 0, 8, [[0, '#407357'], [0.5, '#12291c'], [1, '#050c08']]);
+      g.beginPath(); g.ellipse(-2, 0, 17, 7.5, 0, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.ellipse(-6, -3.6, 9, 2.1, 0, 0, TAU); g.fill();
+      g.fillStyle = '#020403'; g.beginPath(); g.arc(-19, 0, 7.5, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(130,255,170,.75)'; g.lineWidth = 1; g.stroke();
     });
-    SP.chasseur = creerSprite(68, 52, function (g) {
-      g.shadowColor = '#ff3a1d'; g.shadowBlur = 14;
-      g.fillStyle = 'rgba(48,8,4,.95)'; g.strokeStyle = '#ff5a3d'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(-28, 0); g.lineTo(4, -15); g.lineTo(0, -5); g.lineTo(24, -17); g.lineTo(14, 0); g.lineTo(24, 17); g.lineTo(0, 5); g.lineTo(4, 15); g.closePath(); g.fill(); g.stroke();
-      g.shadowColor = '#ffd25a'; g.fillStyle = '#ffd25a'; g.beginPath(); g.arc(-10, 0, 3.5, 0, TAU); g.fill();
+
+    // Intercepteur : flèche rouge et noire, verrière ambrée, deux tuyères
+    SP.chasseur = creerSprite(94, 62, function (g) {
+      var f = new Path2D();
+      f.moveTo(-43, 0);
+      f.lineTo(-15, -7); f.lineTo(3, -9); f.lineTo(19, -26); f.lineTo(30, -26); f.lineTo(24, -9);
+      f.lineTo(38, -7); f.lineTo(41, -3); f.lineTo(41, 3); f.lineTo(38, 7);
+      f.lineTo(24, 9); f.lineTo(30, 26); f.lineTo(19, 26); f.lineTo(3, 9); f.lineTo(-15, 7);
+      f.closePath();
+      g.save();
+      g.shadowColor = 'rgba(255,58,29,.7)'; g.shadowBlur = 16;
+      g.fillStyle = degrade(g, 0, -26, 0, 26, [[0, '#8a3222'], [0.3, '#3e1009'], [0.5, '#1a0604'], [0.7, '#3e1009'], [1, '#120402']]);
+      g.fill(f);
+      g.restore();
+      g.save(); g.clip(f);
+      g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-35, 0); g.lineTo(38, 0); g.moveTo(9, -9); g.lineTo(24, -24); g.moveTo(9, 9); g.lineTo(24, 24); g.moveTo(18, -8); g.lineTo(18, 8); g.moveTo(30, -7); g.lineTo(30, 7); g.stroke();
+      g.strokeStyle = 'rgba(255,170,130,.2)';
+      g.beginPath(); g.moveTo(-35, -1); g.lineTo(38, -1); g.moveTo(10, -10); g.lineTo(25, -25); g.stroke();
+      g.fillStyle = degrade(g, 0, -14, 0, 0, [[0, 'rgba(255,220,200,.28)'], [1, 'rgba(255,220,200,0)']]);
+      g.fillRect(-42, -14, 84, 14);
+      g.fillStyle = '#ff3a1d'; g.fillRect(19, -24, 8, 2); g.fillRect(19, 22, 8, 2);
+      g.restore();
+      g.strokeStyle = '#ff6a4d'; g.lineWidth = 1.2; g.stroke(f);
+      g.fillStyle = degrade(g, -24, -4, -4, 4, [[0, '#fff0b8'], [0.4, '#f0a020'], [1, '#4a2600']]);
+      g.beginPath(); g.ellipse(-15, 0, 11, 4.2, 0, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 0.8; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(-18, -1.6, 4, 1.1, 0, 0, TAU); g.fill();
+      g.fillStyle = '#0a0a0a'; g.fillRect(37, -6.5, 7, 4.5); g.fillRect(37, 2, 7, 4.5);
+      g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 0.7; g.strokeRect(37, -6.5, 7, 4.5); g.strokeRect(37, 2, 7, 4.5);
     });
-    SP.tourelle = creerSprite(80, 58, function (g) {
-      g.shadowColor = 'rgba(235,232,225,.9)'; g.shadowBlur = 12;
-      var gr = g.createLinearGradient(0, -10, 0, 18); gr.addColorStop(0, '#dedbd4'); gr.addColorStop(1, '#3b3a38');
-      g.fillStyle = gr; g.beginPath(); g.ellipse(0, 6, 32, 11, 0, 0, TAU); g.fill();
-      g.fillStyle = 'rgba(61,255,107,.35)'; g.strokeStyle = '#3dff6b'; g.lineWidth = 1.5;
-      g.beginPath(); g.ellipse(4, -1, 14, 12, 0, Math.PI, 0); g.fill(); g.stroke();
-      g.shadowColor = '#ff3a1d'; g.fillStyle = '#ff3a1d'; g.beginPath(); g.arc(-22, 6, 5, 0, TAU); g.fill();
-      g.fillStyle = '#fff'; for (var i = -1; i <= 1; i++) { g.beginPath(); g.arc(i * 12 + 4, 12, 2, 0, TAU); g.fill(); }
+
+    // Sentinelle : soucoupe chromée, pilote sous le dôme, canon frontal
+    SP.tourelle = creerSprite(108, 84, function (g) {
+      g.save();
+      g.shadowColor = 'rgba(235,232,225,.5)'; g.shadowBlur = 14;
+      g.fillStyle = degrade(g, 0, -4, 0, 25, [[0, '#f6f3ec'], [0.3, '#b3afa7'], [0.6, '#4d4b47'], [1, '#141413']]);
+      g.beginPath(); g.ellipse(0, 10, 45, 14, 0, 0, TAU); g.fill();
+      g.restore();
+      g.fillStyle = degrade(g, 0, 5, 0, 15, [[0, '#2c2b29'], [1, '#0c0c0c']]);
+      g.beginPath(); g.ellipse(0, 10, 45, 5.2, 0, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 0.8;
+      g.beginPath(); g.ellipse(0, 8.4, 45, 4.8, 0, Math.PI, TAU); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(-14, 3, 16, 2, -0.05, 0, TAU); g.fill();
+      g.fillStyle = degrade(g, 0, 16, 0, 26, [[0, '#3a3936'], [1, '#0d0d0d']]);
+      g.beginPath(); g.ellipse(0, 20, 16, 5.5, 0, 0, TAU); g.fill();
+      var dome = new Path2D();
+      dome.ellipse(4, 2, 22, 20, 0, Math.PI, TAU);
+      dome.closePath();
+      g.fillStyle = 'rgba(90,255,150,.14)'; g.fill(dome);
+      g.fillStyle = '#3dff6b'; g.beginPath(); g.ellipse(4, -6, 7.5, 9, 0, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(6.5, -4, 4, 6.5, 0, 0, TAU); g.fill();
+      g.fillStyle = '#041a0a';
+      g.beginPath(); g.ellipse(0.8, -7.5, 2.7, 3.8, -0.4, 0, TAU); g.fill();
+      g.beginPath(); g.ellipse(7.4, -7.5, 2.7, 3.8, 0.4, 0, TAU); g.fill();
+      g.fillStyle = '#2ab855'; g.fillRect(1.5, 2, 5, 2.5);
+      g.strokeStyle = 'rgba(170,255,205,.85)'; g.lineWidth = 1.2; g.stroke(dome);
+      g.fillStyle = 'rgba(255,255,255,.38)'; g.beginPath(); g.ellipse(-7, -9, 4.5, 9, 0.5, 0, TAU); g.fill();
+      g.fillStyle = degrade(g, 0, 6, 0, 14, [[0, '#9a968e'], [1, '#232220']]);
+      g.fillRect(-54, 6.5, 17, 7);
+      g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 0.8; g.strokeRect(-54, 6.5, 17, 7);
+      g.fillStyle = '#ff3a1d'; g.beginPath(); g.arc(-54, 10, 3, 0, TAU); g.fill();
     });
-    SP.boss = creerSprite(320, 220, function (g) {
-      g.shadowColor = '#ff3a1d'; g.shadowBlur = 26;
-      var gr = g.createLinearGradient(0, -70, 0, 70); gr.addColorStop(0, '#5f5d58'); gr.addColorStop(0.5, '#1c1b1a'); gr.addColorStop(1, '#090909');
-      g.fillStyle = gr; g.strokeStyle = '#ebe8e1'; g.lineWidth = 2.5;
-      g.beginPath(); g.ellipse(10, 10, 132, 58, 0, 0, TAU); g.fill(); g.stroke();
-      g.shadowColor = '#3dff6b'; g.fillStyle = 'rgba(61,255,107,.2)'; g.strokeStyle = '#3dff6b';
-      g.beginPath(); g.ellipse(26, -30, 58, 46, 0, Math.PI, 0); g.fill(); g.stroke();
-      g.shadowBlur = 0; g.fillStyle = '#0d0d0f'; g.fillRect(-100, 2, 222, 26);
-      g.strokeStyle = 'rgba(235,232,225,.45)'; g.lineWidth = 1; g.strokeRect(-100, 2, 222, 26);
-      g.fillStyle = '#ff3a1d'; g.font = '900 21px Pochoir, Impact, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
-      g.fillText('CAC 40 ▼', 11, 16);
-      g.shadowColor = '#ff3a1d'; g.shadowBlur = 22; g.fillStyle = '#ff3a1d';
-      g.beginPath(); g.arc(-118, 12, 14, 0, TAU); g.fill();
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(-118, 12, 5, 0, TAU); g.fill();
-      g.shadowBlur = 8;
-      for (var i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#3dff6b' : '#ebe8e1'; g.beginPath(); g.arc(-82 + i * 22, 52, 3, 0, TAU); g.fill(); }
-      g.shadowBlur = 0; g.fillStyle = '#2b2a28'; g.strokeStyle = 'rgba(235,232,225,.35)';
-      g.beginPath(); g.moveTo(92, -22); g.lineTo(146, -76); g.lineTo(134, -12); g.closePath(); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(92, 42); g.lineTo(146, 96); g.lineTo(134, 32); g.closePath(); g.fill(); g.stroke();
-    });
+
+    // Vaisseau-mère CAC 40 : coque d'acier, passerelle éclairée, écran boursier, réacteurs
+    SP.boss = creerSprite(400, 260, function (g) {
+      var coque = new Path2D();
+      coque.moveTo(-190, 14);
+      coque.bezierCurveTo(-170, -22, -120, -42, -40, -50);
+      coque.bezierCurveTo(40, -58, 120, -52, 168, -34);
+      coque.lineTo(192, -22); coque.lineTo(196, 30); coque.lineTo(170, 46);
+      coque.bezierCurveTo(110, 66, 0, 72, -90, 56);
+      coque.bezierCurveTo(-140, 48, -172, 36, -190, 14);
+      coque.closePath();
+      // passerelle (derrière la coque)
+      var tour = new Path2D();
+      tour.moveTo(-34, -48); tour.lineTo(-16, -82); tour.lineTo(58, -82); tour.lineTo(80, -50); tour.closePath();
+      g.fillStyle = degrade(g, 0, -82, 0, -48, [[0, '#77746d'], [1, '#2a2927']]);
+      g.fill(tour);
+      g.strokeStyle = 'rgba(235,232,225,.5)'; g.lineWidth = 1.2; g.stroke(tour);
+      var fen = ['#ffd25a', '#ffd25a', '#1a1a1a', '#3dff6b', '#ffd25a', '#1a1a1a', '#ffd25a', '#ffd25a', '#3dff6b'];
+      for (var r = 0; r < 2; r++) for (var c = 0; c < 9; c++) {
+        g.fillStyle = fen[(c + r * 4) % fen.length];
+        g.fillRect(-10 + c * 7.4, -75 + r * 9, 4, 3);
+      }
+      g.strokeStyle = 'rgba(235,232,225,.6)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-2, -82); g.lineTo(-6, -102); g.moveTo(20, -82); g.lineTo(22, -110); g.moveTo(40, -82); g.lineTo(46, -86); g.stroke();
+      g.fillStyle = '#4a4844'; g.fillRect(42, -88, 8, 6);
+      // coque, avec sa lueur rouge
+      g.save();
+      g.shadowColor = 'rgba(255,58,29,.5)'; g.shadowBlur = 30;
+      g.fillStyle = degrade(g, 0, -58, 0, 72, [[0, '#8f8c85'], [0.12, '#57554f'], [0.35, '#2b2a27'], [0.6, '#151514'], [1, '#050505']]);
+      g.fill(coque);
+      g.restore();
+      g.save(); g.clip(coque);
+      g.fillStyle = degrade(g, 0, -56, 0, -18, [[0, 'rgba(255,255,255,.24)'], [1, 'rgba(255,255,255,0)']]);
+      g.fillRect(-200, -60, 400, 42);
+      g.fillStyle = 'rgba(255,255,255,.045)';
+      [[-125, -32, 58, 26], [-48, -44, 72, 30], [58, -40, 54, 24], [-64, 30, 94, 22], [62, 26, 84, 28], [-150, 6, 40, 24]].forEach(function (pl) { g.fillRect(pl[0], pl[1], pl[2], pl[3]); });
+      [-142, -96, -46, 4, 54, 104, 150].forEach(function (x) {
+        g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 1.3;
+        g.beginPath(); g.moveTo(x, -64); g.quadraticCurveTo(x - 6, 0, x, 72); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(x + 1.5, -64); g.quadraticCurveTo(x - 4.5, 0, x + 1.5, 72); g.stroke();
+        g.fillStyle = 'rgba(255,255,255,.2)';
+        for (var y = -40; y < 60; y += 13) { g.beginPath(); g.arc(x + 4 - Math.abs(y) * 0.03, y, 0.9, 0, TAU); g.fill(); }
+      });
+      g.strokeStyle = 'rgba(0,0,0,.65)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(-186, 18); g.quadraticCurveTo(0, 30, 196, 22); g.stroke();
+      // « CAC 40 » au pochoir et sa courbe qui plonge
+      g.fillStyle = 'rgba(235,232,225,.88)';
+      g.font = '900 32px Pochoir, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('CAC 40', 122, 44);
+      g.strokeStyle = '#ff3a1d'; g.lineWidth = 2.6; g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(86, -30); g.lineTo(100, -36); g.lineTo(110, -22); g.lineTo(124, -27); g.lineTo(136, -10); g.lineTo(150, -2); g.lineTo(160, 14); g.stroke();
+      g.fillStyle = '#ff3a1d'; g.beginPath(); g.moveTo(166, 22); g.lineTo(152, 14); g.lineTo(163, 7); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(235,232,225,.45)'; g.font = '500 7px Plex, monospace';
+      g.fillText('VAISSEAU-MÈRE  /  DIVISION BOURSE  /  B-15', -40, 50);
+      // cadre de l'écran boursier
+      g.fillStyle = '#050505'; g.fillRect(-112, -16, 154, 26);
+      g.strokeStyle = 'rgba(235,232,225,.4)'; g.lineWidth = 1; g.strokeRect(-112, -16, 154, 26);
+      g.restore();
+      g.strokeStyle = 'rgba(235,232,225,.6)'; g.lineWidth = 1.6; g.stroke(coque);
+      // blindage de proue
+      g.fillStyle = 'rgba(255,255,255,.07)'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-188, 14); g.lineTo(-150, -16); g.lineTo(-128, -12); g.lineTo(-150, 34); g.closePath(); g.fill(); g.stroke();
+      // logement de l'œil-canon
+      g.fillStyle = degrade(g, -190, -6, -154, 30, [[0, '#3a3936'], [1, '#0a0a0a']]);
+      g.beginPath(); g.arc(-170, 12, 18, 0, TAU); g.fill();
+      g.fillStyle = degrade(g, -184, 0, -156, 26, [[0, '#d8d4cb'], [0.5, '#6d6a64'], [1, '#1c1b1a']]);
+      g.beginPath(); g.arc(-170, 12, 14, 0, TAU); g.fill();
+      g.fillStyle = '#120303'; g.beginPath(); g.arc(-170, 12, 10, 0, TAU); g.fill();
+      // tuyères
+      [[195, -10], [199, 8], [196, 26]].forEach(function (n) {
+        g.fillStyle = degrade(g, n[0] - 6, 0, n[0] + 6, 0, [[0, '#57554f'], [1, '#141413']]);
+        g.beginPath(); g.ellipse(n[0], n[1], 6, 8, 0, 0, TAU); g.fill();
+        g.fillStyle = '#060606'; g.beginPath(); g.ellipse(n[0] + 2, n[1], 3, 5.5, 0, 0, TAU); g.fill();
+      });
+      // socles des tourelles ventrales
+      [[-60, 58], [60, 64]].forEach(function (m) {
+        g.fillStyle = degrade(g, 0, m[1] - 8, 0, m[1] + 6, [[0, '#7a776f'], [1, '#1a1a19']]);
+        g.beginPath(); g.arc(m[0], m[1], 9, 0, Math.PI); g.fill();
+        g.strokeStyle = 'rgba(235,232,225,.4)'; g.lineWidth = 0.8; g.stroke();
+      });
+    }, 2.5);
+
     SP.balle = creerSprite(24, 24, function (g) {
       var r = g.createRadialGradient(0, 0, 0, 0, 0, 11);
       r.addColorStop(0, '#fff'); r.addColorStop(0.35, '#ffb199'); r.addColorStop(0.6, 'rgba(255,58,29,.85)'); r.addColorStop(1, 'rgba(255,58,29,0)');
@@ -85,6 +243,136 @@
     return SP;
   }
 
+  /* ---------- Parties animées ---------- */
+  function flammes(ctx, x, y, long, epais, chaud) {
+    var g = ctx.createLinearGradient(x, 0, x + long, 0);
+    g.addColorStop(0, chaud ? 'rgba(255,245,210,.95)' : 'rgba(200,255,220,.9)');
+    g.addColorStop(0.3, chaud ? 'rgba(255,130,50,.85)' : 'rgba(61,255,107,.7)');
+    g.addColorStop(1, chaud ? 'rgba(255,58,29,0)' : 'rgba(61,255,107,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x, y - epais);
+    ctx.quadraticCurveTo(x + long * 0.6, y - epais * 0.5, x + long, y);
+    ctx.quadraticCurveTo(x + long * 0.6, y + epais * 0.5, x, y + epais);
+    ctx.closePath(); ctx.fill();
+  }
+  function lueur(ctx, x, y, r, couleur, alpha) {
+    var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,' + alpha + ')');
+    g.addColorStop(0.3, couleur.replace('A', String(alpha * 0.8)));
+    g.addColorStop(1, couleur.replace('A', '0'));
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  function dessinerAlien(ctx, sp, a, x, y, rot, t) {
+    var s = sp[a.type], ph = a.ph || 0;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    if (a.type === 'drone') {
+      var bat = 1 + Math.sin(t * 9 + ph) * 0.1;
+      ctx.save(); ctx.scale(1, bat);
+      ctx.drawImage(s.img, -s.w / 2, -s.h / 2, s.w, s.h);
+      if (a.flash > 0) { ctx.globalAlpha = 0.85; ctx.drawImage(s.blanc, -s.w / 2, -s.h / 2, s.w, s.h); ctx.globalAlpha = 1; }
+      ctx.restore();
+      var pu = 0.65 + 0.35 * Math.sin(t * 5 + ph);
+      ctx.globalCompositeOperation = 'lighter';
+      lueur(ctx, -19, 0, 12, 'rgba(61,255,107,A)', pu);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#021006';
+      ctx.beginPath(); ctx.ellipse(-19, 0, 1.3, 4.6 * pu, 0, 0, TAU); ctx.fill();
+    } else if (a.type === 'chasseur') {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      var l = (a.mode === 2 ? 34 : 16) + Math.random() * 7;
+      flammes(ctx, 43, -4.2, l, 3, true); flammes(ctx, 43, 4.2, l, 3, true);
+      ctx.restore();
+      ctx.drawImage(s.img, -s.w / 2, -s.h / 2, s.w, s.h);
+      if (a.flash > 0) { ctx.globalAlpha = 0.85; ctx.drawImage(s.blanc, -s.w / 2, -s.h / 2, s.w, s.h); ctx.globalAlpha = 1; }
+      ctx.globalCompositeOperation = 'lighter';
+      var c1 = Math.sin(t * 8 + ph) > 0;
+      lueur(ctx, 27, c1 ? -25 : 25, 7, 'rgba(255,58,29,A)', 1);
+    } else if (a.type === 'tourelle') {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      var gb = ctx.createLinearGradient(0, 22, 0, 64);
+      gb.addColorStop(0, 'rgba(61,255,107,' + (0.22 + 0.08 * Math.sin(t * 7)).toFixed(3) + ')'); gb.addColorStop(1, 'rgba(61,255,107,0)');
+      ctx.fillStyle = gb;
+      ctx.beginPath(); ctx.moveTo(-9, 22); ctx.lineTo(9, 22); ctx.lineTo(20, 64); ctx.lineTo(-20, 64); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.drawImage(s.img, -s.w / 2, -s.h / 2, s.w, s.h);
+      if (a.flash > 0) { ctx.globalAlpha = 0.85; ctx.drawImage(s.blanc, -s.w / 2, -s.h / 2, s.w, s.h); ctx.globalAlpha = 1; }
+      ctx.globalCompositeOperation = 'lighter';
+      for (var i = 0; i < 12; i++) {
+        var th = i / 12 * TAU + t * 2.4;
+        if (Math.sin(th) < -0.15) continue;
+        lueur(ctx, Math.cos(th) * 43, 10 + Math.sin(th) * 4.8, 4.5, i % 2 ? 'rgba(61,255,107,A)' : 'rgba(255,240,210,A)', 0.9);
+      }
+      if (a.u <= a.pos + 1 && a.cad < 0.4) lueur(ctx, -54, 10, 10 + (0.4 - a.cad) * 20, 'rgba(255,58,29,A)', 1);
+    }
+    ctx.restore();
+  }
+  function format(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function dessinerVaisseau(ctx, sp, b, x, y, rot, ech, t, cible, ratio) {
+    var s = sp.boss;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(ech, ech);
+    // réacteurs
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    [[200, -10], [204, 8], [201, 26]].forEach(function (n, i) {
+      flammes(ctx, n[0], n[1], 30 + Math.sin(t * 30 + i * 2) * 6 + Math.random() * 8, 6, true);
+    });
+    ctx.restore();
+    ctx.drawImage(s.img, -s.w / 2, -s.h / 2, s.w, s.h);
+    // écran boursier qui défile
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-110, -14, 150, 22); ctx.clip();
+    ctx.fillStyle = '#070203'; ctx.fillRect(-110, -14, 150, 22);
+    ctx.font = '700 12px Plex, monospace'; ctx.textBaseline = 'middle';
+    var morceaux = [['CAC 40 ▼ ' + format(7015 * ratio) + ' pts', '#ff3a1d'], ['DIVIDENDES ▲', '#3dff6b'], ['SALAIRES ▼', '#ff3a1d'], ['VENTE À DÉCOUVERT', '#ffb347'], ['PANIQUE ▲', '#ff3a1d']];
+    var total = 0;
+    morceaux.forEach(function (m) { m[2] = ctx.measureText(m[0] + '     ').width; total += m[2]; });
+    var dx = -((t * 55) % total);
+    for (var k = 0; k < 2; k++) {
+      var xx = -110 + dx + k * total;
+      morceaux.forEach(function (m) { ctx.fillStyle = m[1]; ctx.fillText(m[0], xx, -3); xx += m[2]; });
+    }
+    ctx.fillStyle = 'rgba(0,0,0,.4)';
+    for (var yy = -14; yy < 8; yy += 2) ctx.fillRect(-110, yy, 150, 1);
+    ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(-110, -14, 150, 6);
+    ctx.restore();
+    // radar
+    ctx.save(); ctx.translate(46, -92); ctx.rotate(Math.sin(t * 1.3) * 0.7 - 0.3);
+    ctx.fillStyle = degrade(ctx, -12, 0, 12, 0, [[0, '#d8d4cb'], [1, '#4a4844']]);
+    ctx.beginPath(); ctx.ellipse(0, 0, 13, 5, 0, 0, Math.PI); ctx.fill();
+    ctx.strokeStyle = 'rgba(235,232,225,.7)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -7); ctx.stroke();
+    ctx.restore();
+    ctx.globalCompositeOperation = 'lighter';
+    if (Math.sin(t * 4) > 0) lueur(ctx, -6, -103, 6, 'rgba(255,58,29,A)', 1);
+    if (Math.sin(t * 4 + 2) > 0) lueur(ctx, 22, -111, 6, 'rgba(255,58,29,A)', 1);
+    // lumières de coque qui courent
+    var tete = Math.floor(t * 9);
+    FEUX_BOSS.forEach(function (p, i) {
+      var allume = ((tete - i) % FEUX_BOSS.length + FEUX_BOSS.length) % FEUX_BOSS.length < 3;
+      lueur(ctx, p[0], p[1], allume ? 7 : 3, i % 2 ? 'rgba(61,255,107,A)' : 'rgba(255,240,210,A)', allume ? 1 : 0.35);
+    });
+    // alerte : la passerelle vire au rouge quand le CAC 40 panique
+    if (b && b.enrage && Math.sin(t * 14) > 0) { ctx.fillStyle = 'rgba(255,40,20,.5)'; ctx.fillRect(-14, -78, 72, 16); }
+    ctx.globalCompositeOperation = 'source-over';
+    // tourelles ventrales qui suivent le joueur
+    [[-60, 58], [60, 64]].forEach(function (m) {
+      var an = Math.atan2(cible[1] - m[1], cible[0] - m[0]);
+      ctx.save(); ctx.translate(m[0], m[1]); ctx.rotate(an);
+      ctx.fillStyle = degrade(ctx, 0, -3, 0, 3, [[0, '#c9c5bc'], [1, '#2a2927']]);
+      ctx.fillRect(2, -2.6, 24, 5.2);
+      ctx.fillStyle = '#111'; ctx.fillRect(24, -3.4, 5, 6.8);
+      ctx.restore();
+      ctx.fillStyle = degrade(ctx, 0, m[1] - 7, 0, m[1] + 7, [[0, '#a6a29a'], [1, '#2a2927']]);
+      ctx.beginPath(); ctx.arc(m[0], m[1], 6.5, 0, TAU); ctx.fill();
+    });
+    // œil-canon : la lueur monte avant chaque salve
+    var charge = b ? 1 - Math.min(Math.max(b.cadR, 0), 0.8) / 0.8 : 0;
+    ctx.globalCompositeOperation = 'lighter';
+    lueur(ctx, -170, 12, 20 + charge * 16 + Math.sin(t * 10) * 2, 'rgba(255,58,29,A)', 0.75 + charge * 0.25);
+    ctx.globalCompositeOperation = 'source-over';
+    if (b && b.flash > 0) { ctx.globalAlpha = 0.5; ctx.drawImage(s.blanc, -s.w / 2, -s.h / 2, s.w, s.h); ctx.globalAlpha = 1; }
+    ctx.restore();
+  }
+
   /* ---------- Une invasion ---------- */
   function creer(env, niveau) {
     var sp = preparer();
@@ -97,7 +385,7 @@
     function ecran(u, v) { return paysage ? [u, v] : [v, H - u]; }
     function repere(x, y) { return paysage ? [x, y] : [H - y, x]; }
     function deltaRepere(dx, dy) { return paysage ? [dx, dy] : [-dy, dx]; }
-    var echBoss = paysage ? 1 : Math.min(1, W / 380);
+    var echBoss = paysage ? 1 : Math.min(0.85, W / 390);
 
     var S = {
       tir: function () { env.bip(1500, 0.05, 'square', 0.014, 520); },
@@ -195,20 +483,20 @@
         aliens.push({
           type: type, u: (u0 || L() + 50) + k * 50, v: vBase, base: vBase, ph: k * 0.55, t: 0,
           amp: Lw() * (motif === 'serpent' ? 0.16 : 0.11), freq: motif === 'serpent' ? 3 : 2,
-          vit: al(165, 185) * d, hp: 1, r: 19, flash: 0
+          vit: al(165, 185) * d, hp: 1, r: 23, flash: 0
         });
       }
     }
     function chasseurs(n) {
       for (var k = 0; k < n; k++) {
-        aliens.push({ type: 'chasseur', u: L() + 60 + k * 70, v: al(0.15, 0.85) * Lw(), t: 0, mode: 0, attente: 0, vu: 0, vv: 0, hp: 2, r: 20, flash: 0 });
+        aliens.push({ type: 'chasseur', u: L() + 60 + k * 70, v: al(0.15, 0.85) * Lw(), t: 0, mode: 0, attente: 0, vu: 0, vv: 0, hp: 2, r: 24, flash: 0, ph: Math.random() * 6 });
       }
     }
     function tourelle(v) {
-      aliens.push({ type: 'tourelle', u: L() + 70, v: v, base: v, t: 0, pos: L() * 0.8, cad: 1.2, reste: 7, hp: 6 + niveau * 2, r: 27, flash: 0 });
+      aliens.push({ type: 'tourelle', u: L() + 70, v: v, base: v, t: 0, pos: L() * 0.8, cad: 1.2, reste: 7, hp: 6 + niveau * 2, r: 32, flash: 0, ph: Math.random() * 6 });
     }
     function arriveeBoss() {
-      boss = { u: L() + 240, v: Lw() / 2, hp: hpMax, t: 0, flash: 0, cadR: 2.4, cadV: 1.6, cadL: 4, cadD: 5, laser: null, enrage: false, r: 86 * echBoss };
+      boss = { u: L() + 280, v: Lw() / 2, hp: hpMax, t: 0, flash: 0, cadR: 2.4, cadV: 1.6, cadL: 4, cadD: 5, laser: null, enrage: false, tourelle: 0 };
       S.boss(); env.secousse(10); glitch = 0.5;
       annonce('Vaisseau-mère CAC 40', 'cotation suspendue à sa destruction', '#ff3a1d');
     }
@@ -319,15 +607,21 @@
     function majBoss(dt) {
       var b = boss;
       b.t += dt; b.flash = Math.max(0, b.flash - dt);
-      var arret = L() * (paysage ? 0.8 : 0.78);
+      // coque abîmée : fumée et étincelles sous la barre des 60 %
+      if (b.hp < hpMax * 0.6 && Math.random() < dt * (b.enrage ? 16 : 9)) {
+        var fe = ecran(b.u + al(-150, 150) * echBoss, b.v + al(-40, 55) * echBoss);
+        particule(fe[0], fe[1], al(-25, 25), al(-70, -25), al(0.7, 1.4), al(6, 12) * echBoss, 'rgba(46,44,41,.5)', false, 34);
+        if (Math.random() < 0.35) for (var sk = 0; sk < 5; sk++) particule(fe[0], fe[1], al(-160, 160), al(-160, 60), al(0.15, 0.4), al(1.5, 3), sk % 2 ? '#ffd25a' : '#ffffff', true);
+      }
+      var arret = L() * (paysage ? 0.8 : 0.7);
       if (b.u > arret) b.u -= 150 * dt;
-      if (!b.laser) b.v = Lw() / 2 + Math.sin(b.t * 0.6) * Lw() * 0.3;
+      if (!b.laser) b.v = Lw() / 2 + Math.sin(b.t * 0.6) * Lw() * (paysage ? 0.3 : 0.16);
       if (b.u > arret + 1 || phase !== 'combat') return;
       var f = b.enrage ? 1.45 : 1;
       b.cadR -= dt * f; b.cadV -= dt * f; b.cadL -= dt * f; b.cadD -= dt;
-      if (b.cadR <= 0) { b.cadR = 2.1; rafale(b.u - 20, b.v, 14 + niveau * 2, 185 * d, b.t); S.rafale(); }
-      if (b.cadV <= 0) { b.cadV = 1.25; viser(b.u - 110 * echBoss, b.v + 12 * echBoss, 300 * d, 3, 0.16); }
-      if (b.hp < hpMax * 0.65 && b.cadL <= 0 && !b.laser) { b.cadL = 6.5; b.laser = { t: 0, v: b.v }; S.laser(); }
+      if (b.cadR <= 0) { b.cadR = 2.1; rafale(b.u - 170 * echBoss, b.v + 12 * echBoss, 14 + niveau * 2, 185 * d, b.t); S.rafale(); }
+      if (b.cadV <= 0) { b.cadV = 1.25; b.tourelle = 1 - b.tourelle; var tx = b.tourelle ? -60 : 60, ty = b.tourelle ? 58 : 64; viser(b.u + tx * echBoss, b.v + ty * echBoss, 300 * d, 3, 0.16); }
+      if (b.hp < hpMax * 0.65 && b.cadL <= 0 && !b.laser) { b.cadL = 6.5; b.laser = { t: 0, v: b.v + 12 * echBoss }; S.laser(); }
       if (b.laser) { b.laser.t += dt; if (b.laser.t > 1.9) b.laser = null; }
       if (b.cadD <= 0) { b.cadD = 5.5; formation('drone', 4, borne(b.v + (Math.random() < 0.5 ? -1 : 1) * Lw() * 0.25, 40, Lw() - 40), 'sinus', b.u - 60); }
       if (!b.enrage && b.hp < hpMax * 0.5) {
@@ -381,7 +675,7 @@
       lent = 0.25 + 0.75 * lisse(0, 1.3, tv);
       if (boss && tv < 1.2 && tv > prochaineExplo) {
         prochaineExplo += 0.11;
-        explosion(boss.u + al(-100, 100) * echBoss, boss.v + al(-55, 55) * echBoss, 1.3, false);
+        explosion(boss.u + al(-170, 170) * echBoss, boss.v + al(-50, 62) * echBoss, 1.3, false);
       }
       if (!evts.mega && tv > 1.25) {
         evts.mega = true;
@@ -485,8 +779,8 @@
           if (du * du + dv * dv < a.r * a.r) { blesser(a, 1); touche = true; break; }
         }
         if (!touche && boss && boss.u < L() * 0.96) {
-          var bu = q.u - boss.u, bv = (q.v - boss.v) * 1.6;
-          if (bu * bu + bv * bv < boss.r * boss.r) { blesserBoss(1); touche = true; }
+          var bu = (q.u - boss.u) / (182 * echBoss), bv = (q.v - boss.v - 6 * echBoss) / (64 * echBoss);
+          if (bu * bu + bv * bv < 1) { blesserBoss(1); touche = true; }
         }
         if (touche) { etincelles(q.u, q.v, 5, 160, ['#3dff6b', '#ffffff']); tirs.splice(k, 1); }
       }
@@ -528,7 +822,7 @@
 
       // laser du vaisseau-mère
       if (boss && boss.laser) {
-        var lz = boss.laser, larg = 52, debut = ecran(0, lz.v), fin = ecran(boss.u - 110 * echBoss, lz.v);
+        var lz = boss.laser, larg = 52, debut = ecran(0, lz.v), fin = ecran(boss.u - 178 * echBoss, lz.v);
         var x0 = Math.min(debut[0], fin[0]), y0 = Math.min(debut[1], fin[1]);
         var lw = paysage ? Math.abs(fin[0] - debut[0]) : larg, lh = paysage ? larg : Math.abs(fin[1] - debut[1]);
         if (paysage) y0 -= larg / 2; else x0 -= larg / 2;
@@ -568,18 +862,20 @@
           var sx = paysage ? q.vu : q.vv, sy = paysage ? q.vv : -q.vu;
           rot = Math.atan2(sy, sx) - Math.PI;
         }
-        dessinerSprite(ctx, sp[q.type], e[0], e[1], rot, 1, q.flash > 0 ? 0.85 : 0);
+        dessinerAlien(ctx, sp, q, e[0], e[1], rot, t);
       }
       // vaisseau-mère
       if (boss) {
         e = ecran(boss.u, boss.v);
         var tremble = boss.enrage ? al(-2, 2) : 0;
-        dessinerSprite(ctx, sp.boss, e[0] + tremble, e[1] + tremble, A, echBoss, boss.flash > 0 ? 0.6 : 0);
+        var pe = ecran(p.u, p.v), ddx = pe[0] - e[0], ddy = pe[1] - e[1], cr = Math.cos(-A), sr = Math.sin(-A);
+        var cible = [(ddx * cr - ddy * sr) / echBoss, (ddx * sr + ddy * cr) / echBoss];
+        dessinerVaisseau(ctx, sp, boss, e[0] + tremble, e[1] + tremble, A, echBoss, t, cible, boss.hp / hpMax);
         if (boss.enrage) {
           ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.15 + 0.1 * Math.sin(t * 20);
-          var gr = ctx.createRadialGradient(e[0], e[1], 10, e[0], e[1], 170 * echBoss);
+          var gr = ctx.createRadialGradient(e[0], e[1], 10, e[0], e[1], 220 * echBoss);
           gr.addColorStop(0, '#ff3a1d'); gr.addColorStop(1, 'rgba(255,58,29,0)');
-          ctx.fillStyle = gr; ctx.fillRect(e[0] - 180, e[1] - 180, 360, 360); ctx.restore();
+          ctx.fillStyle = gr; ctx.fillRect(e[0] - 230, e[1] - 230, 460, 460); ctx.restore();
         }
       }
       // balles ennemies et tirs
@@ -702,7 +998,6 @@
       ctx.fillStyle = couleur; ctx.fillText(txt, x, y);
       ctx.restore();
     }
-    function format(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
 
     function dessinerDessus(ctx) {
       var k, q;
@@ -748,7 +1043,7 @@
       }
       // jauge du vaisseau-mère
       if (boss && (phase === 'combat' || phase === 'victoire')) {
-        var bw = Math.min(W * 0.62, 560), bx = (W - bw) / 2, by = paysage ? 22 : 150;
+        var bw = paysage ? Math.min(W * 0.62, 560) : W * 0.55, bx = paysage ? (W - bw) / 2 : 18, by = paysage ? 22 : H - 52;
         var ratio = boss.hp / hpMax;
         texteMono(ctx, 'VAISSEAU-MÈRE CAC 40', bx, by, 12, '#ff3a1d');
         texteMono(ctx, format(7015 * ratio) + ' pts  ▼ −' + Math.round((1 - ratio) * 100) + ' %', bx + bw, by, 12, '#ebe8e1', 'right');
@@ -852,5 +1147,5 @@
     return { maj: maj, dessiner: dessiner, dessinerDessus: dessinerDessus, post: post, pointeur: pointeur, touche: touche };
   }
 
-  DBV.Invasion = { creer: creer, preparer: preparer };
+  DBV.Invasion = { creer: creer, preparer: preparer, dessinerAlien: dessinerAlien, dessinerVaisseau: dessinerVaisseau };
 })();
