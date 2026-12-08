@@ -1,293 +1,304 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="no-js">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title data-sb-field="indexPageTitle">Accueil</title>
-  <link rel="icon" href="assets/favicon.ico" type="image/x-icon">
-  <link rel="stylesheet" href="style.css">
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/turbolinks"></script>
-  <script>Turbolinks.start();</script>
-
-  <script>
-    (function(){
-      const urlParams = new URLSearchParams(window.location.search);
-      const autoAuth = urlParams.get("auth");
-      if (autoAuth === "true") {
-        sessionStorage.setItem('auth', 'true');
-        document.documentElement.className += " authenticated";
-      } else if (sessionStorage.getItem('auth') === 'true') {
-        document.documentElement.className += " authenticated";
-      }
-    })();
-  </script>
-
-  <style>
-    .authenticated #splash { display: none !important; }
-    .authenticated #home { display: flex !important; }
-
-    *, *::before, *::after { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      padding: 0;
-      overflow: hidden;
-      font-family: 'Press Start 2P', cursive;
-      background-color: black;
-    }
-
-    #splash {
-      position: relative;
-      width: 100%;
-      height: 100vh;
-      overflow: hidden;
-    }
-
-    .gif-background {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      z-index: -2;
-    }
-
-    .password-container {
-      position: fixed;
-      bottom: 5%;
-      right: 5%;
-      background-color: rgba(0, 0, 0, 0.7);
-      color: #00ff00;
-      padding: 15px;
-      border-radius: 10px;
-      box-shadow: 0 0 15px #00ff00;
-      text-align: center;
-      width: 250px;
-      z-index: 1;
-    }
-
-    .password-container label,
-    .password-container input,
-    .password-container button {
-      font-size: 1.2rem;
-    }
-
-    .password-container input,
-    .password-container button {
-      width: 100%;
-      padding: 8px;
-      margin-bottom: 10px;
-      background-color: black;
-      color: #00ff00;
-      border: 2px solid #00ff00;
-      border-radius: 5px;
-    }
-
-    .password-container button:hover {
-      background-color: #00ff00;
-      color: black;
-      box-shadow: 0 0 10px #00ff00;
-    }
-
-    .blackout {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-color: black;
-      opacity: 0;
-      transition: opacity 2s ease-out;
-      z-index: 2;
-      pointer-events: none;
-    }
-
-    #home {
-      display: none;
-      width: 100%;
-      height: 100vh;
-      background: url('assets/fondhome.jpg') no-repeat center center fixed;
-      background-size: cover;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      color: #00ff00;
-      position: relative;
-    }
-
-    .container {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 20px;
-    }
-
-    .clignotant {
-      font-size: 2rem;
-      text-transform: uppercase;
-      animation: blink 4s linear infinite;
-    }
-
-    @keyframes blink {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0; }
-    }
-
-    .enter-button {
-      font-size: 1.5rem;
-      padding: 15px 30px;
-      background-color: black;
-      color: #00ff00;
-      border: 2px solid #00ff00;
-      border-radius: 5px;
-      text-decoration: none;
-      cursor: pointer;
-      text-transform: uppercase;
-      box-shadow: 0 0 10px #00ff00;
-      transition: box-shadow 0.3s ease-in-out, transform 0.3s ease-in-out;
-    }
-
-    .enter-button:hover {
-      background-color: #00ff00;
-      color: black;
-      box-shadow: 0 0 20px #00ff00, 0 0 30px #00ff00;
-      transform: scale(1.1);
-    }
-
-    @media (min-width: 1025px) {
-      #gameButton {
-        position: fixed;
-        bottom: 20px;
-        right: 20px;
-        z-index: 10;
-      }
-    }
-
-    @media (max-width: 768px) {
-      .password-container {
-        width: 200px;
-        padding: 12px;
-      }
-      .password-container label,
-      .password-container input,
-      .password-container button {
-        font-size: 1rem;
-      }
-      .enter-button {
-        padding: 10px 20px;
-        font-size: 1.2rem;
-      }
-      .clignotant {
-        font-size: 1.5rem;
-      }
-
-      #gameButton {
-        position: static;
-      }
-    }
-
-    /* Vidéo de transition */
-    #transitionVideo {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      object-fit: cover;
-      z-index: 9999;
-      background: black;
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Débrouillez-vous | Article 15</title>
+  <meta name="description" content="Débrouillez-vous, association de rap underground. Article 15 : débrouillez-vous pour survivre. Le dossier Mercure B101, les productions DBV et le jeu Make Tours Great Again.">
+  <meta name="theme-color" content="#020203">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Débrouillez-vous | Article 15">
+  <meta property="og:description" content="Transmission interceptée. Association de rap underground, dossier Mercure B101.">
+  <meta property="og:image" content="https://debrouillez-vous.com/assets/img/partage.jpg">
+  <meta property="og:url" content="https://debrouillez-vous.com/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://debrouillez-vous.com/">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/img/icone-180.png">
+  <link rel="preload" href="assets/polices/pochoir-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/polices/mono-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/dbv.css">
+  <script>document.documentElement.className = 'js';</script>
 </head>
 <body>
-  <audio id="backgroundMusic" autoplay loop muted data-turbolinks-permanent>
-    <source src="assets/musique.mp3" type="audio/mp3">
-  </audio>
+  <canvas id="cosmos" class="cosmos" aria-hidden="true"></canvas>
+  <div class="voile" aria-hidden="true"></div>
+  <div class="viseur" id="viseur" aria-hidden="true"><i></i><span id="viseurXY">x 0000 y 0000</span></div>
 
-  <!-- Vidéo de transition (changée dynamiquement selon le bouton cliqué) -->
-  <video id="transitionVideo" preload="auto"></video>
-
-  <div id="splash">
-    <img src="assets/fondindex.gif" alt="Background GIF" class="gif-background">
-    <div class="password-container">
-      <label for="password">Mot de passe</label>
-      <input type="password" id="password" placeholder="Entrez le mot de passe">
-      <button onclick="accessSite()">Accéder</button>
-    </div>
-    <div class="blackout" id="blackout"></div>
+  <!-- Intrusion : la porte d'entrée -->
+  <div class="intrusion" id="intrusion" role="dialog" aria-modal="true" aria-label="Accès au réseau Débrouillez-vous">
+    <div class="intrusion-flux" id="flux" aria-hidden="true"></div>
+    <div class="intrusion-ecrans" id="ecrans" aria-hidden="true"></div>
+    <form class="invite" id="invite" autocomplete="off" hidden>
+      <div class="invite-lignes" id="inviteLignes" aria-live="polite"></div>
+      <label class="invite-ordre" for="code">tapez : <b>DBV</b></label>
+      <div class="invite-saisie">
+        <span class="invite-prompt" aria-hidden="true">agent@dbv:~$</span>
+        <input id="code" name="code" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" enterkeyhint="go">
+        <span class="invite-reflet" id="reflet" aria-hidden="true"></span><span class="invite-curseur" aria-hidden="true"></span>
+      </div>
+      <p class="invite-retour" id="inviteRetour" role="alert"></p>
+    </form>
   </div>
 
-  <div id="home">
-    <div class="container">
-      <div class="clignotant">Article 15 : Débrouillez-vous pour survivre</div>
-      <a href="about.html" class="enter-button nav-link" data-video="assets/tentative1.mp4">À propos</a>
-      <a href="media.html" class="enter-button nav-link" data-video="assets/attaque.mp4">Médias</a>
-      <a href="shop.html" class="enter-button nav-link" data-video="assets/tentative3.mp4" data-stop-music="true">Agenda</a>
-      <a href="contact.html" class="enter-button nav-link" data-video="assets/tentative2.mp4">Contactez-nous</a>
-      <a href="game.html" class="enter-button" id="gameButton">Make Tours Great Again</a>
+  <header class="hud" id="hud">
+    <a class="hud-marque" href="#signal" aria-label="Débrouillez-vous, haut de page">
+      <svg class="globe" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="21"/>
+        <ellipse class="meridien m1" cx="24" cy="24" rx="21" ry="21"/>
+        <ellipse class="meridien m2" cx="24" cy="24" rx="21" ry="21"/>
+        <ellipse class="meridien m3" cx="24" cy="24" rx="21" ry="21"/>
+        <path d="M3 24h42M7 13h34M7 35h34"/>
+      </svg>
+      <span>DBV</span>
+    </a>
+    <nav class="hud-nav" id="nav" aria-label="Sections">
+      <a href="#article-15"><i>1°</i> Article 15</a>
+      <a href="#mercure"><i>2°</i> Mercure B101</a>
+      <a href="#transmissions"><i>3°</i> Transmissions</a>
+      <a href="#simulation"><i>4°</i> Simulation</a>
+      <a href="#contact"><i>5°</i> Contact</a>
+    </nav>
+    <div class="hud-etat">
+      <span class="hud-horloge" id="horloge">--:--:-- utc</span>
+      <button class="hud-son" id="son" type="button" aria-pressed="false"><span class="barres" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="hud-son-texte">son coupé</span></button>
+      <button class="hud-menu" id="menu" type="button" aria-expanded="false" aria-controls="nav">menu</button>
+    </div>
+  </header>
+
+  <aside class="rail" aria-hidden="true">
+    <span class="rail-folio" id="folio">015.0</span>
+    <span class="rail-jauge"><i id="jauge"></i></span>
+    <span class="rail-distance" id="distance">91 700 000 km</span>
+  </aside>
+
+  <main id="site">
+
+    <!-- 0. Signal -->
+    <section class="s-signal" id="signal" data-cosmos="signal">
+      <p class="signal-tete"><span class="pastille" aria-hidden="true"></span>transmission 015 interceptée <span class="signal-date" id="signalDate"></span></p>
+      <h1 class="signal-titre" aria-label="Débrouillez-vous">
+        <span class="l1" data-vitesse="-0.18" aria-hidden="true">Débrouillez</span>
+        <span class="l2" data-vitesse="0.12" aria-hidden="true">vous</span>
+      </h1>
+      <div class="signal-bas">
+        <p class="signal-article">Article 15 : débrouillez-vous pour survivre.</p>
+        <p class="note">Association de rap underground. Signal capté au-dessus de Tours, relayé par l'orbite de Mercure.</p>
+      </div>
+      <dl class="donnees signal-donnees">
+        <div><dt>cible</dt><dd>Mercure</dd></div>
+        <div><dt>distance au Soleil</dt><dd>58 millions de km</dd></div>
+        <div><dt>un jour là-bas</dt><dd>176 jours terrestres</dd></div>
+        <div><dt>température</dt><dd>de &minus;180 à 430 &deg;C</dd></div>
+      </dl>
+      <p class="signal-defile" aria-hidden="true"><span>faites défiler</span><i></i></p>
+    </section>
+
+    <!-- 1. Article 15 -->
+    <section class="s-article" id="article-15" data-cosmos="article">
+      <div class="article-chiffre" data-vitesse="0.28" aria-hidden="true">15</div>
+      <header class="article-entete">
+        <p class="article-ref">Code de la survie, livre premier, titre unique</p>
+        <h2>Art. 15</h2>
+        <p class="article-enonce">Débrouillez-vous pour survivre.</p>
+      </header>
+      <ol class="alineas">
+        <li><b>1°</b><p data-dechiffre>Débrouillez-vous est une association de rap underground engagée dans la lutte pour la survie.</p></li>
+        <li><b>2°</b><p data-dechiffre>Nous ne proposons pas de solutions faciles, mais un art brut et authentique qui s'inspire de la rue et du combat pour la vérité.</p></li>
+        <li><b>3°</b><p data-dechiffre>Personne ne viendra nous chercher. On avance avec ce qu'on a sous la main, et ce qu'on n'a pas, on le fabrique.</p></li>
+        <li><b>4°</b><p data-dechiffre>Le micro reste ouvert à ceux qu'on n'écoute jamais.</p></li>
+        <li><b>5°</b><p data-dechiffre>Toute ressemblance avec un système existant est purement volontaire.</p></li>
+      </ol>
+      <aside class="article-note">
+        <p class="note">Au Congo, on appelle « article 15 » un article qui n'a jamais été écrit. La légende le prête à la constitution du Sud-Kasaï, l'État sécessionniste proclamé en 1960 : quatorze articles sur le papier, un quinzième que tout le monde connaît. Pépé Kalé en a fait une chanson, la rue l'applique encore.</p>
+      </aside>
+    </section>
+
+    <!-- 2. Mercure B101 -->
+    <section class="s-mercure" id="mercure" data-cosmos="mercure">
+      <h2 class="mercure-titre" aria-label="Mercure B101">
+        <span class="mt-1" data-vitesse="-0.1" aria-hidden="true">Mercure</span>
+        <span class="mt-2" data-vitesse="0.16" aria-hidden="true">B101</span>
+      </h2>
+      <article class="dossier" aria-labelledby="dossierTitre">
+        <p class="dossier-onglet" aria-hidden="true">B101</p>
+        <header class="dossier-tete">
+          <p class="dossier-ref">Dossier n&deg; B101, réseau DBV</p>
+          <h3 id="dossierTitre">Sujet : Mercure B101</h3>
+          <p class="tampon" aria-hidden="true">Classifié</p>
+        </header>
+        <dl class="dossier-fiche">
+          <div><dt>Alias relevé</dt><dd>Benzel Bashington</dd></div>
+          <div><dt>Affiliation</dt><dd>Débrouillez-vous, article 15</dd></div>
+          <div><dt>Identité civile</dt><dd><span class="caviar" tabindex="0" data-vrai="non communiquée">██████████████</span></dd></div>
+          <div><dt>Dernière position</dt><dd><span class="caviar" tabindex="0" data-vrai="orbite basse de Mercure">████████████████████</span></dd></div>
+          <div><dt>Signes particuliers</dt><dd>lunettes de soudeur, lumière crue, aucune indulgence pour le CAC 40</dd></div>
+          <div><dt>Statut</dt><dd><span class="statut">en liberté</span></dd></div>
+        </dl>
+        <p class="dossier-note">Sujet sous surveillance. Le dossier tient en quatre pièces, le reste a été effacé.</p>
+        <p class="dossier-canaux">
+          <a href="https://www.youtube.com/@Mercureb101" target="_blank" rel="noopener">YouTube</a>
+          <a href="https://open.spotify.com/intl-fr/artist/71irxlqWGy5kqUa2pNU9rB" target="_blank" rel="noopener">Spotify</a>
+          <a href="https://www.instagram.com/mercureb101/" target="_blank" rel="noopener">Instagram</a>
+        </p>
+      </article>
+    </section>
+
+    <section class="s-pieces" id="pieces" data-cosmos="pieces" aria-label="Pièces à conviction : les clips de Mercure B101">
+      <div class="pieces-collant">
+        <p class="pieces-titre" aria-hidden="true">Pièces à conviction</p>
+        <ol class="pieces-piste" id="piste">
+          <li class="piece">
+            <button class="piece-btn" type="button" data-video="4r2LNTQellc" data-titre="Mercure B101, Shino">
+              <span class="piece-image"><img src="assets/img/pieces/4r2LNTQellc.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+              <span class="piece-num">01</span>
+              <span class="piece-nom">Shino</span>
+              <span class="piece-info">clip, lire la pièce</span>
+            </button>
+          </li>
+          <li class="piece">
+            <button class="piece-btn" type="button" data-video="Dozl2iaK0Zs" data-titre="Mercure B101, T2TE">
+              <span class="piece-image"><img src="assets/img/pieces/Dozl2iaK0Zs.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+              <span class="piece-num">02</span>
+              <span class="piece-nom">T2TE</span>
+              <span class="piece-info">clip, lire la pièce</span>
+            </button>
+          </li>
+          <li class="piece">
+            <button class="piece-btn" type="button" data-video="VbpcnKoKmqM" data-titre="Mercure B101, Intranet, film d'Adjao">
+              <span class="piece-image"><img src="assets/img/pieces/VbpcnKoKmqM.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+              <span class="piece-num">03</span>
+              <span class="piece-nom">Intranet</span>
+              <span class="piece-info">film d'Adjao, lire la pièce</span>
+            </button>
+          </li>
+          <li class="piece">
+            <button class="piece-btn" type="button" data-video="8G1TDkxDGBM" data-titre="Mercure B101, Freestyle CAC40">
+              <span class="piece-image"><img src="assets/img/pieces/8G1TDkxDGBM.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+              <span class="piece-num">04</span>
+              <span class="piece-nom">Freestyle CAC40</span>
+              <span class="piece-info">freestyle, lire la pièce</span>
+            </button>
+          </li>
+        </ol>
+        <p class="pieces-compte" aria-hidden="true"><span id="pieceCourante">01</span> / 04</p>
+      </div>
+    </section>
+
+    <!-- 3. Transmissions -->
+    <section class="s-transmissions" id="transmissions" data-cosmos="transmissions">
+      <header class="trans-entete">
+        <h2>Transmis&shy;sions</h2>
+        <p class="note">Productions Débrouillez-vous, captées sur la fréquence @debrouillezvous15.</p>
+      </header>
+      <ul class="journal">
+        <li>
+          <button class="trans" type="button" data-video="tYKRx-4ijd4" data-titre="Joz, Job" data-apercu="assets/img/pieces/tYKRx-4ijd4.webp">
+            <span class="trans-freq">015.01 MHz</span>
+            <span class="trans-titre">Job</span>
+            <span class="trans-artiste">Joz</span>
+            <span class="trans-credits">beat @1zosco<br>voix @jozgzr<br>production @debrouillezvous15</span>
+            <span class="trans-onde" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          </button>
+        </li>
+        <li>
+          <button class="trans" type="button" data-video="IECFno4vtgw" data-titre="555Lance, Free le plug" data-apercu="assets/img/pieces/IECFno4vtgw.webp">
+            <span class="trans-freq">015.02 MHz</span>
+            <span class="trans-titre">Free le plug</span>
+            <span class="trans-artiste">555Lance</span>
+            <span class="trans-credits">beat @hoodrixhbeats<br>voix @555lance_<br>production @debrouillezvous15</span>
+            <span class="trans-onde" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          </button>
+        </li>
+      </ul>
+      <a class="lien-fort" href="https://www.youtube.com/@debrouillezvous15" target="_blank" rel="noopener"><span>Toute la fréquence sur YouTube</span></a>
+      <img class="trans-apercu" id="transApercu" src="" alt="" aria-hidden="true">
+    </section>
+
+    <!-- 4. Simulation -->
+    <section class="s-simulation" id="simulation" data-cosmos="simulation">
+      <div class="sim-orbite" aria-hidden="true">
+        <span class="sim-anneau"></span>
+        <span class="sim-porteur"><img src="assets/img/tetes/donald.webp" alt="" width="177" height="256" loading="lazy"></span>
+      </div>
+      <h2 class="sim-titre" aria-label="Make Tours Great Again">
+        <span aria-hidden="true">Make</span><span aria-hidden="true">Tours</span><span aria-hidden="true">Great</span><span aria-hidden="true">Again</span>
+      </h2>
+      <div class="sim-texte">
+        <p>Simulation 015. Décollage depuis Tours, destination Mercure. Quatre zones à traverser : le ciel de Tours, la stratosphère, l'orbite basse, puis les éruptions solaires.</p>
+        <p class="note">Personne n'est encore arrivé.</p>
+        <p class="sim-record">record sur cet appareil : <b id="record">0</b></p>
+        <button class="bouton" id="lancerJeu" type="button"><span>Lancer la simulation</span></button>
+      </div>
+    </section>
+
+    <!-- 5. Contact -->
+    <section class="s-contact" id="contact" data-cosmos="contact">
+      <h2>Établir<br>le contact</h2>
+      <form class="console" id="formContact" name="contact" method="POST" action="/" data-netlify="true" netlify-honeypot="champ-robot">
+        <input type="hidden" name="form-name" value="contact">
+        <p class="cache"><label>Ne pas remplir <input name="champ-robot" tabindex="-1" autocomplete="off"></label></p>
+        <label class="ligne"><span>nom</span><input name="name" type="text" required autocomplete="name"></label>
+        <label class="ligne"><span>joignable à</span><input name="joignable" type="text" required placeholder="e-mail ou @instagram"></label>
+        <label class="ligne"><span>objet</span><input name="subject" type="text" required></label>
+        <label class="ligne ligne-message"><span>message</span><textarea name="message" rows="5" required></textarea></label>
+        <button class="bouton" type="submit"><span>Transmettre</span></button>
+        <p class="console-retour" id="retourContact" role="status"></p>
+      </form>
+      <a class="piege" href="https://www.instagram.com/debrouillezvous/" target="_blank" rel="noopener">ne clique pas n'importe où</a>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <p class="pied-fin">Fin de transmission.</p>
+    <ul class="pied-liens">
+      <li><a href="https://www.instagram.com/debrouillezvous/" target="_blank" rel="noopener">Instagram @debrouillezvous</a></li>
+      <li><a href="https://www.youtube.com/@debrouillezvous15" target="_blank" rel="noopener">YouTube @debrouillezvous15</a></li>
+      <li><a href="https://www.instagram.com/mercureb101/" target="_blank" rel="noopener">Mercure B101</a></li>
+    </ul>
+    <p class="pied-mentions">Débrouillez-vous, association de rap underground. Site hébergé par Netlify.</p>
+  </footer>
+
+  <!-- Lecteur vidéo -->
+  <div class="lecteur" id="lecteur" role="dialog" aria-modal="true" aria-labelledby="lecteurTitre" hidden>
+    <div class="lecteur-cadre">
+      <p class="lecteur-tete"><span class="pastille" aria-hidden="true"></span><span id="lecteurTitre">lecture</span><button class="lecteur-fermer" id="lecteurFermer" type="button">fermer</button></p>
+      <div class="lecteur-ecran" id="lecteurEcran"></div>
     </div>
   </div>
 
-  <script>
-    document.addEventListener("turbolinks:load", function () {
-      const urlParams = new URLSearchParams(window.location.search);
-      const autoAuth = urlParams.get("auth");
+  <!-- Jeu -->
+  <div class="jeu" id="jeu" role="dialog" aria-modal="true" aria-label="Make Tours Great Again" hidden>
+    <canvas id="jeuToile"></canvas>
+    <div class="jeu-panneau" id="jeuMenu">
+      <p class="jeu-marque">Make Tours<br>Great Again</p>
+      <div class="jeu-choix">
+        <button class="jeu-fleche" id="tetePrec" type="button" aria-label="Tête précédente">&lsaquo;</button>
+        <figure><img id="teteImg" src="assets/img/tetes/donald.webp" alt=""><figcaption id="teteNom">Donald</figcaption></figure>
+        <button class="jeu-fleche" id="teteSuiv" type="button" aria-label="Tête suivante">&rsaquo;</button>
+      </div>
+      <button class="bouton bouton-clair" id="decoller" type="button"><span>Décoller</span></button>
+      <p class="jeu-aide">Espace, clic ou toucher pour monter. P pour la pause, Échap pour quitter.</p>
+    </div>
+    <div class="jeu-panneau jeu-fin" id="jeuFin" hidden>
+      <p class="jeu-perdu">T'as perdu</p>
+      <p class="jeu-score"><b id="finScore">0</b><span>points</span></p>
+      <p class="jeu-rang" id="finRang">Resté à Tours</p>
+      <p class="jeu-meilleur" id="finRecord">record : 0</p>
+      <div class="jeu-actions">
+        <button class="bouton bouton-clair" id="rejouer" type="button"><span>Rejouer</span></button>
+        <button class="bouton" id="changerTete" type="button"><span>Changer de tête</span></button>
+      </div>
+    </div>
+    <button class="jeu-quitter" id="jeuQuitter" type="button">quitter</button>
+  </div>
 
-      if (autoAuth === "true" || sessionStorage.getItem('auth') === 'true') {
-        sessionStorage.setItem('auth', 'true');
-        document.getElementById('splash').style.display = 'none';
-        document.getElementById('home').style.display = 'flex';
-        const audio = document.getElementById('backgroundMusic');
-        if (audio) {
-          audio.muted = false;
-          audio.play().catch(err => console.error("Erreur audio :", err));
-        }
-      }
-    });
+  <audio id="musique" src="assets/audio/musique.mp3" loop preload="none"></audio>
+  <audio id="musiqueJeu" src="assets/audio/jeu.m4a" loop preload="none"></audio>
 
-    function accessSite() {
-      document.getElementById('blackout').style.opacity = '1';
-      const audio = document.getElementById('backgroundMusic');
-      if (audio) {
-        audio.muted = false;
-        audio.play().catch(err => console.error("Erreur audio :", err));
-      }
-      sessionStorage.setItem('auth', 'true');
-      setTimeout(() => {
-        document.getElementById('splash').style.display = 'none';
-        document.getElementById('home').style.display = 'flex';
-      }, 2000);
-    }
-
-    // Transitions personnalisées
-    document.querySelectorAll('.nav-link').forEach(link => {
-      link.addEventListener('click', function (e) {
-        e.preventDefault();
-        const targetUrl = this.getAttribute('href');
-        const videoSrc = this.getAttribute('data-video');
-        const stopMusic = this.getAttribute('data-stop-music') === 'true';
-
-        const transition = document.getElementById('transitionVideo');
-        const audio = document.getElementById('backgroundMusic');
-
-        if (stopMusic && audio) {
-          audio.pause();
-        }
-
-        transition.src = videoSrc;
-        transition.style.display = 'block';
-        transition.play();
-
-        transition.onended = () => {
-          transition.style.display = 'none';
-          Turbolinks.visit(targetUrl);
-        };
-      });
-    });
-  </script>
+  <script src="js/cosmos.js" defer></script>
+  <script src="js/site.js" defer></script>
+  <script src="js/intrusion.js" defer></script>
+  <script src="js/jeu.js" defer></script>
 </body>
 </html>

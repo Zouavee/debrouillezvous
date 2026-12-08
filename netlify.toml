@@ -1,0 +1,62 @@
+# Site statique : aucune compilation, on publie le dossier tel quel.
+[build]
+  publish = "."
+
+# Les anciennes pages renvoient vers les sections de la nouvelle page unique.
+[[redirects]]
+  from = "/about"
+  to = "/#article-15"
+  status = 301
+[[redirects]]
+  from = "/about.html"
+  to = "/#article-15"
+  status = 301
+[[redirects]]
+  from = "/media"
+  to = "/#transmissions"
+  status = 301
+[[redirects]]
+  from = "/media.html"
+  to = "/#transmissions"
+  status = 301
+[[redirects]]
+  from = "/contact"
+  to = "/#contact"
+  status = 301
+[[redirects]]
+  from = "/contact.html"
+  to = "/#contact"
+  status = 301
+[[redirects]]
+  from = "/game"
+  to = "/#jouer"
+  status = 301
+[[redirects]]
+  from = "/game.html"
+  to = "/#jouer"
+  status = 301
+[[redirects]]
+  from = "/shop"
+  to = "/"
+  status = 301
+[[redirects]]
+  from = "/shop.html"
+  to = "/"
+  status = 301
+[[redirects]]
+  from = "/container.html"
+  to = "/"
+  status = 301
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
