@@ -9,7 +9,7 @@ Site de l'association Débrouillez-vous (article 15). Page unique, sans compilat
 - `js/intrusion.js` : l'écran de piratage du début. Le mot attendu est dans `var MOT = 'DBV';`. Une fois entré, le visiteur n'y repasse plus jusqu'à la fermeture de l'onglet.
 - `js/cosmos.js` : le fond spatial et la planète Mercure, calculés en direct (WebGL).
 - `js/site.js` : déplacements de la planète au fil du défilement, lecteur vidéo, formulaire.
-- `js/jeu.js` : le jeu Make Tours Great Again (quatre zones, de Tours à Mercure).
+- `js/jeu.js` : le jeu Make Tours Great Again, sept étapes : ciel de Tours (0), stratosphère (10), orbite basse (22), Mercure (36), couronne solaire (56), hors du système solaire (84), système B101 (120). La Terre et Mercure restent visibles au loin en rapetissant. Après la première invasion (20 points), la difficulté monte deux fois moins vite (fonction `difficulte`), et chaque invasion repoussée redonne un bouclier.
 - `assets/` : polices, sons, images, vignettes des clips, vidéos de l'intro.
 - `netlify.toml` : publication, redirections des anciennes adresses (/about, /media, /game...), en-têtes de sécurité.
 

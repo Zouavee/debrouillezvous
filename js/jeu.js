@@ -31,9 +31,12 @@
     { nom: 'zone 1 : ciel de Tours', debut: 0 },
     { nom: 'zone 2 : stratosphère', debut: 10 },
     { nom: 'zone 3 : orbite basse', debut: 22 },
-    { nom: 'zone 4 : Mercure', debut: 36 }
+    { nom: 'zone 4 : Mercure', debut: 36 },
+    { nom: 'zone 5 : couronne solaire', debut: 56 },
+    { nom: 'zone 6 : hors du système solaire', debut: 84 },
+    { nom: 'zone 7 : système B101', debut: 120 }
   ];
-  var RANGS = [[0, 'Resté à Tours'], [5, 'Pigeon de la place Plumereau'], [12, 'Stagiaire à la NASA'], [22, 'Agent orbital'], [36, 'Ambassadeur de Mercure'], [60, 'Article 15 incarné']];
+  var RANGS = [[0, 'Resté à Tours'], [5, 'Pigeon de la place Plumereau'], [12, 'Stagiaire à la NASA'], [22, 'Agent orbital'], [36, 'Ambassadeur de Mercure'], [60, 'Article 15 incarné'], [84, 'Plus loin que le Soleil'], [120, 'Résident du système B101']];
 
   var images = {}, panorama = null, texMercure = null, charge = false;
   function chargerImages() {
@@ -216,6 +219,7 @@
   }
   function finInvasion(prime, x, y) {
     invasion = null;
+    joueur.bouclier = 1;
     decouvrir('invasion');
     score += prime; popScore = 1.8;
     prochaineInvasion = score + ECART_INVASIONS;
@@ -243,12 +247,14 @@
   }
 
   /* ---------- Génération ---------- */
+  // jusqu'à la première invasion, la difficulté suit le score ; ensuite elle monte deux fois moins vite
+  function difficulte() { return score <= PREMIERE_INVASION ? score : PREMIERE_INVASION + (score - PREMIERE_INVASION) * 0.5; }
   function apparition() {
-    var gap = Math.max(158, 238 - score * 1.5);
+    var gap = Math.max(176, 238 - difficulte() * 1.5);
     var marge = 72, min = marge + gap / 2, max = H - marge - gap / 2;
     var c = dernierCentre === null ? H / 2 : borne(dernierCentre + al(-1, 1) * 250, min, max);
     dernierCentre = c;
-    var type = zone <= 1 ? 'tuyau' : zone === 2 ? 'satellite' : 'roche';
+    var type = zone <= 1 ? 'tuyau' : (zone === 2 || zone === 5) ? 'satellite' : 'roche';
     var w = type === 'tuyau' ? 84 : type === 'satellite' ? 58 : 92;
     var o = { x: nObstacles === 0 ? Math.min(W + 40, joueur.x + 560) : W + 40, w: w, haut: c - gap / 2, bas: c + gap / 2, type: type, zone: zone, passe: false, brise: false, graine: Math.random() * 1000 };
     if (type === 'roche') genererRoche(o);
@@ -256,7 +262,7 @@
     nObstacles++;
     if (nObstacles % 12 === 0) objets.push({ x: o.x + w / 2, y: c, type: 'bouclier', r: 22, phase: 0 });
     else if (Math.random() < 0.5) objets.push({ x: o.x + w / 2, y: c + al(-0.25, 0.25) * gap, type: 'piece', r: 15, phase: Math.random() * 6, rouge: Math.random() < 0.04 });
-    if (zone >= 1 && Math.random() < [0, 0.32, 0.42, 0.5][zone]) {
+    if (zone >= 1 && Math.random() < ([0, 0.3, 0.36, 0.4, 0.4, 0.38, 0.42][zone] || 0.42)) {
       var autres = TETES.filter(function (t, i) { return i !== choix && !t.secret; });
       var base = borne(c + al(-90, 90), 130, H - 130);
       dangers.push({ x: o.x + w + espacement * 0.5, base: base, y: base, amp: al(45, 100), phase: Math.random() * 6, vit: al(1.4, 2.4), tete: autres[Math.floor(Math.random() * autres.length)].id, r: 20, rot: 0, vr: al(-3, 3) });
@@ -491,8 +497,8 @@
       if (decollageT > 0.95) { etat = 'jeu'; depuis = espacement; }
     }
 
-    vitesse = 230 + Math.min(170, score * 3.2);
-    espacement = Math.max(290, 380 - score * 2.4);
+    vitesse = 230 + Math.min(140, difficulte() * 3.2);
+    espacement = Math.max(305, 380 - difficulte() * 2.4);
     var dx = vitesse * h;
     defTours += dx * 0.25;
     depuis += dx;
@@ -552,10 +558,10 @@
     }
     dangers = dangers.filter(function (o) { return !o.mort && o.x > -80; });
 
-    if (zone === 3 && etat === 'jeu') {
+    if ((zone === 3 || zone === 4) && etat === 'jeu') {
       eruptionDans -= h;
       if (eruptionDans <= 0) {
-        eruptionDans = al(4.2, 6.5);
+        eruptionDans = al(5.5, 8.5);
         var suivant = null;
         for (i = 0; i < obstacles.length; i++) if (obstacles[i].x + obstacles[i].w > j.x) { suivant = obstacles[i]; break; }
         var y = H / 2;
@@ -635,6 +641,107 @@
     var u = (p - 0.5) / 0.5; return [melange(CIEL[1][0], CIEL[2][0], u), melange(CIEL[1][1], CIEL[2][1], u)];
   }
 
+  // Après Mercure : la Terre et Mercure s'éloignent, on frôle le Soleil, on quitte le système solaire,
+  // puis on arrive dans le système B101 (deux soleils, une planète à anneaux).
+  function etiquette(texte, x, y, a) {
+    if (a <= 0.02) return;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.font = '500 11px Plex, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(235,232,225,.8)'; ctx.fillText(texte, x, y);
+    ctx.restore();
+  }
+  function astre(x, y, r, couleurs, halo, aHalo) {
+    if (halo) {
+      var gh = ctx.createRadialGradient(x, y, 0, x, y, halo);
+      gh.addColorStop(0, 'rgba(' + couleurs[3] + ',' + aHalo + ')'); gh.addColorStop(1, 'rgba(' + couleurs[3] + ',0)');
+      ctx.fillStyle = gh; ctx.fillRect(x - halo, y - halo, halo * 2, halo * 2);
+    }
+    var g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+    g.addColorStop(0, couleurs[0]); g.addColorStop(0.6, couleurs[1]); g.addColorStop(1, couleurs[2]);
+    ctx.fillStyle = g; rond(ctx, x, y, r);
+  }
+  function fondLointain(s) {
+    if (etat === 'menu') return;
+    // voie lactée, hors du système solaire
+    var inter = lisse(84, 94, s) * (1 - lisse(118, 128, s));
+    if (inter > 0.01) {
+      ctx.save(); ctx.globalAlpha = inter * 0.6;
+      ctx.translate(W / 2, H / 2); ctx.rotate(-0.38);
+      var gv = ctx.createLinearGradient(0, -H * 0.28, 0, H * 0.28);
+      gv.addColorStop(0, 'rgba(90,70,160,0)'); gv.addColorStop(0.5, 'rgba(185,170,235,.34)'); gv.addColorStop(1, 'rgba(90,70,160,0)');
+      ctx.fillStyle = gv; ctx.fillRect(-W * 1.2, -H * 0.28, W * 2.4, H * 0.56);
+      ctx.restore();
+    }
+    // système B101 : nébuleuse, deux soleils, planète à anneaux
+    var b = lisse(118, 132, s);
+    if (b > 0.01) {
+      ctx.save(); ctx.globalAlpha = b;
+      var n1 = ctx.createRadialGradient(W * 0.68, H * 0.3, 0, W * 0.68, H * 0.3, W * 0.62);
+      n1.addColorStop(0, 'rgba(150,50,210,.32)'); n1.addColorStop(1, 'rgba(150,50,210,0)');
+      ctx.fillStyle = n1; ctx.fillRect(0, 0, W, H);
+      var n2 = ctx.createRadialGradient(W * 0.2, H * 0.72, 0, W * 0.2, H * 0.72, W * 0.5);
+      n2.addColorStop(0, 'rgba(20,190,170,.26)'); n2.addColorStop(1, 'rgba(20,190,170,0)');
+      ctx.fillStyle = n2; ctx.fillRect(0, 0, W, H);
+      var an = temps * 0.15, ox = W * 0.82, oy = H * 0.2;
+      var ax = ox + Math.cos(an) * 36, ay = oy + Math.sin(an) * 14, bx = ox - Math.cos(an) * 58, by = oy - Math.sin(an) * 22;
+      astre(ax, ay, 15, ['#fff1d6', '#ff9a4a', '#d2401a', '255,120,50'], 120, 0.55);
+      astre(bx, by, 8, ['#ffffff', '#cfe3ff', '#7aa8ff', '170,200,255'], 70, 0.55);
+      etiquette('B101 A', ax + 22, ay - 16, b * 0.8);
+      etiquette('B101 B', bx + 14, by + 16, b * 0.8);
+      var px = W * 0.2, py = H * 1.02, pr = Math.min(H * 0.34, W * 0.3);
+      ctx.save(); ctx.translate(px, py); ctx.rotate(-0.22);
+      ctx.strokeStyle = 'rgba(175,240,255,.42)'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.ellipse(0, 0, pr * 1.75, pr * 0.32, 0, Math.PI, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      astre(px, py, pr, ['#6fe0d0', '#1f6f7a', '#06151c', '60,220,210'], pr * 1.5, 0.22);
+      ctx.save(); ctx.translate(px, py); ctx.rotate(-0.22);
+      ctx.strokeStyle = 'rgba(175,240,255,.55)'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.ellipse(0, 0, pr * 1.75, pr * 0.32, 0, 0, Math.PI); ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+    }
+    // la Terre au loin, jusqu'au point bleu pâle
+    var aT = lisse(34, 42, s) * (1 - lisse(122, 132, s));
+    if (aT > 0.01) {
+      var rT = 3 + 20 * (1 - lisse(40, 96, s)), tx = W * 0.2, ty = H * 0.22;
+      ctx.save(); ctx.globalAlpha = aT;
+      astre(tx, ty, rT, ['#bfe6ff', '#2f6fae', '#0b2a55', '120,190,255'], rT * 3.2, 0.45);
+      ctx.restore();
+      etiquette(s >= 84 ? 'point bleu pâle' : 'Terre', tx + rT + 9, ty, aT * 0.85);
+    }
+    // le Soleil : on le frôle, puis il ne reste qu'une étoile
+    var proche = lisse(52, 64, s) * (1 - lisse(82, 96, s));
+    if (proche > 0.01) {
+      var Rs = H * (0.22 + 0.6 * proche), cx = W * 0.04 - Rs * 0.4, cy = H * 0.52;
+      ctx.save(); ctx.globalAlpha = proche;
+      var gc = ctx.createRadialGradient(cx, cy, Rs * 0.6, cx, cy, Rs * 2.4);
+      gc.addColorStop(0, 'rgba(255,220,140,.85)'); gc.addColorStop(0.3, 'rgba(255,140,50,.45)'); gc.addColorStop(0.65, 'rgba(255,70,20,.14)'); gc.addColorStop(1, 'rgba(255,60,20,0)');
+      ctx.fillStyle = gc; ctx.fillRect(cx - Rs * 2.4, cy - Rs * 2.4, Rs * 4.8, Rs * 4.8);
+      astre(cx, cy, Rs, ['#fffbe8', '#ffc65a', '#ff7a1d', '255,180,80'], 0, 0);
+      // protubérances qui ondulent au bord
+      ctx.strokeStyle = 'rgba(255,120,40,.5)'; ctx.lineCap = 'round';
+      for (var k = 0; k < 6; k++) {
+        var a0 = -1.05 + k * 0.42 + Math.sin(temps * 0.35 + k * 1.7) * 0.05;
+        var x0 = cx + Math.cos(a0) * Rs, y0 = cy + Math.sin(a0) * Rs, a1 = a0 + 0.16;
+        var x1 = cx + Math.cos(a1) * Rs, y1 = cy + Math.sin(a1) * Rs;
+        var hautP = Rs * (0.14 + 0.08 * Math.sin(temps * 0.9 + k));
+        ctx.lineWidth = 5 + (k % 3) * 3;
+        ctx.beginPath(); ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(cx + Math.cos(a0 + 0.08) * (Rs + hautP * 2), cy + Math.sin(a0 + 0.08) * (Rs + hautP * 2), x1, y1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    var etoileSol = lisse(88, 104, s) * (1 - lisse(124, 134, s));
+    if (etoileSol > 0.01) {
+      var sx2 = W * 0.09, sy2 = H * 0.14;
+      ctx.save(); ctx.globalAlpha = etoileSol;
+      astre(sx2, sy2, 3.2, ['#ffffff', '#fff1c4', '#ffc65a', '255,220,150'], 34, 0.6);
+      ctx.restore();
+      etiquette('Soleil', sx2 + 12, sy2, etoileSol * 0.8);
+    }
+  }
+
   function dessinerFond(dt) {
     var p = progression;
     var c = couleursCiel(p);
@@ -643,6 +750,14 @@
     ctx.fillStyle = g; ctx.fillRect(-20, -20, W + 40, H + 40);
 
     var ae = lisse(0.3, 0.75, p);
+    var traine = lisse(84, 94, score) * (1 - lisse(118, 128, score));
+    // près du Soleil, le ciel chauffe par la gauche
+    var chaud = lisse(50, 60, score) * (1 - lisse(84, 94, score));
+    if (chaud > 0.01) {
+      var gch = ctx.createLinearGradient(0, 0, W, 0);
+      gch.addColorStop(0, 'rgba(255,90,20,' + (0.4 * chaud).toFixed(3) + ')'); gch.addColorStop(0.6, 'rgba(120,20,10,' + (0.12 * chaud).toFixed(3) + ')'); gch.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gch; ctx.fillRect(-20, -20, W + 40, H + 40);
+    }
     if (ae > 0) {
       var v = (etat === 'jeu' || etat === 'decollage') ? vitesse : 40;
       for (var i = 0; i < etoiles.length; i++) {
@@ -652,9 +767,10 @@
         var tw = 0.6 + 0.4 * Math.sin(temps * (1 + s.b * 3) + s.b * 50);
         ctx.fillStyle = 'rgba(235,240,255,' + (ae * s.z * tw).toFixed(3) + ')';
         var t = s.z > 0.8 ? 2 : 1.2;
-        ctx.fillRect(s.x * W, s.y, t, t);
+        ctx.fillRect(s.x * W, s.y, t + traine * s.z * 26, t);
       }
     }
+    fondLointain(score);
 
     // Terre, vue de l'orbite
     var aTerre = lisse(0.45, 0.8, p) * (1 - lisse(26, 36, score));
@@ -674,18 +790,24 @@
     }
 
     // Mercure et le Soleil
-    var aMer = lisse(30, 38, score) * (etat === 'menu' ? 0 : 1);
+    var aMer = lisse(30, 38, score) * (1 - lisse(124, 134, score)) * (etat === 'menu' ? 0 : 1);
     if (aMer > 0.01 && texMercure) {
-      var RM = Math.max(W, H) * 0.62, mx = W * 0.72, my = H + RM * 0.55 + (1 - aMer) * 260;
+      var loinM = lisse(48, 72, score), RMg = Math.max(W, H) * 0.62;
+      var RM = RMg + (Math.min(W, H) * 0.035 - RMg) * loinM;
+      var mx = W * 0.72 + W * 0.12 * loinM, my = (H + RMg * 0.55 + (1 - lisse(30, 38, score)) * 260) * (1 - loinM) + H * 0.32 * loinM;
       ctx.save();
       ctx.globalAlpha = aMer;
       ctx.translate(mx, my); ctx.rotate(temps * 0.01);
       ctx.drawImage(texMercure, -RM, -RM, RM * 2, RM * 2);
       ctx.restore();
-      var sx = W * 0.12, sy = 80;
-      var gs = ctx.createRadialGradient(sx, sy, 0, sx, sy, 420);
-      gs.addColorStop(0, 'rgba(255,250,235,' + (0.95 * aMer) + ')'); gs.addColorStop(0.06, 'rgba(255,230,190,' + (0.6 * aMer) + ')'); gs.addColorStop(0.3, 'rgba(255,170,90,' + (0.12 * aMer) + ')'); gs.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = gs; ctx.fillRect(sx - 420, sy - 420, 840, 840);
+      if (loinM > 0.6) etiquette('Mercure', mx + RM + 9, my, aMer * (loinM - 0.6) * 2);
+      var aSol = aMer * (1 - lisse(50, 58, score));
+      if (aSol > 0.01) {
+        var sx = W * 0.12, sy = 80;
+        var gs = ctx.createRadialGradient(sx, sy, 0, sx, sy, 420);
+        gs.addColorStop(0, 'rgba(255,250,235,' + (0.95 * aSol) + ')'); gs.addColorStop(0.06, 'rgba(255,230,190,' + (0.6 * aSol) + ')'); gs.addColorStop(0.3, 'rgba(255,170,90,' + (0.12 * aSol) + ')'); gs.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gs; ctx.fillRect(sx - 420, sy - 420, 840, 840);
+      }
     }
 
     // Tours, qui s'enfonce à mesure qu'on monte
@@ -1111,6 +1233,11 @@
     }
   }
 
+  var TEINTES_ROCHE = {
+    3: { lave: '255,80,20', fil: '255,150,60', pointe: '255,120,40', pointe2: '200,50,10', bord: '255,170,90', lueur: '255,100,30', voile: '' },
+    4: { lave: '255,150,40', fil: '255,236,160', pointe: '255,205,100', pointe2: '240,100,20', bord: '255,232,170', lueur: '255,170,60', voile: 'rgba(255,120,40,.12)' },
+    6: { lave: '60,210,255', fil: '180,255,245', pointe: '100,230,255', pointe2: '120,60,220', bord: '175,240,255', lueur: '120,100,255', voile: 'rgba(80,40,160,.3)' }
+  };
   function cheminsRoche(o) {
     o.chemins = []; o.lave = [];
     for (var f = 0; f < 2; f++) {
@@ -1129,6 +1256,7 @@
   function dessinerRoche(o) {
     if (!o.chemins) cheminsRoche(o);
     var motif = decor('roche').motif(), pouls = 0.55 + 0.45 * Math.sin(temps * 2.6 + o.graine);
+    var tr = TEINTES_ROCHE[o.zone] || TEINTES_ROCHE[3];
     var decale = motif.setTransform && typeof DOMMatrix !== 'undefined';
     ctx.save();
     ctx.translate(o.x, 0);
@@ -1138,6 +1266,7 @@
       if (decale) motif.setTransform(new DOMMatrix([1 / S_DECOR, 0, 0, 1 / S_DECOR, o.graine % 256, f * 97]));
       ctx.fillStyle = motif; ctx.fill(chemin);
       ctx.fillStyle = o.modele; ctx.fill(chemin);
+      if (tr.voile) { ctx.fillStyle = tr.voile; ctx.fill(chemin); }
       ctx.save();
       ctx.clip(chemin);
       // joints des colonnes de basalte
@@ -1146,18 +1275,18 @@
         ctx.fillStyle = 'rgba(255,200,160,.07)'; ctx.fillRect(o.joints[k] + 2, -10, 1.2, H + 20);
       }
       // lave qui remonte par les fissures
-      ctx.strokeStyle = 'rgba(255,80,20,' + (0.22 * pouls).toFixed(3) + ')'; ctx.lineWidth = 7; ctx.stroke(o.lave[f]);
-      ctx.strokeStyle = 'rgba(255,150,60,' + (0.55 + 0.35 * pouls).toFixed(3) + ')'; ctx.lineWidth = 1.8; ctx.stroke(o.lave[f]);
+      ctx.strokeStyle = 'rgba(' + tr.lave + ',' + (0.22 * pouls).toFixed(3) + ')'; ctx.lineWidth = 7; ctx.stroke(o.lave[f]);
+      ctx.strokeStyle = 'rgba(' + tr.fil + ',' + (0.55 + 0.35 * pouls).toFixed(3) + ')'; ctx.lineWidth = 1.8; ctx.stroke(o.lave[f]);
       // pointe chauffée à blanc
       var ch = ctx.createLinearGradient(0, pointe, 0, pointe + sens * 120);
-      ch.addColorStop(0, 'rgba(255,120,40,' + (0.5 + 0.25 * pouls).toFixed(3) + ')'); ch.addColorStop(0.35, 'rgba(200,50,10,.18)'); ch.addColorStop(1, 'rgba(120,20,0,0)');
+      ch.addColorStop(0, 'rgba(' + tr.pointe + ',' + (0.5 + 0.25 * pouls).toFixed(3) + ')'); ch.addColorStop(0.35, 'rgba(' + tr.pointe2 + ',.18)'); ch.addColorStop(1, 'rgba(' + tr.pointe2 + ',0)');
       ctx.fillStyle = ch; ctx.fillRect(-14, Math.min(pointe, pointe + sens * 120), o.w + 28, 120);
       ctx.restore();
       ctx.strokeStyle = 'rgba(210,180,160,.2)'; ctx.lineWidth = 1; ctx.stroke(chemin);
       var li = ctx.createLinearGradient(0, pointe, 0, pointe + sens * 200);
-      li.addColorStop(0, 'rgba(255,170,90,' + (0.75 + 0.2 * pouls).toFixed(3) + ')'); li.addColorStop(1, 'rgba(255,90,30,0)');
+      li.addColorStop(0, 'rgba(' + tr.bord + ',' + (0.75 + 0.2 * pouls).toFixed(3) + ')'); li.addColorStop(1, 'rgba(' + tr.lave + ',0)');
       ctx.strokeStyle = li; ctx.lineWidth = 1.6; ctx.stroke(chemin);
-      lueur(o.w / 2, pointe, 70, '255,100,30', 0.16 + 0.1 * pouls);
+      lueur(o.w / 2, pointe, 70, tr.lueur, 0.16 + 0.1 * pouls);
     }
     ctx.restore();
   }
@@ -1215,8 +1344,9 @@
         if (Math.random() < dt * 2.2) particule(o.x + al(0.25, 0.75) * o.w, o.haut + 2, al(-12, 12), al(18, 46), al(0.7, 1.2), al(5, 8), '#f2f4f5', -10, 1);
         if (Math.random() < dt * 2.2) particule(o.x + al(0.25, 0.75) * o.w, o.bas - 2, al(-12, 12), -al(30, 60), al(0.7, 1.2), al(5, 8), '#f2f4f5', -25, 1);
       } else if (o.type === 'roche') {
-        if (Math.random() < dt * 5) particule(o.x + al(0.2, 0.8) * o.w, o.bas - 2, al(-20, 20), -al(40, 110), al(0.6, 1.3), al(1.5, 3), Math.random() < 0.5 ? '#ffb347' : '#ff5a1f', -40, 2);
-        if (Math.random() < dt * 1.6) particule(o.x + al(0.3, 0.7) * o.w, o.haut + 4, 0, al(10, 40), al(0.5, 0.9), al(2, 3.5), '#ff7a2a', 520, 2);
+        var cristal = o.zone === 6;
+        if (Math.random() < dt * 5) particule(o.x + al(0.2, 0.8) * o.w, o.bas - 2, al(-20, 20), -al(40, 110), al(0.6, 1.3), al(1.5, 3), cristal ? (Math.random() < 0.5 ? '#9ff0ff' : '#a88bff') : (Math.random() < 0.5 ? '#ffb347' : '#ff5a1f'), -40, 2);
+        if (Math.random() < dt * 1.6) particule(o.x + al(0.3, 0.7) * o.w, o.haut + 4, 0, al(10, 40), al(0.5, 0.9), al(2, 3.5), cristal ? '#7fe8ff' : '#ff7a2a', 520, 2);
       }
     }
   }
@@ -1362,7 +1492,7 @@
       ctx.globalAlpha = ap;
       ctx.fillStyle = 'rgba(2,2,3,.72)'; ctx.fillRect(0, H * 0.42 - 48, W, 96);
       ctx.font = '900 ' + Math.round(Math.min(66, W * 0.085)) + 'px Pochoir, Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = zone === 3 ? '#ff3a1d' : '#ebe8e1';
+      ctx.fillStyle = ['#ebe8e1', '#ebe8e1', '#ebe8e1', '#ff3a1d', '#ffb347', '#b9c6ff', '#7fe8ff'][zone] || '#ebe8e1';
       ctx.fillText(banniere.texte.toUpperCase(), W / 2 + dxb, H * 0.42 + 2);
       ctx.restore();
     }
@@ -1395,6 +1525,9 @@
 
   function altitudeTexte() {
     var s = score + (etat === 'jeu' ? borne(depuis / espacement, 0, 1) : 0), km;
+    if (s >= 120) return 'système B101, à ' + (4.2 + (s - 120) * 0.9).toFixed(1).replace('.', ',') + ' années-lumière';
+    if (s >= 84) return 'hors du système solaire, ' + Math.round(120 * Math.pow(1.06, s - 84)).toLocaleString('fr-FR') + ' UA';
+    if (s >= 56) return 'couronne solaire, 1 500 000 °C';
     if (s >= 36) return 'en orbite de Mercure';
     if (s < 10) km = s / 10 * 12;
     else if (s < 22) km = 12 + (s - 10) / 12 * 388;
