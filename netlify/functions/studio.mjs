@@ -1,0 +1,134 @@
+/* Studio de DBV Radio : Mercure envoie un son, une cover et une description.
+   Tout passe par le mot de passe STUDIO_MOT_DE_PASSE (variable d'environnement Netlify).
+   Routes :
+     POST /api/studio/entrer                  vérifie le mot de passe
+     GET  /api/studio/liste                   les sons déjà sur la radio
+     PUT  /api/studio/son/<id>/<n>            une tranche du fichier audio (4 Mo au plus)
+     PUT  /api/studio/pochette/<id>           la cover (déjà réduite par la page)
+     POST /api/studio/publier                 { id, titre, artiste, description, duree, taille, tranches }
+     POST /api/studio/retirer                 { id } */
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { stock, lireCatalogue, modifierCatalogue, json, publique, TRANCHE, TRANCHES_MAX, POCHETTE_MAX, ID } from '../lib/radio.mjs';
+
+export const config = {
+  path: '/api/studio/*',
+  rateLimit: { windowLimit: 120, windowSize: 60, aggregateBy: ['ip', 'domain'] }
+};
+
+function empreinte(t) { return createHash('sha256').update(String(t)).digest(); }
+
+// null : studio pas configuré ; true / false : mot de passe bon ou non
+function autorise(req) {
+  const attendu = process.env.STUDIO_MOT_DE_PASSE || '';
+  if (attendu.length < 8) return null;
+  const donne = req.headers.get('x-studio-cle') || '';
+  return timingSafeEqual(empreinte(donne), empreinte(attendu));
+}
+
+function typeAudio(b) {
+  if (b.length < 12) return '';
+  if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) return 'audio/mpeg';            // ID3
+  if (b[0] === 0xff && (b[1] & 0xe0) === 0xe0) return 'audio/mpeg';                   // trame MPEG
+  if (b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) return 'audio/mp4'; // m4a
+  return '';
+}
+function typeImage(b) {
+  if (b.length < 12) return '';
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
+  return '';
+}
+function texte(v, max) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
+}
+
+export default async (req) => {
+  const ok = autorise(req);
+  if (ok === null) return json({ erreur: 'Le studio n\'est pas encore ouvert : il manque le mot de passe côté Netlify.' }, 503);
+  if (!ok) {
+    await new Promise((r) => setTimeout(r, 700));
+    return json({ erreur: 'Mot de passe refusé.' }, 401);
+  }
+
+  const s = stock();
+  const [action, id, n] = new URL(req.url).pathname.replace(/^\/api\/studio\/?/, '').split('/').filter(Boolean);
+
+  try {
+    if (req.method === 'POST' && action === 'entrer') return json({ ok: true });
+
+    if (req.method === 'GET' && action === 'liste') {
+      const { liste } = await lireCatalogue(s);
+      return json({ sons: liste.map(publique) });
+    }
+
+    if (req.method === 'PUT' && action === 'son') {
+      if (!ID.test(id || '')) return json({ erreur: 'Identifiant invalide.' }, 400);
+      const i = Number(n);
+      if (!Number.isInteger(i) || i < 0 || i >= TRANCHES_MAX) return json({ erreur: 'Fichier trop lourd : 48 Mo au plus.' }, 413);
+      const corps = await req.arrayBuffer();
+      const octets = new Uint8Array(corps);
+      if (!octets.length || octets.length > TRANCHE) return json({ erreur: 'Morceau de fichier invalide.' }, 400);
+      const type = i === 0 ? typeAudio(octets) : '';
+      if (i === 0 && !type) return json({ erreur: 'Ce fichier n\'est pas un MP3.' }, 415);
+      await s.set(`son/${id}/${i}`, corps, { metadata: { taille: octets.length, type } });
+      return json({ ok: true });
+    }
+
+    if (req.method === 'PUT' && action === 'pochette') {
+      if (!ID.test(id || '')) return json({ erreur: 'Identifiant invalide.' }, 400);
+      const corps = await req.arrayBuffer();
+      const octets = new Uint8Array(corps);
+      if (!octets.length || octets.length > POCHETTE_MAX) return json({ erreur: 'Cover trop lourde.' }, 413);
+      const type = typeImage(octets);
+      if (!type) return json({ erreur: 'La cover doit être un JPG, un PNG ou un WebP.' }, 415);
+      await s.set(`pochette/${id}`, corps, { metadata: { type } });
+      return json({ ok: true });
+    }
+
+    if (req.method === 'POST' && action === 'publier') {
+      const d = await req.json().catch(() => null);
+      if (!d || !ID.test(d.id || '')) return json({ erreur: 'Identifiant invalide.' }, 400);
+      const tranches = Number(d.tranches), taille = Number(d.taille), duree = Number(d.duree);
+      if (!Number.isInteger(tranches) || tranches < 1 || tranches > TRANCHES_MAX) return json({ erreur: 'Nombre de morceaux invalide.' }, 400);
+      if (!(duree > 1 && duree < 4 * 3600)) return json({ erreur: 'Durée du son illisible.' }, 400);
+      const titre = texte(d.titre, 90);
+      if (!titre) return json({ erreur: 'Il manque le titre.' }, 400);
+      // toutes les tranches doivent être arrivées, et faire la taille annoncée
+      let total = 0, type = '';
+      for (let i = 0; i < tranches; i++) {
+        const m = await s.getMetadata(`son/${d.id}/${i}`);
+        if (!m) return json({ erreur: 'Envoi incomplet, recommence.' }, 409);
+        total += Number(m.metadata.taille) || 0;
+        if (i === 0) type = m.metadata.type || 'audio/mpeg';
+      }
+      if (total !== taille) return json({ erreur: 'Envoi incomplet, recommence.' }, 409);
+      const pochette = !!(await s.getMetadata(`pochette/${d.id}`));
+      const entree = {
+        id: d.id, titre,
+        artiste: texte(d.artiste, 60) || 'Mercure B101',
+        description: texte(d.description, 400),
+        duree: Math.round(duree * 1000) / 1000,
+        taille, tranches, type, pochette,
+        ajoute: new Date().toISOString()
+      };
+      await modifierCatalogue(s, (l) => l.filter((e) => e.id !== d.id).concat([entree]));
+      return json({ ok: true, son: publique(entree) });
+    }
+
+    if (req.method === 'POST' && action === 'retirer') {
+      const d = await req.json().catch(() => null);
+      if (!d || !ID.test(d.id || '')) return json({ erreur: 'Identifiant invalide.' }, 400);
+      await modifierCatalogue(s, (l) => l.filter((e) => e.id !== d.id));
+      const { blobs } = await s.list({ prefix: `son/${d.id}/` });
+      await Promise.all(blobs.map((b) => s.delete(b.key)));
+      await s.delete(`pochette/${d.id}`);
+      return json({ ok: true });
+    }
+
+    return json({ erreur: 'Action inconnue.' }, 404);
+  } catch (e) {
+    console.error('studio', action, e);
+    return json({ erreur: e.message && e.message.startsWith('Le catalogue') ? e.message : 'Problème côté serveur, réessaie.' }, 500);
+  }
+};

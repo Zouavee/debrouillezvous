@@ -1,0 +1,52 @@
+/* Ce que les deux fonctions de DBV Radio partagent : le stockage Netlify Blobs et le catalogue.
+   Un son est rangé en tranches de 4 Mo (son/<id>/0, son/<id>/1...) : c'est la taille
+   qu'une fonction Netlify accepte d'un coup, à l'envoi comme à la lecture. */
+import { getStore } from '@netlify/blobs';
+
+export const TRANCHE = 4 * 1024 * 1024;
+export const TRANCHES_MAX = 12;               // 48 Mo par son : un MP3 de dix minutes passe large
+export const POCHETTE_MAX = 3 * 1024 * 1024;  // la page du studio réduit la cover avant envoi
+export const ID = /^[a-z0-9][a-z0-9-]{2,70}$/;
+
+export function stock() {
+  return getStore({ name: 'dbv-radio', consistency: 'strong' });
+}
+
+export async function lireCatalogue(s) {
+  const r = await s.getWithMetadata('catalogue', { type: 'json' });
+  return { liste: r && Array.isArray(r.data) ? r.data : [], etag: r ? r.etag : undefined, existe: !!r };
+}
+
+// Écriture avec verrou optimiste : si deux envois se croisent, on relit et on recommence.
+// (Le stockage simulé de « netlify dev » ne donne pas d'étiquette : on écrit alors sans condition.)
+export async function modifierCatalogue(s, transformer) {
+  for (let essai = 0; essai < 6; essai++) {
+    const { liste, etag, existe } = await lireCatalogue(s);
+    const nouvelle = transformer(liste.slice());
+    const condition = etag ? { onlyIfMatch: etag } : existe ? {} : { onlyIfNew: true };
+    const res = await s.setJSON('catalogue', nouvelle, condition);
+    if (res.modified) return nouvelle;
+  }
+  throw new Error('Le catalogue est occupé, réessaie dans une seconde.');
+}
+
+export function json(donnees, statut = 200, entetes = {}) {
+  return new Response(JSON.stringify(donnees), {
+    status: statut,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...entetes }
+  });
+}
+
+// Ce que la radio publique voit d'un son.
+export function publique(e) {
+  return {
+    id: e.id,
+    titre: e.titre,
+    artiste: e.artiste,
+    description: e.description || '',
+    duree: e.duree,
+    fichier: '/api/radio/son/' + e.id,
+    pochette: e.pochette ? '/api/radio/pochette/' + e.id : '',
+    ajoute: e.ajoute
+  };
+}

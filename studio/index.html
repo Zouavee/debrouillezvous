@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#020203">
+  <title>Studio | DBV Radio</title>
+  <link rel="icon" href="/assets/icones/dbv.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/icones/dbv-180.png">
+  <link rel="preload" href="/assets/polices/pochoir-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="studio.css?v=2">
+</head>
+<body>
+  <main class="studio">
+    <header class="entete">
+      <a class="retour" href="/#radio">debrouillez-vous.com</a>
+      <h1>Studio<br>DBV Radio</h1>
+      <p class="note">Ton son, ta cover, deux lignes. Ça part direct dans la rotation de la radio.</p>
+    </header>
+
+    <form class="porte" id="porte" autocomplete="on">
+      <label for="cle">Mot de passe du studio</label>
+      <div class="ligne">
+        <input type="password" id="cle" name="password" autocomplete="current-password" required>
+        <button class="bouton" type="submit">Entrer</button>
+      </div>
+      <p class="etat" id="etatPorte" role="status" aria-live="polite"></p>
+    </form>
+
+    <div class="poste" id="poste" hidden>
+      <form class="envoi" id="envoi" novalidate>
+        <div class="depots">
+          <label class="depot depot-son" id="depotSon">
+            <input type="file" id="fichierSon" accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a">
+            <span class="depot-titre">Le son</span>
+            <span class="depot-info" id="infoSon">MP3, 48 Mo au plus. Glisse-le ici ou appuie.</span>
+            <span class="depot-onde" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          </label>
+          <label class="depot depot-cover" id="depotCover">
+            <input type="file" id="fichierCover" accept="image/jpeg,image/png,image/webp">
+            <img id="apercuCover" alt="" hidden>
+            <span class="depot-titre">La cover</span>
+            <span class="depot-info" id="infoCover">JPG ou PNG, carrée si possible.</span>
+          </label>
+        </div>
+
+        <label class="champ">Titre
+          <input type="text" id="titre" maxlength="90" autocomplete="off" required>
+        </label>
+        <label class="champ">Artiste
+          <input type="text" id="artiste" maxlength="60" value="Mercure B101" autocomplete="off">
+        </label>
+        <label class="champ">Description
+          <textarea id="description" maxlength="400" rows="4" placeholder="Deux lignes sur le son : l'histoire, le beat, qui est dessus."></textarea>
+          <span class="compteur" id="compteur">0 / 400</span>
+        </label>
+
+        <button class="bouton bouton-plein" id="envoyer" type="submit">Envoyer sur la radio</button>
+        <div class="progression" id="progression" hidden><i id="barre"></i></div>
+        <p class="etat" id="etatEnvoi" role="status" aria-live="polite"></p>
+      </form>
+
+      <section class="deja" aria-labelledby="dejaTitre">
+        <h2 id="dejaTitre">Sur la radio</h2>
+        <ol class="liste" id="liste"></ol>
+        <p class="vide" id="vide" hidden>Rien pour l'instant. Le premier son, c'est toi.</p>
+      </section>
+
+      <button class="sortir" id="sortir" type="button">fermer le studio</button>
+    </div>
+  </main>
+  <script src="studio.js?v=2" defer></script>
+</body>
+</html>

@@ -1,6 +1,11 @@
 # Site statique : aucune compilation, on publie le dossier tel quel.
+# Seules les fonctions du studio DBV Radio (netlify/functions) sont assemblées par Netlify.
 [build]
   publish = "."
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
 
 # Les anciennes pages renvoient vers les sections de la nouvelle page unique.
 [[redirects]]
@@ -48,9 +53,29 @@
   to = "/"
   status = 301
 
-# Les outils (scripts de la radio) ne sont pas à servir.
+# Les outils, le code des fonctions et les dépendances ne sont pas à servir.
 [[redirects]]
   from = "/outils/*"
+  to = "/"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/netlify/*"
+  to = "/"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/node_modules/*"
+  to = "/"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/package.json"
+  to = "/"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/package-lock.json"
   to = "/"
   status = 404
   force = true
@@ -72,3 +97,10 @@
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# Le studio de Mercure : pas dans les moteurs de recherche, jamais en cache.
+[[headers]]
+  for = "/studio/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-cache"

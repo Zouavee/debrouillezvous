@@ -616,6 +616,8 @@ h2 { margin: 0; font-family: var(--f-pochoir); font-weight: 900; text-transform:
 .radio-bouton { justify-self: start; }
 .radio-bouton[aria-pressed="true"] { background: var(--os); color: var(--noir); }
 .radio-carte-legende { margin: 0; font-size: 11px; color: var(--gris); }
+.radio-carte-desc { margin: 0; max-width: 46ch; font-size: 12px; line-height: 1.5; color: var(--os-2); white-space: pre-line; overflow-wrap: anywhere; }
+.radio-carte-desc:empty { display: none; }
 .radio-bas { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 6vh 5vw; margin-top: 8vh; }
 .radio-bloc, .radio-entete .note { text-shadow: 0 0 14px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.9); }
 .radio-bloc h3 { margin: 0 0 16px; font-family: var(--f-pochoir); font-weight: 900; text-transform: uppercase; font-size: 1.7rem; }
@@ -629,6 +631,7 @@ h2 { margin: 0; font-family: var(--f-pochoir); font-weight: 900; text-transform:
 .son-titre { font-family: var(--f-pochoir); font-weight: 700; font-size: 1.3rem; text-transform: uppercase; line-height: 1; }
 .son-artiste { font-size: 12px; color: var(--os-2); }
 .son-duree { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 12px; color: var(--gris); font-variant-numeric: tabular-nums; }
+.son-desc { grid-column: 1; font-size: 12px; line-height: 1.5; color: var(--gris); white-space: pre-line; overflow-wrap: anywhere; }
 .radio-archives-bloc { grid-column: 1 / -1; }
 .radio-archives { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 30px 26px; }
 .archive { display: grid; gap: 6px; width: 100%; text-align: left; }

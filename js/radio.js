@@ -3,7 +3,8 @@
    Canal 2 : les morceaux de DBV en boucle, entrecoupés de jingles.
    Personne ne « lance » un son : la position est calculée à partir de l'heure, donc tout
    le monde entend la même chose au même moment, sans serveur de diffusion.
-   Les données viennent de radio/programme.json (fabriqué par outils/radio.py). */
+   Les données viennent de radio/programme.json (fabriqué par outils/radio.py), plus les sons
+   que Mercure envoie depuis le studio (/studio, servis par /api/radio/sons). */
 (function () {
   'use strict';
   var DBV = window.DBV = window.DBV || {};
@@ -67,7 +68,7 @@
     var m = el.ref, credits = [m.artiste];
     if (m.beat) credits.push('beat ' + m.beat);
     if (m.annee) credits.push(m.annee);
-    return { cle: cle, fichier: m.fichier, offset: offset, duree: el.duree, titre: m.titre, sous: credits.join(', '), image: m.pochette, type: 'morceau' };
+    return { cle: cle, fichier: m.fichier, offset: offset, duree: el.duree, titre: m.titre, sous: credits.join(', '), description: m.description || '', image: m.pochette, type: 'morceau' };
   }
 
   /* ---------- Heure de Paris et grille du canal 1 ---------- */
@@ -202,6 +203,7 @@
   function majCanal(canal, el, enCours) {
     $$('[data-titre="' + canal + '"]').forEach(function (n) { if (n.textContent !== el.titre) n.textContent = el.titre; });
     $$('[data-sous="' + canal + '"]').forEach(function (n) { if (n.textContent !== el.sous) n.textContent = el.sous; });
+    $$('[data-desc="' + canal + '"]').forEach(function (n) { var d = el.description || ''; if (n.textContent !== d) n.textContent = d; });
     $$('[data-image="' + canal + '"]').forEach(function (img) {
       var src = el.image || '';
       if (img.getAttribute('data-src') !== src) {
@@ -266,7 +268,9 @@
         var t = document.createElement('span'); t.className = 'son-titre'; t.textContent = m.titre;
         var a = document.createElement('span'); a.className = 'son-artiste'; a.textContent = m.artiste + (m.beat ? ', beat ' + m.beat : '');
         var dd = document.createElement('span'); dd.className = 'son-duree'; dd.textContent = duree(m.duree);
-        li.appendChild(t); li.appendChild(a); li.appendChild(dd); sons.appendChild(li);
+        li.appendChild(t); li.appendChild(a); li.appendChild(dd);
+        if (m.description) { var ds = document.createElement('span'); ds.className = 'son-desc'; ds.textContent = m.description; li.appendChild(ds); }
+        sons.appendChild(li);
       });
     }
     var bloc = $('#radioArchivesBloc'), ul = $('#radioArchives');
@@ -354,8 +358,24 @@
     // pour essayer avec d'autres données sans toucher au fichier
     charger: function (d) { prog = null; demarrer(d); }
   };
-  fetch('radio/programme.json', { cache: 'no-cache' })
+  // le programme fixe, puis les sons du studio à la suite (dans l'ordre où ils ont été ajoutés)
+  var fixe = fetch('radio/programme.json', { cache: 'no-cache' })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(demarrer)
-    .catch(function () { document.documentElement.classList.remove('radio-prete'); });
+    .catch(function () { return null; });
+  var studio = fetch('/api/radio/sons')
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .catch(function () { return null; });
+  Promise.all([fixe, studio]).then(function (res) {
+    var d = res[0] || { morceaux: [], emissions: [], jingles: [], grille: [] };
+    if (!Array.isArray(d.morceaux)) d.morceaux = [];
+    var deja = {};
+    d.morceaux.forEach(function (m) { deja[m.id] = true; });
+    var sons = res[1] && Array.isArray(res[1].sons) ? res[1].sons : [];
+    sons.forEach(function (s) {
+      if (!s || !s.id || deja[s.id] || !s.fichier || !(s.duree > 0)) return;
+      d.morceaux.push({ id: s.id, titre: s.titre, artiste: s.artiste, beat: '', annee: '', description: s.description || '', fichier: s.fichier, pochette: s.pochette || '', duree: s.duree });
+    });
+    if (!d.morceaux.length) throw new Error('vide');
+    demarrer(d);
+  }).catch(function () { document.documentElement.classList.remove('radio-prete'); });
 })();
