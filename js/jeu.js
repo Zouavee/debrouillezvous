@@ -23,7 +23,7 @@
 
   var TETES = [
     { id: 'donald', nom: 'Donald' }, { id: 'britney', nom: 'Britney' }, { id: 'manson', nom: 'Manson' },
-    { id: 'mehdi', nom: 'Mehdi' }, { id: 'shek', nom: 'Shek' }, { id: 'waluigi', nom: 'Waluigi' },
+    { id: 'mehdi', nom: 'Mehdi' }, { id: 'shek', nom: 'Sheck' }, { id: 'waluigi', nom: 'Waluigi' },
     { id: 'mercure', nom: 'Mercure B101', secret: true, pouvoir: 'mercure', legende: 'artillerie lourde' },
     { id: 'architecte', nom: 'Mr Robot', secret: true, pouvoir: 'robot', legende: 'pirate tout' }
   ];
@@ -289,7 +289,7 @@
      navigateur, et le menu tient le compte. Deux d'entre eux débloquent la tête de l'architecte. */
   var SECRETS = [
     { id: 'sol', titre: 'Resté au sol', indice: 'parfois, ne pas décoller est un choix.', texte: 'mourir sans un seul point.' },
-    { id: 'quinze', titre: 'Quinze pile', indice: 'un nombre, pile, au mauvais moment.', texte: 'mourir à 15 points exactement. la tête de l\'architecte est à toi.' },
+    { id: 'quinze', titre: 'Quinze pile', indice: 'un nombre, pile, au mauvais moment.', texte: 'mourir à 15 points exactement. un code circule depuis : mrrobot.' },
     { id: 'piece-rouge', titre: 'La pièce rouge', indice: 'toutes les pièces ne sont pas vertes.', texte: 'une pièce sur vingt-cinq est rouge. elle vaut 15 points.' },
     { id: 'chirurgien', titre: 'Chirurgien', indice: 'pile au milieu, cinq fois de suite.', texte: 'passer cinq obstacles d\'affilée au centre exact.' },
     { id: 'tete-brulee', titre: 'Tête brûlée', indice: 'le bouclier sert aussi à cogner.', texte: 'détruire une tête volante avec le bouclier.' },
@@ -310,8 +310,10 @@
   var trouvesPartie = [], tampons = [], pauseT = 0, serieCentre = 0;
   function secret(id) { for (var i = 0; i < SECRETS.length; i++) if (SECRETS[i].id === id) return SECRETS[i]; return null; }
   function nombreTrouves() { return SECRETS.filter(function (s) { return trouves[s.id]; }).length; }
-  function architecteLibre() { return !!(trouves.quinze || trouves.mrrobot); }
-  function mercureLibre() { return !!trouves.code; }
+  // les têtes secrètes ne restent pas débloquées : il faut taper le code à chaque visite
+  var codesTapes = {};
+  function architecteLibre() { return !!codesTapes.architecte; }
+  function mercureLibre() { return !!codesTapes.mercure; }
   function teteLibre(t) { return !t.secret || (t.id === 'mercure' ? mercureLibre() : architecteLibre()); }
   function decouvrir(id) {
     var s = secret(id);
@@ -367,6 +369,7 @@
   // le code tapé dans le menu, ou cinq touches rapides sur le titre
   var codeTape = '', tapsTitre = [], appuiTitre = 0;
   function codeTrouve(secretId, teteId) {
+    codesTapes[teteId] = true;
     var nouveau = decouvrir(secretId);
     var i = TETES.map(function (t) { return t.id; }).indexOf(teteId);
     if (i >= 0) { choix = i; majTete(); }
@@ -1413,7 +1416,7 @@
   function majTete() {
     teteImg.src = 'assets/img/tetes/' + TETES[choix].id + '.webp';
     teteNom.textContent = TETES[choix].nom + (TETES[choix].legende ? ' : ' + TETES[choix].legende : '');
-    ecrireLocal('dbv-tete', String(choix));
+    if (!TETES[choix].secret) ecrireLocal('dbv-tete', String(choix));
   }
   function changerTete(d) {
     do { choix = (choix + d + TETES.length) % TETES.length; } while (!teteLibre(TETES[choix]));
