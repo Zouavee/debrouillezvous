@@ -1,0 +1,31 @@
+{
+ "genere": "2026-12-08T15:24:18Z",
+ "morceaux": [
+  {
+   "id": "mercure-b101-freestyle-cac40",
+   "titre": "Freestyle CAC40",
+   "artiste": "Mercure B101",
+   "beat": "",
+   "annee": "",
+   "fichier": "assets/audio/freestyle-cac40.mp3",
+   "pochette": "assets/img/pieces/8G1TDkxDGBM.webp",
+   "duree": 139.964
+  }
+ ],
+ "emissions": [],
+ "jingles": [
+  {
+   "fichier": "radio/jingles/dbv-radio-1.m4a",
+   "duree": 9.055
+  },
+  {
+   "fichier": "radio/jingles/dbv-radio-2.m4a",
+   "duree": 9.15
+  },
+  {
+   "fichier": "radio/jingles/dbv-radio-3.m4a",
+   "duree": 7.438
+  }
+ ],
+ "grille": []
+}

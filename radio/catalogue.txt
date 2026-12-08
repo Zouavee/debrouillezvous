@@ -1,0 +1,21 @@
+# DBV Radio : le catalogue.
+# Une ligne par son, champs séparés par « | ». Les lignes qui commencent par # sont ignorées.
+# Après chaque modification : python3 outils/radio.py  (calcule les durées et écrit radio/programme.json)
+
+[morceaux]
+# titre | artiste | beat | année | fichier | pochette
+Freestyle CAC40 | Mercure B101 |  |  | assets/audio/freestyle-cac40.mp3 | assets/img/pieces/8G1TDkxDGBM.webp
+
+[emissions]
+# nom | animateur | invités | date (jj.mm.aaaa) | description | fichier | image | étiquettes (séparées par des virgules) | tracklist (titres séparés par « ; »)
+
+[jingles]
+# fichier
+radio/jingles/dbv-radio-1.m4a
+radio/jingles/dbv-radio-2.m4a
+radio/jingles/dbv-radio-3.m4a
+
+[grille]
+# jour | début | fin | nom exact de l'émission
+# jour : lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche ou tous. Heures de Paris.
+# Hors des créneaux, le canal 1 passe les morceaux en continu.

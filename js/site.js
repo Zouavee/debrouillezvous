@@ -54,8 +54,16 @@
     else { jouer(); ecrireLocal('dbv-son', 'oui'); }
   });
   DBV.son = {
-    suspendre: function () { suspendu++; if (joue) fondu(0, 350, function () { musique.pause(); }); },
-    reprendre: function () { suspendu = Math.max(0, suspendu - 1); if (!suspendu && joue) { var p = musique.play(); if (p && p.catch) p.catch(function () {}); fondu(VOLUME, 1200); } }
+    // source : 'radio' quand c'est la radio qui prend la main ; sinon la radio se tait aussi
+    suspendre: function (source) {
+      suspendu++; if (joue) fondu(0, 350, function () { musique.pause(); });
+      if (source !== 'radio') document.dispatchEvent(new CustomEvent('dbv:silence', { detail: true }));
+    },
+    reprendre: function (source) {
+      suspendu = Math.max(0, suspendu - 1);
+      if (!suspendu && joue) { var p = musique.play(); if (p && p.catch) p.catch(function () {}); fondu(VOLUME, 1200); }
+      if (source !== 'radio') document.dispatchEvent(new CustomEvent('dbv:silence', { detail: false }));
+    }
   };
   document.addEventListener('visibilitychange', function () {
     if (!joue) return;
@@ -79,6 +87,7 @@
         pieces: planete(0, -1.5, 0.9, 92, 1.5, -0.25),
         cerveau: planete(a * 0.9, 1.1, 0.2, 200, 10, 0.2),
         transmissions: planete(a * 0.8, 0.8, 0.13, 150, 16, 0.3),
+        radio: planete(-a * 0.7, -1.2, 0.7, 40, 1.15, -0.9),
         simulation: planete(-a * 0.2, -1.32, 0.75, 70, 1.25, -0.6),
         contact: planete(a * 1.3, -1.4, 0.6, 45, 1.05, -0.8)
       };
@@ -90,6 +99,7 @@
       pieces: planete(a * 0.1, -1.6, 1.05, 95, 1.6, -0.25),
       cerveau: planete(a * 0.95, 1.15, 0.2, 200, 10, 0.2),
       transmissions: planete(a * 0.82, 0.64, 0.16, 150, 14, 0.3),
+      radio: planete(-a * 0.75, -1.25, 0.85, 35, 1.15, -0.9),
       simulation: planete(-a * 0.62, -1.25, 0.95, 60, 1.22, -0.9),
       contact: planete(a * 1.3, -1.3, 0.7, 45, 1.05, -0.8)
     };
@@ -160,8 +170,8 @@
   /* ---------- HUD ---------- */
   var horloge = $('#horloge'), folio = $('#folio'), jauge = $('#jauge'), distance = $('#distance');
   var liensNav = $$('.hud-nav a');
-  var FOLIOS = { signal: '015.0', 'article-15': '015.1', mercure: '015.2', pieces: '015.2', cerveau: '015.3', transmissions: '015.4', simulation: '015.5', contact: '015.6' };
-  var NAV = { 'article-15': '#article-15', mercure: '#mercure', pieces: '#mercure', cerveau: '#cerveau', transmissions: '#transmissions', simulation: '#simulation', contact: '#contact' };
+  var FOLIOS = { signal: '015.0', 'article-15': '015.1', mercure: '015.2', pieces: '015.2', cerveau: '015.3', transmissions: '015.4', radio: '015.5', simulation: '015.6', contact: '015.7' };
+  var NAV = { 'article-15': '#article-15', mercure: '#mercure', pieces: '#mercure', cerveau: '#cerveau', transmissions: '#transmissions', radio: '#radio', simulation: '#simulation', contact: '#contact' };
   function deux(n) { return (n < 10 ? '0' : '') + n; }
   function tic() {
     var d = new Date();

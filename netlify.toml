@@ -48,6 +48,13 @@
   to = "/"
   status = 301
 
+# Les outils (scripts de la radio) ne sont pas à servir.
+[[redirects]]
+  from = "/outils/*"
+  to = "/"
+  status = 404
+  force = true
+
 [[headers]]
   for = "/*"
   [headers.values]

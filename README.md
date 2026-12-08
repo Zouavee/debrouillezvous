@@ -23,6 +23,18 @@ Ouvrir `index.html`, chercher la phrase, la remplacer. Les alinéas de l'article
 2. Remplacer l'identifiant YouTube dans `data-video` (la partie après `watch?v=`) et le titre.
 3. Mettre la vignette dans `assets/img/pieces/IDENTIFIANT.webp` (1280 × 720).
 
+## DBV Radio
+
+Deux canaux, jour et nuit. Canal 1 : la grille des émissions (heure de Paris), et les morceaux en continu entre deux. Canal 2 : les morceaux en boucle avec des jingles. Personne ne lance un son : la position se calcule à partir de l'heure, donc tout le monde entend la même chose au même moment, sans serveur de diffusion.
+
+1. Mettre les sons dans `radio/sons/` (MP3 ou M4A), les images dans `radio/images/`.
+2. Les déclarer dans `radio/catalogue.txt` : une ligne par morceau, émission, jingle ou créneau de la grille (le fichier explique le format).
+3. Lancer `python3 outils/radio.py` : le script calcule la durée exacte de chaque son et écrit `radio/programme.json`.
+
+Les jingles d'essai (voix de synthèse) se refont avec `python3 outils/radio-jingles.py`. À remplacer par de vraies voix.
+
+Attention aux droits : pas de mix contenant des morceaux d'autres artistes sans licence de webradio (Sacem et droits voisins).
+
 ## Formulaire de contact
 
 Les messages arrivent dans Netlify, rubrique Forms, formulaire « contact ». Pour les recevoir par e-mail : Forms > Form notifications.
