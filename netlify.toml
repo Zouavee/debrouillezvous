@@ -13,11 +13,11 @@
   status = 301
 [[redirects]]
   from = "/media"
-  to = "/#transmissions"
+  to = "/#mercure"
   status = 301
 [[redirects]]
   from = "/media.html"
-  to = "/#transmissions"
+  to = "/#mercure"
   status = 301
 [[redirects]]
   from = "/contact"

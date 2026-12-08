@@ -4,7 +4,7 @@ Site de l'association Débrouillez-vous (article 15). Page unique, sans compilat
 
 ## Ce qu'il y a dedans
 
-- `index.html` : tous les textes du site, section par section (signal, article 15, Mercure B101, pièces à conviction, transmissions, simulation, contact).
+- `index.html` : tous les textes du site, section par section (signal, article 15, Mercure B101, pièces à conviction, dans la tête de B101, simulation, contact).
 - `css/dbv.css` : la mise en page.
 - `js/intrusion.js` : l'écran de piratage du début. Le mot attendu est dans `var MOT = 'DBV';`. Une fois entré, le visiteur n'y repasse plus jusqu'à la fermeture de l'onglet.
 - `js/cosmos.js` : le fond spatial et la planète Mercure, calculés en direct (WebGL).
