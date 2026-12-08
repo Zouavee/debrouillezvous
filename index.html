@@ -40,7 +40,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="preload" href="assets/polices/pochoir-900.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/polices/mono-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/dbv.css?v=20261208192754">
+  <link rel="stylesheet" href="css/dbv.css?v=20261208193754">
   <script>document.documentElement.className = 'js';</script>
 </head>
 <body>
@@ -537,12 +537,15 @@
       </div>
       <button class="bouton bouton-clair" id="decoller" type="button"><span>Décoller</span></button>
       <p class="jeu-aide">Espace, clic ou toucher pour monter. Au 20e point, les aliens attaquent : visez à la souris ou au doigt, espace pour la bombe. P pour la pause, R pour DBV Radio, Échap pour quitter.</p>
+      <button class="jeu-dossier" id="jeuDossier" type="button" aria-expanded="false" aria-controls="jeuDossierListe">dossier secret : <b id="jeuDossierCompte">0</b> sur 12</button>
+      <ol class="jeu-dossier-liste" id="jeuDossierListe" hidden></ol>
     </div>
     <div class="jeu-panneau jeu-fin" id="jeuFin" hidden>
       <p class="jeu-perdu">T'as perdu</p>
       <p class="jeu-score"><b id="finScore">0</b><span>points</span></p>
       <p class="jeu-rang" id="finRang">Resté à Tours</p>
       <p class="jeu-meilleur" id="finRecord">record : 0</p>
+      <div class="jeu-secrets" id="finSecrets" hidden></div>
       <div class="jeu-actions">
         <button class="bouton bouton-clair" id="rejouer" type="button"><span>Rejouer</span></button>
         <button class="bouton" id="changerTete" type="button"><span>Changer de tête</span></button>
@@ -553,13 +556,13 @@
   </div>
 
 
-  <script src="js/cosmos.js?v=20261208192754" defer></script>
-  <script src="js/site.js?v=20261208192754" defer></script>
-  <script src="js/intrusion.js?v=20261208192754" defer></script>
-  <script src="js/invasion.js?v=20261208192754" defer></script>
-  <script src="js/jeu.js?v=20261208192754" defer></script>
-  <script src="js/cerveau.js?v=20261208192754" defer></script>
-  <script src="js/secrets.js?v=20261208192754" defer></script>
-  <script src="js/radio.js?v=20261208192754" defer></script>
+  <script src="js/cosmos.js?v=20261208193754" defer></script>
+  <script src="js/site.js?v=20261208193754" defer></script>
+  <script src="js/intrusion.js?v=20261208193754" defer></script>
+  <script src="js/invasion.js?v=20261208193754" defer></script>
+  <script src="js/jeu.js?v=20261208193754" defer></script>
+  <script src="js/cerveau.js?v=20261208193754" defer></script>
+  <script src="js/secrets.js?v=20261208193754" defer></script>
+  <script src="js/radio.js?v=20261208193754" defer></script>
 </body>
 </html>

@@ -23,7 +23,8 @@
 
   var TETES = [
     { id: 'donald', nom: 'Donald' }, { id: 'britney', nom: 'Britney' }, { id: 'manson', nom: 'Manson' },
-    { id: 'mehdi', nom: 'Mehdi' }, { id: 'shek', nom: 'Shek' }, { id: 'waluigi', nom: 'Waluigi' }
+    { id: 'mehdi', nom: 'Mehdi' }, { id: 'shek', nom: 'Shek' }, { id: 'waluigi', nom: 'Waluigi' },
+    { id: 'architecte', nom: 'L\'architecte', secret: true }
   ];
   var ZONES = [
     { nom: 'zone 1 : ciel de Tours', debut: 0 },
@@ -142,7 +143,8 @@
     brise: function () { bruit(0.3, 0.3, 2200); bip(600, 0.25, 'square', 0.05, 90); },
     choc: function () { bruit(0.5, 0.4, 700); bip(150, 0.4, 'square', 0.08, 38); },
     zone: function () { bip(110, 0.9, 'sawtooth', 0.045, 440); bip(165, 0.9, 'sawtooth', 0.03, 660); },
-    alerte: function () { bip(700, 0.11, 'square', 0.035); bip(700, 0.11, 'square', 0.035, 0, 0.2); }
+    alerte: function () { bip(700, 0.11, 'square', 0.035); bip(700, 0.11, 'square', 0.035, 0, 0.2); },
+    secret: function () { [523, 659, 784, 1046, 1568].forEach(function (f, i) { bip(f, 0.12 + i * 0.03, 'square', 0.045, 0, i * 0.07); }); bruit(0.25, 0.08, 3000); }
   };
   function son(n) { try { SONS[n](); } catch (e) {} }
   function basculerSon() {
@@ -212,6 +214,7 @@
   }
   function finInvasion(prime, x, y) {
     invasion = null;
+    decouvrir('invasion');
     score += prime; popScore = 1.8;
     prochaineInvasion = score + ECART_INVASIONS;
     var z = zonePour(score);
@@ -250,9 +253,9 @@
     obstacles.push(o);
     nObstacles++;
     if (nObstacles % 12 === 0) objets.push({ x: o.x + w / 2, y: c, type: 'bouclier', r: 22, phase: 0 });
-    else if (Math.random() < 0.5) objets.push({ x: o.x + w / 2, y: c + al(-0.25, 0.25) * gap, type: 'piece', r: 15, phase: Math.random() * 6 });
+    else if (Math.random() < 0.5) objets.push({ x: o.x + w / 2, y: c + al(-0.25, 0.25) * gap, type: 'piece', r: 15, phase: Math.random() * 6, rouge: Math.random() < 0.04 });
     if (zone >= 1 && Math.random() < [0, 0.32, 0.42, 0.5][zone]) {
-      var autres = TETES.filter(function (t, i) { return i !== choix; });
+      var autres = TETES.filter(function (t, i) { return i !== choix && !t.secret; });
       var base = borne(c + al(-90, 90), 130, H - 130);
       dangers.push({ x: o.x + w + espacement * 0.5, base: base, y: base, amp: al(45, 100), phase: Math.random() * 6, vit: al(1.4, 2.4), tete: autres[Math.floor(Math.random() * autres.length)].id, r: 20, rot: 0, vr: al(-3, 3) });
     }
@@ -279,12 +282,119 @@
     for (var i = 0; i < 7; i++) particule(joueur.x - 10, joueur.y + 18, al(-180, -60), al(80, 220), al(0.25, 0.5), al(2, 5), espace ? (i % 2 ? '#9fd8ff' : '#ffffff') : (i % 2 ? '#e8e5de' : '#b8b5ae'));
   }
 
+  /* ---------- Le dossier secret : douze choses à découvrir en jouant ----------
+     Chaque secret s'annonce une seule fois (tampon à l'écran, son), reste noté dans le
+     navigateur, et le menu tient le compte. Deux d'entre eux débloquent la tête de l'architecte. */
+  var SECRETS = [
+    { id: 'sol', titre: 'Resté au sol', indice: 'parfois, ne pas décoller est un choix.', texte: 'mourir sans un seul point.' },
+    { id: 'quinze', titre: 'Quinze pile', indice: 'un nombre, pile, au mauvais moment.', texte: 'mourir à 15 points exactement. la tête de l\'architecte est à toi.' },
+    { id: 'piece-rouge', titre: 'La pièce rouge', indice: 'toutes les pièces ne sont pas vertes.', texte: 'une pièce sur vingt-cinq est rouge. elle vaut 15 points.' },
+    { id: 'chirurgien', titre: 'Chirurgien', indice: 'pile au milieu, cinq fois de suite.', texte: 'passer cinq obstacles d\'affilée au centre exact.' },
+    { id: 'tete-brulee', titre: 'Tête brûlée', indice: 'le bouclier sert aussi à cogner.', texte: 'détruire une tête volante avec le bouclier.' },
+    { id: 'invasion', titre: 'Défense orbitale', indice: 'survivre au CAC 40.', texte: 'repousser une invasion.' },
+    { id: 'mercure', titre: 'Un an sur Mercure', indice: 'le nombre de jours d\'une année, là-bas.', texte: 'atteindre 88 points.' },
+    { id: 'b101', titre: 'B101 en personne', indice: 'trois chiffres, pas un de plus.', texte: 'mourir à 101 points exactement.' },
+    { id: 'casting', titre: 'Casting complet', indice: 'chaque tête a sa chance.', texte: 'décoller avec les six têtes.' },
+    { id: 'bunker', titre: 'Le bunker', indice: 'le studio est un bunker. restes-y.', texte: 'rester quinze secondes en pause.' },
+    { id: 'insomnie', titre: 'Insomniaque', indice: 'les logs s\'effacent à 4 h 15.', texte: 'jouer entre minuit et 4 h 15, heure de Paris.' },
+    { id: 'code', titre: 'Le code', indice: 'le titre cache un bouton. ou un mot.', texte: 'taper b101 dans le menu, ou toucher cinq fois le titre. l\'architecte est à toi.' }
+  ];
+  var trouves = (function () {
+    var o = {};
+    try { (JSON.parse(lireLocal('dbv-secrets') || '[]') || []).forEach(function (id) { o[id] = true; }); } catch (e) {}
+    return o;
+  })();
+  var trouvesPartie = [], tampons = [], pauseT = 0, serieCentre = 0;
+  function secret(id) { for (var i = 0; i < SECRETS.length; i++) if (SECRETS[i].id === id) return SECRETS[i]; return null; }
+  function nombreTrouves() { return SECRETS.filter(function (s) { return trouves[s.id]; }).length; }
+  function architecteLibre() { return !!(trouves.quinze || trouves.code); }
+  function decouvrir(id) {
+    var s = secret(id);
+    if (!s || trouves[id]) return false;
+    trouves[id] = true;
+    ecrireLocal('dbv-secrets', JSON.stringify(Object.keys(trouves)));
+    trouvesPartie.push(s);
+    var n = nombreTrouves();
+    tampons.push({ haut: n === SECRETS.length ? 'DOSSIER COMPLET' : 'SECRET ' + n + ' SUR ' + SECRETS.length, titre: s.titre, t: 0 });
+    son('secret');
+    flash = Math.max(flash, 0.25);
+    majDossier();
+    return true;
+  }
+  function heureParis() {
+    var o = {};
+    new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date()).forEach(function (p) { o[p.type] = p.value; });
+    return (+o.hour) * 60 + (+o.minute);
+  }
+  // le menu : compteur et liste, les secrets non trouvés ne montrent que leur indice
+  function majDossier() {
+    var compte = $('#jeuDossierCompte'), liste = $('#jeuDossierListe');
+    if (compte) compte.textContent = nombreTrouves();
+    if (!liste) return;
+    liste.textContent = '';
+    SECRETS.forEach(function (s) {
+      var li = document.createElement('li'), t = document.createElement('b'), d = document.createElement('span');
+      if (trouves[s.id]) { t.textContent = s.titre; d.textContent = s.texte; li.className = 'trouve'; }
+      else { t.textContent = '???'; d.textContent = s.indice; }
+      li.appendChild(t); li.appendChild(d); liste.appendChild(li);
+    });
+  }
+  // l'écran de fin : ce qui a été découvert pendant la partie
+  function majFinSecrets() {
+    var bloc = $('#finSecrets');
+    if (!bloc) return;
+    bloc.textContent = '';
+    bloc.hidden = !trouvesPartie.length;
+    trouvesPartie.forEach(function (s) {
+      var p = document.createElement('p'), b = document.createElement('b');
+      b.textContent = 'secret découvert : ' + s.titre;
+      p.appendChild(b);
+      p.appendChild(document.createTextNode(' ' + s.texte));
+      bloc.appendChild(p);
+    });
+    if (nombreTrouves() === SECRETS.length && trouvesPartie.length) {
+      var f = document.createElement('p'); f.className = 'complet'; f.textContent = 'dossier complet. tu en sais autant que l\'architecte.';
+      bloc.appendChild(f);
+    }
+  }
+  // le code tapé dans le menu, ou cinq touches rapides sur le titre
+  var codeTape = '', tapsTitre = [];
+  function codeTrouve() {
+    var nouveau = decouvrir('code');
+    var i = TETES.map(function (t) { return t.id; }).indexOf('architecte');
+    if (i >= 0) { choix = i; majTete(); }
+    var marque = $('.jeu-marque');
+    if (marque) { marque.classList.remove('code-trouve'); void marque.offsetWidth; marque.classList.add('code-trouve'); }
+    if (!nouveau) son('secret');
+  }
+  var marqueJeu = $('.jeu-marque');
+  if (marqueJeu) marqueJeu.addEventListener('pointerdown', function () {
+    if (etat !== 'menu') return;
+    var t = performance.now();
+    tapsTitre = tapsTitre.filter(function (x) { return t - x < 1800; });
+    tapsTitre.push(t);
+    if (tapsTitre.length >= 5) { tapsTitre = []; codeTrouve(); }
+  });
+  var boutonDossier = $('#jeuDossier');
+  if (boutonDossier) boutonDossier.addEventListener('click', function () {
+    var liste = $('#jeuDossierListe');
+    liste.hidden = !liste.hidden;
+    boutonDossier.setAttribute('aria-expanded', liste.hidden ? 'false' : 'true');
+  });
+
   function decoller() {
     chargerImages();
     reinitialiser();
     panMenu.hidden = true; panFin.hidden = true;
     etat = 'decollage'; decollageT = 0;
     audio();
+    trouvesPartie = []; serieCentre = 0;
+    var jouees = {};
+    try { (JSON.parse(lireLocal('dbv-tetes-jouees') || '[]') || []).forEach(function (id) { jouees[id] = true; }); } catch (e) {}
+    if (!TETES[choix].secret) { jouees[TETES[choix].id] = true; ecrireLocal('dbv-tetes-jouees', JSON.stringify(Object.keys(jouees))); }
+    if (TETES.filter(function (t) { return !t.secret && !jouees[t.id]; }).length === 0) decouvrir('casting');
+    if (heureParis() < 4 * 60 + 15) decouvrir('insomnie');
     toile.focus && toile.focus();
   }
 
@@ -303,8 +413,10 @@
     etat = 'fin';
     var rang = RANGS[0][1];
     RANGS.forEach(function (r) { if (score >= r[0]) rang = r[1]; });
-    if (score === 15) rang = 'Quinze. Pile. Coïncidence ?';
-    else if (score === 101) rang = 'B101 en personne';
+    if (score === 0) { rang = 'Resté au sol'; decouvrir('sol'); }
+    else if (score === 15) { rang = 'Quinze. Pile. Coïncidence ?'; decouvrir('quinze'); }
+    else if (score === 101) { rang = 'B101 en personne'; decouvrir('b101'); }
+    majFinSecrets();
     $('#finScore').textContent = score;
     $('#finRang').textContent = rang;
     var rec = parseInt(lireLocal('dbv-record'), 10) || 0;
@@ -325,7 +437,7 @@
     return true;
   }
 
-  function pause() { if (etat !== 'jeu' && etat !== 'invasion' && etat !== 'reprise') return; pauseAvant = etat; etat = 'pause'; }
+  function pause() { if (etat !== 'jeu' && etat !== 'invasion' && etat !== 'reprise') return; pauseAvant = etat; etat = 'pause'; pauseT = 0; }
   function reprendre() { if (etat !== 'pause') return; etat = pauseAvant || 'jeu'; }
 
   /* ---------- Collisions ---------- */
@@ -375,6 +487,8 @@
       o.x -= dx;
       if (!o.passe && o.x + o.w < j.x - j.r) {
         o.passe = true; score++; popScore = 1.45; son('point');
+        if (Math.abs(j.y - (o.haut + o.bas) / 2) < 18) { if (++serieCentre >= 5) decouvrir('chirurgien'); } else serieCentre = 0;
+        if (score >= 88) decouvrir('mercure');
         var z = zonePour(score);
         if (z !== zone) {
           zone = z; banniere = { texte: ZONES[z].nom, t: 0 }; flash = 0.45; son('zone');
@@ -394,7 +508,8 @@
         var ddx = o.x - j.x, ddy = o.y - j.y, rr = o.r + j.r;
         if (ddx * ddx + ddy * ddy < rr * rr) {
           o.pris = true;
-          if (o.type === 'piece') { score += 2; popScore = 1.6; son('piece'); explosion(o.x, o.y, 12, ['#3dff6b', '#ebe8e1'], 220); }
+          if (o.type === 'piece' && o.rouge) { score += 15; popScore = 2.1; son('piece'); son('secret'); explosion(o.x, o.y, 30, ['#ff3a1d', '#ffd2c4', '#ebe8e1'], 320); decouvrir('piece-rouge'); }
+          else if (o.type === 'piece') { score += 2; popScore = 1.6; son('piece'); explosion(o.x, o.y, 12, ['#3dff6b', '#ebe8e1'], 220); }
           else { j.bouclier = 1; son('bouclier'); explosion(o.x, o.y, 18, ['#3dff6b'], 260); }
         }
       }
@@ -408,7 +523,8 @@
       if (etat === 'jeu' && !o.mort) {
         var ex = o.x - j.x, ey = o.y - j.y, rs = (o.r + j.r) * 0.85;
         if (ex * ex + ey * ey < rs * rs) {
-          if (!toucher()) { o.mort = true; explosion(o.x, o.y, 20, ['#ebe8e1', '#ff3a1d'], 300); }
+          var avaitBouclier = !!j.bouclier && j.invuln <= 0;
+          if (!toucher()) { o.mort = true; explosion(o.x, o.y, 20, ['#ebe8e1', '#ff3a1d'], 300); if (avaitBouclier) decouvrir('tete-brulee'); }
         }
       }
     }
@@ -448,6 +564,8 @@
 
   function mettreAJour(dt) {
     temps += dt;
+    if (tampons.length) { tampons[0].t += dt; if (tampons[0].t > 3.2) tampons.shift(); }
+    if (etat === 'pause') { pauseT += dt; if (pauseT >= 15) decouvrir('bunker'); }
     popScore += (1 - popScore) * Math.min(1, dt * 8);
     secousse = Math.max(0, secousse - dt * 40);
     flash = Math.max(0, flash - dt * 1.8);
@@ -617,7 +735,7 @@
     if (texte) { texte(bas, false); texte(haut, true); }
     return { bas: bas, haut: haut };
   }
-  function preparerDecors() { ['tuyau', 'mat', 'station', 'roche', 'piece'].forEach(decor); }
+  function preparerDecors() { ['tuyau', 'mat', 'station', 'roche', 'piece', 'pieceRouge'].forEach(decor); }
   function decor(nom) {
     if (!DECORS[nom]) DECORS[nom] = FABRIQUES[nom]();
     return DECORS[nom];
@@ -899,28 +1017,32 @@
         }
       };
     },
-    piece: function () {
+    piece: function () { return fabriquerPiece(['#c4ffd2', '#1fae45', '#09501d', '#d4ffde', '#5cff86', '#17a03d', 'rgba(4,40,14,', '#05351a', '61,255,107']); },
+    pieceRouge: function () { return fabriquerPiece(['#ffd0c4', '#d4321a', '#5e0d04', '#ffe0d8', '#ff5a3c', '#b0230f', 'rgba(60,6,0,', '#3d0802', '255,58,29']); }
+  };
+  function fabriquerPiece(k) {
+    {
       var face = toileDecor(36, 36), g = face.g, c = 18, R = 15;
       var tranche = g.createLinearGradient(0, 0, 36, 36);
-      tranche.addColorStop(0, '#c4ffd2'); tranche.addColorStop(0.5, '#1fae45'); tranche.addColorStop(1, '#09501d');
+      tranche.addColorStop(0, k[0]); tranche.addColorStop(0.5, k[1]); tranche.addColorStop(1, k[2]);
       g.fillStyle = tranche; rond(g, c, c, R);
       var f = g.createRadialGradient(c - 5, c - 6, 1, c, c, R - 2.4);
-      f.addColorStop(0, '#d4ffde'); f.addColorStop(0.45, '#5cff86'); f.addColorStop(1, '#17a03d');
+      f.addColorStop(0, k[3]); f.addColorStop(0.45, k[4]); f.addColorStop(1, k[5]);
       g.fillStyle = f; rond(g, c, c, R - 2.4);
-      g.strokeStyle = 'rgba(4,40,14,.5)'; g.lineWidth = 0.7;
+      g.strokeStyle = k[6] + '.5)'; g.lineWidth = 0.7;
       g.beginPath(); g.arc(c, c, R - 4.6, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = 'rgba(4,40,14,.35)';
+      g.fillStyle = k[6] + '.35)';
       for (var i = 0; i < 30; i++) { var a = i / 30 * Math.PI * 2; g.fillRect(c + Math.cos(a) * (R - 1.2) - 0.4, c + Math.sin(a) * (R - 1.2) - 0.4, 0.8, 0.8); }
       g.font = '900 16px Pochoir, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText('15', c - 0.6, c + 0.3);
-      g.fillStyle = '#05351a'; g.fillText('15', c + 0.4, c + 1.3);
+      g.fillStyle = k[7]; g.fillText('15', c + 0.4, c + 1.3);
       var halo = toileDecor(64, 64), gh = halo.g;
       var hg = gh.createRadialGradient(32, 32, 8, 32, 32, 32);
-      hg.addColorStop(0, 'rgba(61,255,107,.35)'); hg.addColorStop(1, 'rgba(61,255,107,0)');
+      hg.addColorStop(0, 'rgba(' + k[8] + ',.35)'); hg.addColorStop(1, 'rgba(' + k[8] + ',0)');
       gh.fillStyle = hg; gh.fillRect(0, 0, 64, 64);
       return { face: face, halo: halo };
     }
-  };
+  }
 
   function colonne(p, x, yA, yB, versLeHaut) {
     var len = Math.min(yB - yA, LONG);
@@ -1019,13 +1141,13 @@
   }
 
   function dessinerPiece(o, by) {
-    var d = decor('piece'), lx = Math.cos(o.phase * 0.7), ax = Math.max(0.1, Math.abs(lx));
+    var d = decor(o.rouge ? 'pieceRouge' : 'piece'), lx = Math.cos(o.phase * 0.7), ax = Math.max(0.1, Math.abs(lx));
     ctx.save();
     ctx.translate(o.x, by);
     ctx.drawImage(d.halo.c, -32, -32, 64, 64);
     ctx.save();
     ctx.scale(ax, 1);
-    if (ax < 0.97) { ctx.fillStyle = '#0a5221'; rond(ctx, (lx > 0 ? -1 : 1) * 2.6 / ax * (1 - ax), 0, 15); }
+    if (ax < 0.97) { ctx.fillStyle = o.rouge ? '#5e0d04' : '#0a5221'; rond(ctx, (lx > 0 ? -1 : 1) * 2.6 / ax * (1 - ax), 0, 15); }
     ctx.drawImage(d.face.c, -18, -18, 36, 36);
     ctx.restore();
     var eclat = borne((ax - 0.86) / 0.14, 0, 1);
@@ -1208,11 +1330,28 @@
       ctx.fillText(banniere.texte.toUpperCase(), W / 2 + dxb, H * 0.42 + 2);
       ctx.restore();
     }
+    if (tampons.length) {
+      var tp = tampons[0], ta = lisse(0, 0.18, tp.t) * (1 - lisse(2.7, 3.2, tp.t));
+      var tj = tp.t < 0.35 ? (Math.random() - 0.5) * 14 : 0;
+      ctx.save();
+      ctx.globalAlpha = ta;
+      var ty = (etat === 'menu' || etat === 'fin') ? H - 64 : H * 0.2, tw = Math.min(W - 40, 520);
+      ctx.fillStyle = 'rgba(2,2,3,.86)'; ctx.fillRect(W / 2 - tw / 2 + tj, ty - 46, tw, 98);
+      ctx.strokeStyle = '#3dff6b'; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - tw / 2 + tj, ty - 46, tw, 98);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '500 13px Plex, monospace'; ctx.fillStyle = '#3dff6b';
+      ctx.fillText(tp.haut, W / 2 + tj, ty - 22);
+      ctx.font = '900 ' + Math.round(Math.min(44, W * 0.07)) + 'px Pochoir, Impact, sans-serif';
+      ctx.fillStyle = '#ff3a1d'; ctx.fillText(tp.titre.toUpperCase(), W / 2 + tj + 3, ty + 16);
+      ctx.fillStyle = '#ebe8e1'; ctx.fillText(tp.titre.toUpperCase(), W / 2 + tj, ty + 14);
+      ctx.restore();
+    }
     if (etat === 'pause') {
       ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H);
       ctx.font = '900 ' + Math.round(Math.min(110, W * 0.2)) + 'px Pochoir, Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ebe8e1';
       ctx.fillText('PAUSE', W / 2, H / 2 - 20);
       ctx.font = '400 14px Plex, monospace'; ctx.fillText('touchez ou appuyez sur P', W / 2, H / 2 + 50);
+      if (pauseT > 8) { ctx.fillStyle = '#3dff6b'; ctx.fillText(pauseT >= 15 ? 'le bunker tient.' : 'toujours là ?', W / 2, H / 2 + 80); }
     }
     if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (flash * 0.6).toFixed(3) + ')'; ctx.fillRect(-20, -20, W + 40, H + 40); }
     if (enInvasion) invasion.post(ctx, toile);
@@ -1243,7 +1382,10 @@
     teteNom.textContent = TETES[choix].nom;
     ecrireLocal('dbv-tete', String(choix));
   }
-  function changerTete(d) { choix = (choix + d + TETES.length) % TETES.length; majTete(); }
+  function changerTete(d) {
+    do { choix = (choix + d + TETES.length) % TETES.length; } while (TETES[choix].secret && !architecteLibre());
+    majTete();
+  }
   $('#tetePrec').addEventListener('click', function () { changerTete(-1); });
   $('#teteSuiv').addEventListener('click', function () { changerTete(1); });
   $('#decoller').addEventListener('click', decoller);
@@ -1321,6 +1463,10 @@
     } else if (etat === 'menu' && (k === 'ArrowLeft' || k === 'ArrowRight')) {
       changerTete(k === 'ArrowLeft' ? -1 : 1);
     }
+    if (etat === 'menu' && e.key && e.key.length === 1) {
+      codeTape = (codeTape + e.key.toLowerCase()).slice(-4);
+      if (codeTape === 'b101') { codeTape = ''; codeTrouve(); }
+    }
   }
   document.addEventListener('keydown', surTouche);
   document.addEventListener('visibilitychange', function () { if (document.hidden && (etat === 'jeu' || etat === 'invasion' || etat === 'reprise')) pause(); });
@@ -1341,7 +1487,9 @@
     dimensionner();
     reinitialiser();
     etat = 'menu';
+    if (TETES[choix].secret && !architecteLibre()) choix = 0;
     majTete();
+    majDossier();
     panFin.hidden = true; panMenu.hidden = false;
     avant = performance.now();
     cancelAnimationFrame(boucleId);

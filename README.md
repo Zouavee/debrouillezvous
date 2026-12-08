@@ -81,6 +81,6 @@ Pour les retrouver, ou les retirer un par un :
 - **Écran d'accès** : réponses à B101, MERCURE, FSOCIETY, AIDE, ROOT, ADMIN, CAC40, ROBOT, ARTICLE15, TOURS, 1234...
 - **Horloge du HUD** : à 04:15 UTC « logs effacés », à 01:01 le zéro devient un B, à chaque xx:15:15 elle affiche 015:015:015.
 - **Onglet** : quand on le quitte, « signal perdu », puis « reconnexion » au retour.
-- **Jeu** : mourir à 15 points pile ou à 101 donne un rang secret.
+- **Jeu, le dossier secret** (`js/jeu.js`, liste `SECRETS`) : douze secrets, chacun annoncé par un tampon et un son, comptés dans le menu (« dossier secret : n sur 12 », liste avec indices) et gardés dans le navigateur. Mourir à 0, à 15 ou à 101 pile ; la pièce rouge (une sur vingt-cinq, 15 points) ; cinq passages au centre exact ; une tête volante détruite au bouclier ; une invasion repoussée ; 88 points ; décoller avec les six têtes ; quinze secondes de pause ; jouer entre minuit et 4 h 15 ; taper b101 dans le menu ou toucher cinq fois le titre. Mourir à 15 ou trouver le code débloque une tête cachée, « L'architecte » (`assets/img/tetes/architecte.webp`).
 - **Terminal de pensées du mur** : quelques lignes de plus (« bonjour, l'ami. », « éteins la lumière. lis les murs. »...).
 - **Impression** : imprimer la page n'imprime qu'une phrase.
