@@ -60,6 +60,24 @@ La page montre tout ce qui a été envoyé (avec l'état des émissions : à ven
 - Les fichiers sont rangés dans Netlify Blobs (magasin `dbv-radio`), par tranches de 4 Mo. Code : `netlify/functions/studio.mjs` (envoi, protégé), `netlify/functions/radio.mjs` (lecture publique), `studio/` (la page).
 - La cover est recadrée en carré et réduite dans le navigateur avant l'envoi.
 
+## BARZ GEGNUS (/barz)
+
+Les paroles expliquées passage par passage, à la manière de Genius, sur une page à part : https://debrouillez-vous.com/barz/ (aucun lien depuis l'accueil). Tout se fait dans le studio, onglet « BARZ GEGNUS » (/studio/#barz ouvre directement cet onglet).
+
+1. **Écrire** : titre, artiste, présentation du son, les paroles (une barre par ligne), et si on veut le MP3 (48 Mo au plus) et la cover.
+2. **Expliquer** : toucher une ligne la sélectionne, toucher une autre ligne étend la sélection jusqu'à elle ; on peut aussi sélectionner quelques mots au doigt ou à la souris (la sélection se cale sur des mots entiers). « expliquer » ouvre le panneau : le sens, et des **renvois** vers un autre passage du même texte, d'un autre texte, ou vers un texte entier (8 au plus). Une adresse web dans l'explication devient un lien. Deux passages ne peuvent pas se chevaucher.
+3. **Caler sur le son** (si un MP3 est joint) : lancer le son et toucher « maintenant » au début de chaque ligne (Entrée sur ordinateur, Espace pour lecture et pause). Sur la page, la ligne chantée s'allume et la page suit la lecture.
+
+Si on corrige les paroles après coup, les explications suivent leur passage ; celle dont le passage a été réécrit est marquée « perdue » et se replace avec « déplacer le passage » (impossible d'enregistrer avant). Le calage suit aussi : une ligne corrigée sur place garde son moment.
+
+« Publié » rend le texte visible sur /barz/, sinon c'est un brouillon que seul le studio voit. Ce qui n'est pas encore enregistré est gardé sur l'appareil et proposé à la réouverture. Si le texte a été modifié ailleurs entre-temps (autre téléphone), l'enregistrement est refusé plutôt que d'écraser. Un texte supprimé reste 30 jours dans la corbeille, avec son son.
+
+Sur la page publique : chaque passage expliqué est surligné ; un clic ouvre l'explication à sa hauteur (en bas de l'écran sur téléphone), avec « voir aussi » (les renvois), « cité dans » (les passages qui renvoient vers lui), « écouter ce passage » et « copier le lien » (chaque explication a son adresse : /barz/#texte/passage).
+
+- Code : `netlify/lib/barz.mjs` (règles et routes du studio), `netlify/functions/barz.mjs` (lecture publique), `barz/` (la page publique et `commun.js`, partagé avec le studio), `studio/barz.js` (l'onglet du studio).
+- Stockage : même magasin `dbv-radio` que la radio, clés `barz-index`, `barz-corbeille`, `barz/texte/<id>`, `barz/son/<id>/<version>/<n>`, `barz/pochette/<id>/<version>`. Un nouveau MP3 ou une nouvelle cover reçoit une nouvelle version : l'ancien fichier n'est effacé qu'une fois le nouveau enregistré, et un envoi jamais enregistré est effacé au bout d'un jour.
+- Attention aux droits : n'y mettre que des sons dont on a les droits (ceux de Mercure et de DBV).
+
 ## Jingles
 
 14 jingles dans `radio/jingles/`, fabriqués par `python3 outils/radio-jingles.py` (voix de synthèse de macOS, filtre radio, effets hachés). Pour en ajouter : une ligne dans la liste `JINGLES` du script, le lancer (il ne refait que les absents), ajouter le fichier dans `radio/catalogue.txt`, puis `python3 outils/radio.py`. La radio les tire au hasard, sans en repasser un avant que les autres soient passés : un entre chaque son tant qu'il y a moins de 4 sons, puis un tous les 2 à 4 sons.

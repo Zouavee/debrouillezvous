@@ -20,6 +20,7 @@ body {
 }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
+[hidden] { display: none !important; }
 ::selection { background: var(--signal); color: var(--noir); }
 
 .studio { max-width: 980px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) var(--marge) calc(60px + env(safe-area-inset-bottom)); }
@@ -133,3 +134,148 @@ textarea { resize: vertical; min-height: 7rem; line-height: 1.5; }
   .liste .retirer, .liste .remettre { grid-column: 2; grid-row: auto; justify-self: start; margin-top: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .depot-onde i { animation: none !important; } }
+
+/* ---------- Onglets du studio ---------- */
+.onglets { display: flex; gap: 0; margin: 0 0 6vh; border-bottom: 1px solid var(--gris-2); }
+.onglets [role="tab"] { position: relative; padding: 14px 18px 12px; font: 900 clamp(1.3rem, 4vw, 1.9rem)/1 "Pochoir", Impact, sans-serif; text-transform: uppercase; color: var(--gris); transition: color .2s; }
+.onglets [role="tab"]:hover { color: var(--os-2); }
+.onglets [role="tab"][aria-selected="true"] { color: var(--os); }
+.onglets [role="tab"][aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--signal); }
+.onglets [role="tab"]:focus-visible { outline: 2px solid var(--os); outline-offset: -2px; }
+
+/* ---------- BARZ GEGNUS ---------- */
+.barz-accueil { display: grid; gap: 18px; }
+.barz-lien-public { margin: 0 0 6vh; font-size: 12px; }
+.barz-lien-public a, .barz-liens-fin a { color: var(--os-2); text-underline-offset: 3px; }
+.barz-lien-public a:hover, .barz-liens-fin a:hover { color: var(--signal); }
+.liste .barz-ouvrir { text-align: left; cursor: pointer; }
+.liste .barz-ouvrir:hover, .liste .barz-ouvrir:focus-visible { color: var(--signal); }
+
+.barz-editeur { display: grid; gap: 22px; }
+.barz-retour { justify-self: start; font-size: 12px; color: var(--gris); text-decoration: underline; text-underline-offset: 3px; }
+.barz-retour:hover { color: var(--os); }
+.barz-champs { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; }
+.barz-intro { grid-column: 1 / -1; }
+.barz-intro textarea { min-height: 5rem; }
+.depot-enlever { position: relative; z-index: 2; align-self: flex-start; margin-top: 6px; padding: 5px 10px; border: 1px solid var(--gris-2); font-size: 11px; color: var(--os-2); background: rgba(0,0,0,.55); }
+.depot-enlever:hover, .depot-enlever:focus-visible { border-color: var(--alerte); color: var(--alerte); }
+
+.barz-modes { position: sticky; top: 0; z-index: 12; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin-top: 2vh; background: var(--noir); border: 1px solid var(--gris-2); }
+.barz-modes [role="tab"] { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-height: 52px; padding: 10px 8px; font: 900 clamp(1rem, 3.2vw, 1.45rem)/1 "Pochoir", Impact, sans-serif; text-transform: uppercase; color: var(--gris); border-right: 1px solid var(--gris-2); transition: color .2s, background .2s; }
+.barz-modes [role="tab"]:last-child { border-right: 0; }
+.barz-modes b { font: 500 11px/1 "Plex", monospace; color: inherit; }
+.barz-modes [role="tab"]:hover { color: var(--os-2); }
+.barz-modes [role="tab"][aria-selected="true"] { color: var(--noir); background: var(--signal); }
+.barz-modes [role="tab"]:focus-visible { outline: 2px solid var(--os); outline-offset: -4px; }
+.barz-vue { display: grid; gap: 16px; }
+.barz-vue[hidden] { display: none; }
+.barz-aide { margin: 0; font-size: 12px; color: var(--os-2); max-width: 62ch; }
+.barz-aide.erreur { color: var(--alerte); }
+#barzParoles { min-height: 24rem; font-size: 15px; line-height: 1.75; }
+
+/* les paroles à expliquer */
+.barz-plan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 22rem); gap: 26px; align-items: start; }
+.barz-plan:has(.barz-note[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.barz-texte { padding: 18px 0 28px; font-size: 16px; line-height: 1.95; color: var(--os-2); -webkit-user-select: text; user-select: text; }
+.barz-texte .ligne { min-height: 1.95em; padding: 0 8px; margin: 0 -8px; cursor: pointer; white-space: pre-wrap; overflow-wrap: anywhere; transition: background .15s; }
+.barz-texte .ligne.vide { cursor: default; }
+.barz-texte .ligne:not(.vide):hover { background: rgba(255,255,255,.035); }
+.barz-texte .ligne.choisie { background: rgba(61,255,107,.16); color: var(--os); box-shadow: inset 3px 0 0 var(--signal); }
+.barz-texte .barre { background: rgba(235,232,225,.13); color: var(--os); padding: 2px 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; cursor: pointer; transition: background .15s, color .15s; }
+.barz-texte .barre:hover, .barz-texte .barre.survol, .barz-texte .barre:focus-visible { background: rgba(235,232,225,.26); outline: none; }
+.barz-texte .barre.actif { background: var(--signal); color: var(--noir); }
+.barz-texte .vide { color: var(--gris); }
+.barz-texte ::selection { background: var(--signal); color: var(--noir); }
+
+.barz-outils { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 14; display: grid; gap: 10px; padding: 14px 16px; background: rgba(8,9,11,.96); border: 1px solid var(--signal); box-shadow: 0 14px 40px rgba(0,0,0,.7); }
+.barz-outils-texte { margin: 0; font: italic 400 1.15rem/1.3 "Note", Georgia, serif; color: var(--os); overflow-wrap: anywhere; max-height: 5.2em; overflow: auto; }
+.barz-outils-texte.erreur { font: 400 12px/1.5 "Plex", monospace; color: var(--alerte); }
+.barz-outils-boutons { display: flex; flex-wrap: wrap; gap: 8px; }
+.barz-outils .bouton { min-height: 42px; padding: 0 16px; }
+.bouton-signal { background: var(--signal); border-color: var(--signal); color: var(--noir); }
+.bouton-signal:hover, .bouton-signal:focus-visible { background: var(--os); border-color: var(--os); }
+.bouton[disabled] { opacity: .4; cursor: not-allowed; }
+
+/* le panneau d'une explication */
+.barz-note { position: sticky; top: 64px; display: grid; gap: 14px; max-height: calc(100vh - 80px); overflow: auto; padding: 18px; background: var(--gris-3); border: 1px solid var(--gris-2); border-top: 3px solid var(--signal); }
+.barz-note.perdue { border-top-color: var(--alerte); }
+.barz-note-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.barz-note h3 { margin: 0; font: 900 1.5rem/1 "Pochoir", Impact, sans-serif; text-transform: uppercase; outline: none; }
+.barz-fermer { font-size: 12px; color: var(--os-2); text-decoration: underline; text-underline-offset: 3px; }
+.barz-fermer:hover { color: var(--os); }
+.barz-citation { margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--signal); font: italic 400 1.2rem/1.35 "Note", Georgia, serif; color: var(--os); white-space: pre-line; overflow-wrap: anywhere; }
+.barz-note.perdue .barz-citation { border-left-color: var(--alerte); text-decoration: line-through; text-decoration-color: rgba(255,58,29,.6); }
+.barz-perdue { margin: 0; font-size: 12px; color: var(--alerte); }
+.barz-note textarea { min-height: 10rem; }
+.barz-sous { margin: 0 0 8px; font-size: 12px; color: var(--os-2); }
+.barz-puces { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.barz-puces li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 10px; border: 1px solid var(--gris-2); font-size: 12px; overflow-wrap: anywhere; }
+.barz-puces li.vide { border-style: dashed; color: var(--gris); }
+.barz-puces .perdu { color: var(--alerte); }
+.barz-puce-retirer { flex: none; font-size: 11px; color: var(--gris); text-decoration: underline; text-underline-offset: 3px; }
+.barz-puce-retirer:hover { color: var(--alerte); }
+.barz-renvois .ligne { margin-top: 0; }
+.barz-renvois select { flex: 1; min-width: 0; padding: 12px 10px; border: 1px solid var(--gris-2); border-radius: 0; background: var(--noir); color: var(--os); font: inherit; font-size: 12px; color-scheme: dark; }
+.barz-renvois .bouton { min-height: 44px; padding: 0 14px; }
+.barz-note-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.barz-note-actions .bouton { min-height: 40px; padding: 0 14px; font-size: 12px; }
+.barz-supprimer { font-size: 12px; color: var(--gris); text-decoration: underline; text-underline-offset: 3px; }
+.barz-supprimer:hover, .barz-supprimer:focus-visible { color: var(--alerte); }
+
+/* la liste des explications du texte */
+.barz-titre-liste { margin: 4vh 0 0; font: 900 clamp(1.6rem, 5vw, 2.4rem)/.9 "Pochoir", Impact, sans-serif; text-transform: uppercase; }
+.barz-titre-liste span { color: var(--signal); }
+.barz-notes { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--gris-2); }
+.barz-notes li { border-bottom: 1px solid var(--gris-2); }
+.barz-notes button { display: grid; gap: 4px; width: 100%; padding: 12px 4px; text-align: left; transition: background .15s; }
+.barz-notes button:hover, .barz-notes button:focus-visible { background: rgba(255,255,255,.03); }
+.barz-notes li.actif button { box-shadow: inset 3px 0 0 var(--signal); padding-left: 12px; }
+.barz-n-extrait { font: italic 400 1.1rem/1.3 "Note", Georgia, serif; color: var(--os); overflow-wrap: anywhere; }
+.barz-n-texte { font-size: 12px; color: var(--gris); overflow-wrap: anywhere; }
+.barz-notes li.perdue .barz-n-extrait { color: var(--alerte); text-decoration: line-through; }
+.barz-notes li.perdue .barz-n-texte { color: var(--alerte); }
+
+/* caler les lignes sur le son */
+.barz-calage { display: grid; gap: 12px; }
+.barz-calage[hidden] { display: none; }
+.barz-calage audio { width: 100%; color-scheme: dark; }
+.barz-top { position: sticky; top: 60px; z-index: 11; justify-content: flex-start; text-align: left; padding: 10px 18px; min-height: 64px; font-size: 16px; overflow: hidden; }
+.barz-top span { margin-left: 6px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: none; }
+.barz-calage-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.barz-calage-actions .bouton { min-height: 40px; padding: 0 14px; font-size: 12px; }
+.barz-lignes { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--gris-2); max-height: 60vh; overflow: auto; }
+.barz-lignes button { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: 12px; width: 100%; padding: 9px 4px; border-bottom: 1px solid var(--gris-2); text-align: left; font-size: 13px; color: var(--os-2); transition: background .15s, color .15s; }
+.barz-lignes button:hover { background: rgba(255,255,255,.03); }
+.barz-t { color: var(--gris); font-variant-numeric: tabular-nums; }
+.barz-lignes li.calee .barz-t { color: var(--signal); }
+.barz-lignes li.prochaine button { box-shadow: inset 3px 0 0 var(--os); color: var(--os); background: rgba(255,255,255,.04); }
+.barz-lignes li.en-cours button { background: rgba(61,255,107,.14); color: var(--os); }
+.barz-l { overflow-wrap: anywhere; }
+
+/* publier, enregistrer */
+.barz-fin { position: relative; display: grid; gap: 14px; margin-top: 4vh; padding-top: 22px; border-top: 1px solid var(--gris-2); }
+.barz-publier { position: relative; cursor: pointer; }
+.barz-publier input { position: absolute; opacity: 0; }
+.barz-publier span { display: grid; gap: 4px; padding: 14px 16px 14px 52px; border: 1px solid var(--gris-2); font-size: 12px; color: var(--gris); position: relative; transition: border-color .2s, background .2s; }
+.barz-publier span::before { content: ""; position: absolute; left: 16px; top: 50%; width: 20px; height: 20px; margin-top: -10px; border: 1px solid var(--gris); }
+.barz-publier b { font: 900 1.5rem/1 "Pochoir", Impact, sans-serif; text-transform: uppercase; color: var(--os-2); }
+.barz-publier input:checked + span { border-color: var(--signal); background: rgba(61,255,107,.06); color: var(--os-2); }
+.barz-publier input:checked + span::before { background: var(--signal); border-color: var(--signal); box-shadow: inset 0 0 0 4px var(--noir); }
+.barz-publier input:checked + span b { color: var(--os); }
+.barz-publier input:focus-visible + span { outline: 2px solid var(--os); outline-offset: 2px; }
+.barz-liens-fin { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin: 0; font-size: 12px; }
+
+@media (max-width: 860px) {
+  .barz-plan { grid-template-columns: minmax(0, 1fr); }
+  /* sur téléphone, l'explication monte du bas de l'écran */
+  .barz-note { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 40; max-height: 74vh; padding: 16px var(--marge) calc(18px + env(safe-area-inset-bottom)); border-left: 0; border-right: 0; box-shadow: 0 -18px 50px rgba(0,0,0,.8); }
+}
+@media (max-width: 640px) {
+  .barz-champs { grid-template-columns: 1fr; }
+  .barz-modes [role="tab"] { flex-direction: column; align-items: center; gap: 4px; min-height: 58px; }
+  .barz-texte { font-size: 15px; }
+  .barz-top { top: 66px; }
+}
+/* une option longue dans un menu ne doit jamais élargir la colonne */
+.barz-editeur, .barz-vue, .barz-note, .barz-outils, .barz-calage, .barz-fin, .barz-accueil { grid-template-columns: minmax(0, 1fr); }
+.barz-renvois select { width: 100%; max-width: 100%; text-overflow: ellipsis; }

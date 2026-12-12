@@ -1,0 +1,90 @@
+<!doctype html>
+<!--
+  BARZ GEGNUS. Chaque barre a un double fond.
+  Certaines s'expliquent ici. Les autres attendent 4 h 15.
+-->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#020203">
+  <title>BARZ GEGNUS | Débrouillez-vous</title>
+  <meta name="description" content="BARZ GEGNUS : les paroles de Mercure B101 et de la Débrouillez-vous, expliquées passage par passage. Les références, les doubles sens, les renvois d'un son à l'autre.">
+  <link rel="canonical" href="https://debrouillez-vous.com/barz/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="BARZ GEGNUS | Débrouillez-vous">
+  <meta property="og:description" content="Les paroles, expliquées passage par passage.">
+  <meta property="og:image" content="https://debrouillez-vous.com/assets/img/partage.jpg">
+  <meta property="og:url" content="https://debrouillez-vous.com/barz/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/icones/dbv.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/icones/dbv-180.png">
+  <link rel="preload" href="/assets/polices/pochoir-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="barz.css?v=1">
+</head>
+<body>
+  <a class="evitement" href="#contenu">aller au contenu</a>
+  <header class="haut">
+    <a class="retour" href="/">debrouillez-vous.com</a>
+    <a class="marque" href="#" aria-label="BARZ GEGNUS, tous les textes"><span>BARZ</span><span>GEGNUS</span></a>
+  </header>
+
+  <main id="contenu" tabindex="-1">
+    <section class="accueil" id="accueil" aria-labelledby="accueilTitre">
+      <h1 id="accueilTitre" class="geant">BARZ<br>GEGNUS</h1>
+      <p class="chapeau">Les paroles, expliquées par ceux qui les ont écrites. Touche une barre surlignée : elle te dit ce qu'elle cache, et où elle renvoie.</p>
+      <ol class="textes" id="textes" aria-label="Les textes"></ol>
+      <p class="message" id="messageAccueil" role="status"></p>
+    </section>
+
+    <article class="lecture" id="lecture" hidden aria-labelledby="titreTexte">
+      <a class="tous" href="#">tous les textes</a>
+      <header class="tete">
+        <div class="tete-cover" id="coverTexte"></div>
+        <div class="tete-texte">
+          <h1 id="titreTexte" class="titre-texte"></h1>
+          <p class="artiste" id="artisteTexte"></p>
+          <p class="compte" id="compteTexte"></p>
+          <button class="bouton-lire" id="lireHaut" type="button" hidden><span class="icone" aria-hidden="true"></span><span class="lib">écouter en lisant</span></button>
+          <p class="intro" id="introTexte"></p>
+        </div>
+      </header>
+      <div class="cite-texte" id="citeTexte" hidden></div>
+      <div class="corps" id="corps">
+        <div class="paroles" id="paroles" lang="fr"></div>
+        <div class="marge" id="marge">
+          <aside class="explication" id="explication" tabindex="-1" aria-labelledby="explicationTitre" hidden>
+            <div class="explication-tete">
+              <h2 id="explicationTitre" class="cache">Explication</h2>
+              <button class="fermer" id="fermer" type="button">fermer</button>
+            </div>
+            <blockquote class="citation" id="citation"></blockquote>
+            <div class="sens" id="sens"></div>
+            <div class="renvois" id="renvois"></div>
+            <div class="explication-pied">
+              <button class="petit" id="ecouterPassage" type="button" hidden></button>
+              <button class="petit" id="copier" type="button">copier le lien</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <div class="lecteur" id="lecteur" hidden>
+    <button class="lecteur-bouton" id="lire" type="button" aria-label="lecture"><span class="icone" aria-hidden="true"></span></button>
+    <div class="lecteur-milieu">
+      <p class="lecteur-titre" id="lecteurTitre"></p>
+      <input class="lecteur-avance" id="avance" type="range" min="0" max="1000" step="1" value="0" aria-label="avancer dans le son">
+    </div>
+    <p class="lecteur-temps" id="lecteurTemps">0:00</p>
+  </div>
+
+  <footer class="pied">
+    <p>BARZ GEGNUS, une page de <a href="/">debrouillez-vous.com</a>. Article 15.</p>
+  </footer>
+
+  <script src="commun.js?v=1" defer></script>
+  <script src="barz.js?v=1" defer></script>
+</body>
+</html>

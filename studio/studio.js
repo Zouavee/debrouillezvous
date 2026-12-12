@@ -55,9 +55,11 @@
     $('#porte').hidden = true;
     $('#poste').hidden = false;
     chargerListe();
+    document.dispatchEvent(new CustomEvent('studio:entre'));
   }
   function sortir(message) {
     cle = ''; ecrire('dbv-studio', '');
+    document.dispatchEvent(new CustomEvent('studio:sorti'));
     $('#poste').hidden = true;
     $('#porte').hidden = false;
     $('#cle').value = '';
@@ -370,4 +372,11 @@
       ol.appendChild(li);
     });
   }
+
+  // ce que l'onglet BARZ GEGNUS (barz.js) reprend du studio
+  window.STUDIO = {
+    api: api, avecReprise: avecReprise, sortir: sortir, etat: etat, element: element,
+    reduire: reduire, dureeExacte: dureeExacte, dureeAnnoncee: dureeAnnoncee,
+    minutes: minutes, mo: mo, nomPropre: nomPropre, identifiant: identifiant, TRANCHE: TRANCHE
+  };
 })();

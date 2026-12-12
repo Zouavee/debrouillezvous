@@ -9,9 +9,11 @@
                                               genre « son » (la rotation) ou « emission » (date et heure précises, ISO)
      POST /api/studio/retirer                 { id } : va dans la corbeille (30 jours), plus sur la radio
      POST /api/studio/remettre                { id } : sort de la corbeille, revient sur la radio
+     /api/studio/barz/...                     BARZ GEGNUS (voir netlify/lib/barz.mjs)
    Les fichiers de la corbeille sont effacés pour de bon après 30 jours (à la consultation de la liste). */
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { stock, lireCatalogue, modifierCatalogue, json, publique, TRANCHE, TRANCHES_MAX, SON_MAX, POCHETTE_MAX, ID, CORBEILLE_JOURS } from '../lib/radio.mjs';
+import { stock, lireCatalogue, modifierCatalogue, json, publique, typeAudio, typeImage, texte, TRANCHE, TRANCHES_MAX, SON_MAX, POCHETTE_MAX, ID, CORBEILLE_JOURS } from '../lib/radio.mjs';
+import { studioBarz } from '../lib/barz.mjs';
 
 export const config = {
   path: '/api/studio/*',
@@ -28,20 +30,6 @@ function autorise(req) {
   return timingSafeEqual(empreinte(donne), empreinte(attendu));
 }
 
-function typeAudio(b) {
-  if (b.length < 12) return '';
-  if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) return 'audio/mpeg';            // ID3
-  if (b[0] === 0xff && (b[1] & 0xe0) === 0xe0) return 'audio/mpeg';                   // trame MPEG
-  if (b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) return 'audio/mp4'; // m4a
-  return '';
-}
-function typeImage(b) {
-  if (b.length < 12) return '';
-  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
-  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
-  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
-  return '';
-}
 async function effacerFichiers(s, id) {
   const { blobs } = await s.list({ prefix: `son/${id}/` });
   await Promise.all(blobs.map((b) => s.delete(b.key)));
@@ -54,10 +42,6 @@ function creneauPris(liste, e) {
   return liste.find((x) => x.genre === 'emission' && x.id !== e.id && Date.parse(x.debut) < fin && Date.parse(x.debut) + x.duree * 1000 > t) || null;
 }
 
-function texte(v, max) {
-  return String(v == null ? '' : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
-}
-
 export default async (req) => {
   const ok = autorise(req);
   if (ok === null) return json({ erreur: 'Le studio n\'est pas encore ouvert : il manque le mot de passe côté Netlify.' }, 503);
@@ -67,9 +51,11 @@ export default async (req) => {
   }
 
   const s = stock();
-  const [action, id, n] = new URL(req.url).pathname.replace(/^\/api\/studio\/?/, '').split('/').filter(Boolean);
+  const parts = new URL(req.url).pathname.replace(/^\/api\/studio\/?/, '').split('/').filter(Boolean);
+  const [action, id, n] = parts;
 
   try {
+    if (action === 'barz') return await studioBarz(req, s, parts.slice(1));
     if (req.method === 'POST' && action === 'entrer') return json({ ok: true });
 
     if (req.method === 'GET' && action === 'liste') {
