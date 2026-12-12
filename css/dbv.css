@@ -834,3 +834,21 @@ h2 { margin: 0; font-family: var(--f-pochoir); font-weight: 900; text-transform:
   [data-revele] { opacity: 1; transform: none; }
   .voile::after { animation: none; }
 }
+
+/* ---------- BARZ GEGNUS : le logo-bouton, à part, à droite de Contact ---------- */
+.hud-nav { align-items: center; }
+.hud-nav .hud-barz {
+  display: flex; flex-direction: column; justify-content: center; margin-left: clamp(2px, .6vw, 10px); padding: 4px 0 4px clamp(14px, 1.8vw, 26px);
+  border-left: 1px solid var(--gris-2); font-family: var(--f-pochoir); font-weight: 900; font-size: 16px; line-height: .8;
+  letter-spacing: -.01em; text-transform: uppercase; color: var(--os);
+}
+.hud-nav .hud-barz span { display: block; transition: transform .25s var(--ease); }
+.hud-nav .hud-barz::after { display: none; }
+.hud-nav .hud-barz:hover, .hud-nav .hud-barz:focus-visible { color: var(--signal); }
+.hud-nav .hud-barz:hover span + span, .hud-nav .hud-barz:focus-visible span + span { transform: translateX(3px); }
+/* dans le menu plein écran (tablette, téléphone) : en grand, sous la liste */
+@media (max-width: 1060px) {
+  .hud-nav { align-items: stretch; }
+  .hud-nav .hud-barz { align-self: flex-start; margin: 3vh 0 0; padding: 0; border: 0; font-size: clamp(2.6rem, 11vw, 4.4rem); line-height: .8; }
+}
+
