@@ -16,36 +16,38 @@ import { son } from './audio.js';
 import { clamp, angleDiff, H } from './util.js';
 
 /* ---------- Les pilotes de la nuit ---------- */
+// gagne : ce qu'on voit quand il passe la ligne en tête (une au hasard) ; fin : ce qu'il dit en descendant
+const pioche = (l) => l[Math.floor(H() * l.length)];
 const RIVAUX = {
   kevin: {
     nom: 'Kévin Plus-Value', voiture: 'goldenboy', couleur: '#d4a62a', talent: 0.95, virage: 1, look: 'fetard',
-    gagne: 'Il filme sa victoire pour sa story. Personne ne la regardera.',
-    fin: ['Papa va me racheter la même.', 'Je te laissais gagner, en fait.']
+    get gagne() { return pioche(['Il filme sa victoire pour sa story. Il la refait, il avait mal cadré.', 'Il descend, lève les bras, et attend des applaudissements qui ne viennent pas.']); },
+    fin: ['Papa va me racheter la même. En mieux.', 'Je te laissais gagner. Pour l\'algorithme.', 'T\'as triché. Je sais pas comment, mais t\'as triché.', 'Ma story a fait douze vues. Douze, frère.']
   },
   jessy: {
     nom: 'Jessy Rachat', voiture: 'goldenboy', couleur: '#7f45d6', talent: 0.93, virage: 1.04, look: 'jeune',
-    gagne: 'Elle klaxonne trois fois. Une par voiture battue.',
-    fin: ['La prochaine fois, je te rachète.', 'T\'as une conduite de stagiaire.']
+    get gagne() { return pioche(['Elle klaxonne trois fois. Une par voiture battue.', 'Elle passe la ligne sans freiner et disparaît vers les Fontaines. Elle bosse à six heures.']); },
+    fin: ['La prochaine fois, je te rachète.', 'T\'as une conduite de stagiaire.', 'Je bosse à six heures à Saint-Pierre. Faut que je dorme une heure.', 'Ma mère croit que je fais du baby-sitting.']
   },
   sandrine: {
     nom: 'Sandrine du Leasing', voiture: 'croissance', couleur: '#a8322b', talent: 0.98, virage: 0.98, look: 'costard',
-    gagne: 'Le SUV de fonction a gagné. La fonction, personne ne sait laquelle.',
-    fin: ['Elle est en location, je m\'en fous.', 'Je la rends lundi. Dans cet état.']
+    get gagne() { return pioche(['Le SUV de fonction a gagné. La fonction, personne ne sait laquelle.', 'Elle note son temps dans un tableur, sur son téléphone, avant même de couper le moteur.']); },
+    fin: ['Elle est en leasing, je m\'en fous.', 'Je la rends lundi. Dans cet état. Ils vont me noter.', 'J\'ai un comité de direction à huit heures. C\'était le meilleur moment de ma semaine.', 'Mon coach dit que je dois canaliser mon agressivité. Je la canalise.']
   },
   stagiaire: {
     nom: 'Le Stagiaire', voiture: 'notable', couleur: '#3f6fd8', talent: 0.97, virage: 1.02, look: 'passant',
-    gagne: 'Il gagne. Il ne sera pas payé pour autant.',
-    fin: ['Je dois rendre la voiture du boss avant six heures.', 'Ça compte comme une expérience ?']
+    get gagne() { return pioche(['Il gagne. Il ne sera pas payé pour autant. Il le mettra dans son rapport de stage.', 'Il gagne et s\'excuse. Par réflexe.']); },
+    fin: ['Je dois rendre la voiture du boss avant six heures.', 'Ça compte comme une expérience ? Je peux le mettre sur mon CV ?', 'Six cents euros par mois, et je risque ma vie pour une gratification.', 'Si mon tuteur apprend ça, je valide pas mon semestre.']
   },
   mamie: {
     nom: 'Mamie Dividende', voiture: 'corbillard', couleur: '#d6d2c8', talent: 0.99, virage: 1.08, look: 'costard',
-    gagne: 'Elle gagne en corbillard. Elle dit que c\'est pour anticiper.',
-    fin: ['J\'ai connu Tours sans feux rouges, mon petit.', 'À mon âge, on ne freine plus, on prie.']
+    get gagne() { return pioche(['Elle gagne en corbillard. Elle dit que c\'est pour anticiper.', 'Elle passe la ligne à fond, puis remet son clignotant pour se garer. Les règles, c\'est les règles.']); },
+    fin: ['J\'ai connu Tours sans feux rouges, mon petit.', 'À mon âge, on ne freine plus, on prie.', 'Mon mari a fait trente ans de pompes funèbres. J\'ai gardé la voiture. Et la conduite.', 'Je fais ça pour ma retraite. Six cent douze euros. Vous comprenez.']
   },
   bebert: {
     nom: 'Bébert Escompte', voiture: 'taxi', couleur: '#3dff6b', talent: 0.97, virage: 1, look: 'passant',
-    gagne: 'Pour une fois, il n\'a pas mis le compteur.',
-    fin: ['La course, c\'est quarante euros. Plus la majoration de nuit.', 'Je connaissais un raccourci. Je l\'ai pas pris.']
+    get gagne() { return pioche(['Pour une fois, il n\'a pas mis le compteur.', 'Il gagne et repart aussitôt chercher un client à la gare. Les affaires sont les affaires.']); },
+    fin: ['La course, c\'est quarante euros. Plus la majoration de nuit.', 'Je connaissais un raccourci. Je l\'ai pas pris. Par respect.', 'Trente ans de taxi à Tours. Les VTC m\'ont tué. Je me venge sur les feux rouges.', 'Le client de dix heures m\'a mis une étoile parce que je parlais trop. Je parlais de lui.']
   }
 };
 
@@ -80,7 +82,7 @@ const DEFS = [
   {
     id: 'plumereau', nom: 'Le Petit Plumereau', quartier: 'Vieux Tours',
     lieu: 'boulevard Béranger, devant le parking des Halles',
-    texte: 'Trois tours de Vieux Tours. Béranger, Victor-Hugo, la rue du Commerce, le passage sur la place Plumereau entre les bornes et les terrasses, la rue des Halles, la Grandière. Ça passe à une portière près, et la portière, c\'est la tienne.',
+    texte: 'Trois tours du Vieux Tours, de Béranger à la place Plumereau. Ça passe entre les bornes et les terrasses à une portière près. Béranger, Victor-Hugo, la rue du Commerce, la place, la rue des Halles, la Grandière, et on recommence.',
     boucle: true, tours: 3, prime: 900, rayon: 40, ecart: 12, marge: 22, voies: [-0.15, 0.15, 0], serre: 0.82, regard: 0.8,
     rivaux: ['mamie', 'stagiaire', 'kevin'],
     points: [
@@ -102,7 +104,7 @@ const DEFS = [
   {
     id: 'quais', nom: 'La Boucle de la Loire', quartier: 'Quais de Loire',
     lieu: 'quai d\'Orléans, au pied du pont Wilson',
-    texte: 'Deux tours, deux quais, deux ponts, pas un radar. Le quai d\'Orléans vers l\'est, le pont de la République, le quai Paul-Bert d\'une traite, le pont Napoléon, et on recommence. Ça va vite, et la Loire ne rend jamais rien.',
+    texte: 'Deux tours de quais, du pont de la République au pont Napoléon. Pas un radar, pas un feu, et la Loire juste à côté, qui ne rend jamais rien. Le quai d\'Orléans, le pont, le quai Paul-Bert d\'une traite, l\'autre pont, et on recommence.',
     boucle: true, tours: 2, prime: 1500, rayon: 56, ecart: 12, marge: 32, voies: [0.2, 0.5, 0.35], serre: 1.05, regard: 1,
     rivaux: ['kevin', 'jessy', 'sandrine'],
     points: [
@@ -126,7 +128,7 @@ const DEFS = [
   {
     id: 'cote', nom: 'La Clôture', quartier: 'La Cote',
     lieu: 'rue Nationale, au-dessus de la place Jean-Jaurès',
-    texte: 'Une course en ligne. La rue Nationale, le rond-point Jean-Jaurès par l\'ouest, Grammont, le quai du Cher, la rue des Actionnaires, l\'avenue de la Cote devant la Tour Indice, le passage à niveau de la République, Heurteloup, le Rapport-Annuel, et l\'arrivée devant le Siège Hors-Normes. La séance ferme quand tu passes la ligne.',
+    texte: 'Une course en ligne, de la rue Nationale au Siège Hors-Normes, en passant devant la Tour Indice. La séance ferme quand tu passes la ligne. Jean-Jaurès, Grammont, le quai du Cher, le passage à niveau de la République, Heurteloup : les rails sont glissants et le passage ne prévient pas.',
     boucle: false, tours: 1, prime: 1200, rayon: 56, ecart: 12, marge: 32, voies: [0.2, 0.5, 0.35], serre: 1, regard: 1,
     rivaux: ['jessy', 'bebert', 'kevin'],
     points: [
@@ -488,8 +490,8 @@ function replacer(c, p) {
 
 /* ---------- Les rivaux : suivi, abandon, arrivée, retour à la ville ---------- */
 const ABANDONS = {
-  ejecte: 'Sorti de sa voiture par la portière. Comme d\'un conseil d\'administration, sans le parachute.',
-  mort: 'Plus de pilote. La course continue. La ville aussi.',
+  ejecte: 'Éjecté de sa voiture. Il reste assis sur le trottoir, sonné, à chercher son téléphone.',
+  mort: 'Le pilote ne bougera plus. Personne n\'arrête la course.',
   detruite: 'Voiture en feu. Son assureur a raccroché avant la fin de la phrase.'
 };
 function majPilote(c, p, dt) {
@@ -564,17 +566,17 @@ function rendre(p) {
 const RAISONS = {
   dehors: 'Tu es descendu. Le Starter appelle ça une démission.',
   detruite: 'Ta voiture brûle. La mise aussi.',
-  loin: 'Tu t\'es perdu. Tours la nuit, ça arrive aux meilleurs, et à toi.',
+  loin: 'Tu t\'es perdu. Tours la nuit, ça arrive aux meilleurs. Et à toi.',
   mission: 'Le travail appelle. Le Starter garde la mise : c\'est le règlement, il vient de l\'écrire.'
 };
 const PODIUM = [
   'La rue paie cash. Le reste du monde paie à quatre-vingt-dix jours.',
   'Premier des perdants. Le Marché adore ce profil.',
-  'Sur le podium. Le podium, ici, c\'est un trottoir.',
-  'Dernier. Le Starter te tapote l\'épaule, avec pitié.'
+  'Troisième. Le podium, ici, c\'est un trottoir.',
+  'Dernier. Le Starter te tapote l\'épaule. Il a l\'air sincèrement désolé, c\'est pire.'
 ];
 const TITRES = ['Victoire', 'Deuxième', 'Troisième', 'Quatrième'];
-const DECOMPTE = { 3: 'Moteurs.', 2: 'Le Starter lève le bras.', 1: 'Personne ne regarde. Comme d\'habitude.' };
+const DECOMPTE = { 3: 'Moteurs.', 2: 'Le Starter lève le bras.', get 1() { return pioche(['Personne ne regarde. Comme d\'habitude.', 'Sur un balcon, quelqu\'un filme.', 'Le Starter ferme les yeux.']); } };
 
 function suivreJoueur(c, dt) {
   const j = M.joueur, v = j.vehicule && j.vehicule.conducteur === j ? j.vehicule : null;
@@ -626,7 +628,7 @@ function abandonner(c, raison) {
   else if (raison !== 'mort' && raison !== 'saisi') {
     annoncer('Abandon', RAISONS[raison], 2600);
     son('echec');
-    if (c.mise) notifier('Course perdue', 'Mise envolée : ' + euros(c.mise) + '. Le Starter la range dans sa chaussette.');
+    if (c.mise) notifier('Course perdue', 'Mise envolée : ' + euros(c.mise) + '. Le Starter la range dans sa chaussette, la gauche.');
   }
   terminer(c, { place: null, gain: -c.mise, abandon: true, raison, temps: c.chrono, prime: 0, mise: c.mise });
 }
@@ -688,11 +690,11 @@ export function lancerCourse(id, { mise = 0, fin } = {}) {
   if (def.nonVerifie) { def.erreurs = verifier(def); def.valide = !def.erreurs.length; def.nonVerifie = false; }
   const j = M.joueur;
   if (!j || j.mort || j.tombe) return false;
-  if (ETAT.enCours) { notifier('Pas ce soir', 'Une mission en cours. Le Starter ne court jamais deux lièvres à la fois.'); return false; }
+  if (ETAT.enCours) { notifier('Pas ce soir', 'Une mission en cours. Le Starter ne court pas deux lièvres à la fois. Toi non plus.'); return false; }
   if (!def.valide) { notifier('Circuit fermé', 'Travaux sur le tracé. Même les courses clandestines ont leurs arrêtés municipaux.'); return false; }
   const v = j.vehicule;
   if (!v || v.conducteur !== j) { notifier('Il te faut une voiture', 'Le Starter ne fait courir ni les piétons ni les passagers.'); return false; }
-  if (v.mod.velo) { notifier('Refusé', 'Un vélo de livraison. Le Starter a ri, puis il a dit non.'); return false; }
+  if (v.mod.velo) { notifier('Refusé', 'Un vélo de livraison. Le Starter a ri longtemps, puis il a dit non.'); return false; }
   if (v.detruit || v.feu > 0) { notifier('Refusé', 'Ta voiture fume. Reviens avec quelque chose qui démarre.'); return false; }
   mise = Math.max(0, Math.round(Number(mise) || 0));
   if (mise > ETAT.argent) { notifier('Mise refusée', 'On mise ce qu\'on a. Ce qu\'on doit, c\'est l\'affaire de la Banque du Sablier.'); return false; }
@@ -739,7 +741,7 @@ export function majCourse(dt) {
   if (c.phase === 'decompte') {
     const n = 3 - Math.floor(c.t);
     if (n >= 1 && n < c.compte) { c.compte = n; annoncer(String(n), DECOMPTE[n], 900); son('menu'); }
-    if (c.t >= 3) { c.phase = 'course'; c.t = 0; annoncer('Partez', 'Le premier qui freine paie la tournée.', 1100); son('klaxon', { duree: 0.6 }); }
+    if (c.t >= 3) { c.phase = 'course'; c.t = 0; annoncer('Partez', pioche(['Le premier qui freine paie la tournée.', 'Le bras tombe. Les pneus crient.', 'Go. Et pas de blessé, si possible.']), 1100); son('klaxon', { duree: 0.6 }); }
   } else if (c.phase === 'course') c.chrono += dt;
   for (const p of c.pilotes) majPilote(c, p, dt);
   suivreJoueur(c, dt);

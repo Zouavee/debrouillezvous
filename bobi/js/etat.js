@@ -1,5 +1,7 @@
 /* L'état de la partie : ce qui survit d'une session à l'autre (sauvegarde locale).
    L'argent, les armes, les relations, les choix, les morts sur la conscience. Tout a un prix. */
+// le bus seulement (monde.js ne dépend pas de l'état : pas d'import circulaire) ; « depense » sert aux commentaires
+import { bus } from './monde.js';
 // les essais automatiques (?essai) ont leur propre sauvegarde : ils n'écrasent jamais la partie d'un joueur
 const CLE = /[?&]essai\b/.test(location.search) ? 'bobi-sauvegarde-essai' : 'bobi-sauvegarde';
 
@@ -33,7 +35,7 @@ export function sauver(e = ETAT) { try { localStorage.setItem(CLE, JSON.stringif
 export function nouvellePartie() { ETAT = etatNeuf(); }
 export function effacer() { try { localStorage.removeItem(CLE); } catch (e) {} ETAT = etatNeuf(); }
 
-export function payer(n) { ETAT.argent -= n; if (ETAT.argent < 0) { ETAT.dette += -ETAT.argent; ETAT.argent = 0; } }
+export function payer(n) { ETAT.argent -= n; if (ETAT.argent < 0) { ETAT.dette += -ETAT.argent; ETAT.argent = 0; } bus.emit('depense', { n }); }
 export function gagner(n) {
   // la dette se rembourse d'abord, avec les intérêts : la Banque du Sablier ne dort jamais
   if (ETAT.dette > 0) { const r = Math.min(ETAT.dette, n); ETAT.dette -= r; n -= r; }

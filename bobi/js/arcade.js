@@ -14,10 +14,10 @@ const NOIR = '#020203', ENCRE = '#0d0e10', G3 = '#141518', G2 = '#2b2d31', GRIS 
 
 const PALIERS = {
   2: 'LA COTE S\'AFFOLE', 3: 'PARE-FEUX MOBILES', 4: 'KRACH EN COURS', 5: 'SCAN ANTIVIRUS',
-  6: 'TRACAGE ACTIF', 7: 'MARCHES EN PANIQUE', 8: 'PLUS RIEN NE TIENT', 9: 'FOND DU TROU'
+  6: 'TRACAGE ACTIF', 7: 'VENTE A DECOUVERT', 8: 'APPEL DE MARGE', 9: 'DEFAUT DE PAIEMENT'
 };
 const SIGLES = ['CAC', 'LBO', 'OPA', 'SICAV', 'HOLDING', 'DIVIDENDE', 'FONDS', 'INDICE'];
-const BANDEAU = ['SICAV DU SOIR', 'HOLDING DES HOLDINGS', 'INDICE DE LA PEUR', 'FONDS DE PENSION', 'DETTE DE MERCURE', 'TOUR INDICE', 'LOYERS DE TOURS', 'DIVIDENDE NET'];
+const BANDEAU = ['SICAV DU SOIR', 'HOLDING DES HOLDINGS', 'INDICE DE LA PEUR', 'FONDS DE PENSION', 'DETTE DE MERCURE', 'TOUR INDICE', 'LOYERS DE TOURS', 'DIVIDENDE NET', 'BANQUE DU SABLIER', 'PREBENDES PATRIMOINE', 'GROUPE REBOND', 'RILLETTES DE TOURS', 'VOUVRAY BRUT', 'PARAPLUIES', 'PINTE A PLUMEREAU'];
 
 /* ---------- Petits outils ---------- */
 const hasard = (a, b) => a + Math.random() * (b - a);
@@ -527,7 +527,7 @@ export function jouerArcade({ meilleur = 0, fin } = {}) {
     const g = Math.random() < 0.04 ? Math.round(hasard(-3, 3)) : 0;
     centre('BRAQUE', 23, 4, NUIT); centre('BRAQUE', 22, 4, OS);
     ctx.fillStyle = VERT; ecrire(ctx, 'INTERNET', Math.round(LW / 2 - largeur('INTERNET', 4) / 2) + g, 48, 4);
-    centre('UNE BORNE DBV', 74, 1, GRIS);
+    centre('UNE BORNE DBV. UN EURO LA PARTIE.', 74, 1, GRIS);
     centre('TU ES UN PAQUET. VOLE CE QUE TU PEUX.', 88, 1, OS);
     centre('€ ET COTES VERTES : BUTIN. FROLER : BONUS.', 98, 1, OS2);
     centre('PARE-FEUX, KRACHS ET SCANS : EVITE.', 106, 1, OS2);
@@ -557,8 +557,11 @@ export function jouerArcade({ meilleur = 0, fin } = {}) {
   function phraseFin() {
     if (!phrase) {
       const s = J.butin;
-      phrase = s < 1500 ? 'LA COTE NE T\'A MEME PAS REMARQUE.' : s < 5000 ? 'UN PETIT RETRAIT. ILS ONT MIS CA SUR LES FRAIS.'
-        : s < 12000 ? 'ILS ONT SENTI PASSER LE COURANT D\'AIR.' : s < 25000 ? 'LE CAC A TOUSSE. UN TRADER A PLEURE.' : 'BIENTOT ON BRAQUE INTERNET. POUR DE VRAI.';
+      phrase = pioche(s < 1500 ? ['LA COTE NE T\'A MEME PAS REMARQUE.', 'PAS MEME UNE LIGNE DANS LE RAPPORT.', 'ILS ONT CRU A UN PIGEON SUR LE CABLE.']
+        : s < 5000 ? ['UN PETIT RETRAIT. ILS ONT MIS CA SUR LES FRAIS.', 'DE QUOI PAYER UNE PINTE A PLUMEREAU. PRESQUE.']
+        : s < 12000 ? ['ILS ONT SENTI PASSER LE COURANT D\'AIR.', 'UN STAGIAIRE VA SE FAIRE ENGUEULER DEMAIN.']
+        : s < 25000 ? ['LE CAC A TOUSSE. UN TRADER A PLEURE.', 'REUNION DE CRISE A 8 H. CROISSANTS OFFERTS.']
+        : ['BIENTOT ON BRAQUE INTERNET. POUR DE VRAI.', 'LA TOUR INDICE A CLIGNOTE. TOUT TOURS L\'A VU.']);
     }
     return phrase;
   }

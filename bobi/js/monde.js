@@ -212,6 +212,21 @@ function peupler(dt) {
   // ceux qui sont trop loin s'en vont
   M.persos = M.persos.filter((p) => p === j || p.garde || p.vehicule || Math.hypot(p.x - jx, p.y - jy) < (p.mort ? 520 : 700));
   M.vehicules = M.vehicules.filter((v) => v.garde || v === j.vehicule || v.conducteur === j || Math.hypot(v.x - jx, v.y - jy) < 800 || v.passagers.some((p) => p.garde));
+  // un bouchon qui ne se résout pas : les voitures ordinaires coincées depuis longtemps disparaissent, mais
+  // seulement hors de l'écran (on ne voit jamais une voiture s'évaporer)
+  const cx = M.camera.x, cy = M.camera.y;
+  for (const v of M.vehicules) {
+    const ia = v.ia;
+    if (!ia || ia.mode !== 'circule' || ia.scenarise || v.garde || v.mienne || !v.conducteur || v.conducteur === j || v.conducteur.mission || v.passagers.length) continue;
+    if ((ia.arretT || 0) < 35 && (ia.boucles || 0) < 3) continue;
+    if (Math.abs(v.x - cx) < 280 && Math.abs(v.y - cy) < 180) continue;
+    v.supprimer = true; v.conducteur.supprimer = true;
+  }
+  if (M.vehicules.some((v) => v.supprimer)) {
+    const partis = new Set(M.vehicules.filter((v) => v.supprimer));
+    M.vehicules = M.vehicules.filter((v) => !partis.has(v));
+    M.persos = M.persos.filter((p) => !p.supprimer || p === j);
+  }
   for (const v of M.vehicules) if (v.conducteur && !M.persos.includes(v.conducteur)) M.persos.push(v.conducteur);
   // les conducteurs et passagers d'une voiture disparue s'en vont avec elle
   const restantes = new Set(M.vehicules);
@@ -307,6 +322,14 @@ bus.on('nuitRecommence', () => { jourDuMonde++; });
 
 /* ---------- Le pas de simulation ---------- */
 export const systemes = { joueur: null, ia: null, conduite: null, menace: null, missions: null, vie: null };
+const erreursIA = new Set();
+function erreurIA(e, err) {
+  const cle = (e.type || '?') + ':' + (e.ia && e.ia.mode) + ':' + (err && err.message);
+  if (erreursIA.has(cle)) return;
+  erreursIA.add(cle);
+  console.error('BOBI : comportement en erreur (' + cle + ')', err);
+  bus.emit('qa', { msg: 'comportement en erreur : ' + cle, x: e.x, y: e.y });
+}
 export function maj(dt) {
   M.dt = dt; M.t += dt;
   // l'horloge : une minute de jeu par seconde ; la nuit recommence à 5 h 59 (sauf à l'aube de la fin)
@@ -319,12 +342,16 @@ export function maj(dt) {
   for (const p of M.persos) {
     if (p === M.joueur || p.mort) { if (p.mort) { p.vx *= 0.8; p.vy *= 0.8; } continue; }
     if (p.vehicule) continue;
-    if (systemes.ia) systemes.ia(p, dt);
+    // un comportement qui plante ne fige pas la ville : le personnage s'arrête, la suite continue
+    if (systemes.ia) { try { systemes.ia(p, dt); } catch (err) { erreurIA(p, err); p.ia = { mode: 'immobile', base: { x: p.x, y: p.y } }; } }
   }
   for (const v of M.vehicules) {
-    if (v.conducteur && v.conducteur !== M.joueur && systemes.conduite) systemes.conduite(v, dt);
+    if (v.conducteur && v.conducteur !== M.joueur && systemes.conduite) { try { systemes.conduite(v, dt); } catch (err) { erreurIA(v, err); v.ia = { mode: 'arret' }; } }
     if (!v.conducteur && !v.detruit) v.cmd = { gaz: 0, dir: 0, frein: true };
     const choc = majPhysique(v, dt, obstacles);
+    // ceux qui sont à bord sont là où est la voiture (sinon les distances aux passagers étaient fausses)
+    if (v.conducteur && v.conducteur !== M.joueur) { v.conducteur.x = v.x; v.conducteur.y = v.y; }
+    for (const q of v.passagers) { q.x = v.x; q.y = v.y; }
     if (choc > 70) bus.emit('choc', { v, force: choc });
     // le feu, puis l'explosion
     if (v.mod.velo && v.pv <= 0 && !v.detruit) {
@@ -469,7 +496,8 @@ function objets() {
   const j = M.joueur;
   if (!j || j.mort || j.vehicule) return;
   for (const o of M.objets) {
-    if (o.pris || Math.hypot(o.x - j.x, o.y - j.y) > 9) continue;
+    // un objet de mission se prend de plus loin : posé contre un meuble, il était hors d'atteinte à 9 px
+    if (o.pris || Math.hypot(o.x - j.x, o.y - j.y) > (o.mission ? 20 : 11)) continue;
     o.pris = true;
     bus.emit('ramasse', o);
   }

@@ -334,3 +334,74 @@ Odile (rachetée, cachée, au foyer, internée, fâchée), Ivanka (avec lui, par
 - Toute conséquence annoncée existe dans le jeu, et toute conséquence du jeu a été annoncée quelque part.
 - Les conditions des fins ne reposent pas sur des compteurs invisibles, mais sur des actes que le joueur se rappelle avoir faits. Seul compteur assumé : les passants tués, que le téléphone affiche.
 - La pluie : chaque mission qui compte a une météo choisie. Le soleil n'existe que dans les fins.
+
+---
+
+## 13. Les voix : charte d'écriture des dialogues
+
+Cette partie fait foi pour toute réplique du jeu : missions, rue, radio, téléphone, compagnons.
+
+### Les règles
+
+1. **On écrit de l'oral, pas de la littérature.** Phrases courtes, présent, élisions quand on les entend (« t'es », « y a », « j'sais pas » avec parcimonie pour rester lisible), phrases qui s'arrêtent, qui repartent, qui se coupent. Un personnage peut répondre à côté, ne pas répondre, dire « quoi ? ».
+2. **Pas de punchline à chaque réplique.** Une vanne par échange, au maximum, et pas toujours. Les gens fatigués disent des choses plates. Les lâches bafouillent. Les cons disent des conneries sans le savoir. Si une phrase sonne comme une citation à mettre sur un mug, on la jette.
+3. **Pas de métaphore pompeuse, pas de philosophie de comptoir déguisée en profondeur.** Le sens passe par ce que les gens font et disent de concret : un loyer, une serrure, un chiffre, un plat froid, une portière.
+4. **La vulgarité est naturelle, jamais systématique.** Putain, merde, bordel, connard, enfoiré, ta gueule, fais chier : quand la situation le demande. Jamais d'insulte qui vise une origine, une religion, une orientation, un handicap, ni les travailleuses du sexe ou les toxicomanes, qui restent des personnes.
+5. **L'information d'abord.** Chaque briefing dit en clair, au moins une fois : qui demande, quoi faire, où, pourquoi, et ce qu'on risque. La couleur vient après. Un mystère est voulu ; une confusion est une faute d'écriture. Les objectifs à l'écran (champ `texte`) restent des consignes nettes, avec le bon lieu et la bonne touche.
+6. **La satire vient du décalage.** Les institutions (Tours Performance, le Conseil, la Conformité, la Banque du Sablier, Radio Dividende) parlent la langue des cabinets de conseil et des communiqués : un assassinat est une « restructuration », une expulsion une « optimisation de l'occupation », une disparition une « correction statistique », un mort un « départ non anticipé », la misère un « segment sous-performant ». Plus c'est violent, plus c'est dit calmement.
+7. **Une scène tragique reste tragique.** Pas de vanne dans l'expulsion d'Odile, dans la chambre 15, devant un mort qu'on aimait. À la rigueur une blague qui tombe à plat, et le silence qui suit.
+8. **Personne ne contredit l'état du jeu.** Une réplique qui évoque un événement passé vérifie qu'il a eu lieu (`C()`, `fait()`), et un mort, un parti, un absent ne parlent pas. Une réplique écrite au chapitre I ne doit pas savoir ce qu'on apprend au chapitre III.
+9. **Tours existe.** La Loire et le Cher, le pont Wilson, la place Plumereau, la rue Nationale, Jean-Jaurès et sa mairie, les Halles, la gare et Saint-Pierre-des-Corps, la cathédrale, les Prébendes, la guinguette au bord de la Loire en été, le tram, les rillettes, le vouvray, la tour Charlemagne, Joué-lès-Tours. On s'en sert comme décor quotidien, sans carte postale. La cité Rabelais, le Garage 15, la Tour Indice, la Cote et les enseignes du jeu sont inventés.
+10. **Typographie.** Pas de tiret cadratin, pas de point médian, pas de flèche. Guillemets français avec espaces. Une réplique tient en deux lignes de la boîte de dialogue (moins de 230 signes).
+
+### Le vocabulaire du monde, introduit dans cet ordre
+
+- **La cote** (chapitre I, mission 1) : un nombre sur 1000 que le Marché donne à chacun, recalculé chaque nuit à 4 h 15. Il décide du loyer, du crédit, de l'accès à la clinique, du droit de rester dans son logement.
+- **Le seuil** (chapitre I) : sous 300, on est « déprécié » : expulsable, plus de crédit, plus de soins non urgents.
+- **Le rachat de cote** (chapitre I) : payer pour remonter quelqu'un au-dessus du seuil. Légal, cher, et ça rend visible.
+- **Le Marché** (chapitre I, puis II) : le système qui calcule les cotes. Personne ne dit « l'algorithme ». On dit « le Marché », comme on dit « la météo ».
+- **Le CAC 40** (chapitre I) : la force de recouvrement privée de la ville, voitures noires, gyrophares verts. « CAC » pour Compagnie d'Assistance au Contentieux ; personne ne s'en souvient, tout le monde dit « le CAC 40 ». Leur indice de menace, c'est eux.
+- **Les soldés** (chapitre II) : ceux dont la cote est tombée à zéro. Décès administratif : vivants, mais plus rien n'est à leur nom.
+- **Le Registre et le Garde-fou** (chapitre II puis III) : l'origine du Marché, révélée par morceaux.
+- **Ciel Couvert** (chapitre II) : la pluie commandée. Indice d'abord, preuve à l'assemblée.
+
+### Les personnages, à l'oreille
+
+On doit reconnaître qui parle sans lire le nom.
+
+**Mercure** (26 ans). Insolent, imprévisible, sarcastique, brutal quand on le coince. Il blague pour ne pas répondre. Phrases courtes, souvent une question à la place d'une réponse. Quand il a mal, il pose une question pratique. Il ne dit jamais ce qu'il ressent ; il le fait. Mots de la cité sans caricature (« frère », « laisse tomber », « c'est mort », « sérieux ? »).
+> « Douze mille. Ouais. Je les ai pas sur moi, là. » / « Tu me fais la morale ou tu me files le flingue ? » / « Elle a dit ne viens pas. Alors je suis venu. C'est elle qui m'a élevé, elle sait comment je marche. »
+
+**L'Architecte, Bastien Roy** (55 ans). Ancien ingénieur de banque. Intelligent, cultivé, froid, pince-sans-rire. Il parle en phrases complètes, avec des chiffres exacts. Son humour : il décrit l'absurde avec précision et un mépris tranquille pour les imbéciles. Il dit « gamin » quand il a peur. Il ne finit jamais ses phrases sur Hélène.
+> « Douze mille quatre cents, exactement. Les quatre cents, c'est les frais de dossier. Ils facturent le formulaire qui te met à la rue. » / « Ne conduis pas comme ça devant moi. J'ai une hanche en titane et un sens esthétique. »
+
+**Ivanka** (31 ans). Spontanée, mordante, indépendante. Elle remet Mercure à sa place, ne marche pas dans son numéro de dur, jure en français et parfois en bulgare (« Да бе », « майна » à éviter dans le texte affiché : on écrit les jurons en français), cite des proverbes de Baba Rada qu'elle invente à moitié. Elle est drôle sans le chercher. Sa tendresse ne se dit pas, elle se fait.
+> « T'as fini de jouer au cow-boy ? Y a une dame qui dort dans la Clio, là. Baisse ta musique. » / « Baba Rada dit qu'un homme qui conduit vite a peur d'arriver. Je sais pas si c'est vrai. Ralentis quand même. »
+
+**Le Liquidateur, Marc Vautrin** (48 ans). Peu bavard, inquiétant, professionnel. Vocabulaire de guichet et de comptable : solder, position, écriture, clôture. Phrases sans adjectif. Il ne menace jamais, il informe. Chaque réplique pèse ; il n'en dit jamais trois quand une suffit.
+> « Vous êtes sur ma liste depuis mardi. Je voulais vous le dire en personne. » / « Je ne tire pas sur les gens. Je solde des positions. Le résultat est le même, mais j'ai une mutuelle. »
+
+**Le Courtier, Lucien Mabire** (50 ans). Opportuniste, vulgaire, beau parleur. Il négocie tout, y compris sa propre vie. Jargon d'affaires appliqué à tout (« un départ non anticipé », « on va sécuriser ta position », « en toute transparence »), mélangé à des grossièretés de marché aux bestiaux. Il appelle Mercure « associé ». Il ne dit jamais non : il dit « on va regarder ».
+> « Associé ! T'as une gueule de déficit, ce soir. Assieds-toi, je te fais un prix sur ta propre mort. » / « Un contrat, c'est un mot gentil pour dire qu'un connard paie un autre connard. Toi, t'es le deuxième. »
+
+**Le Président, Henri Daubrac** (61 ans). Courtois, déshumanisé, hypocrite par politesse. Il parle des catastrophes en indicateurs, dit « nous » pour la ville, ne ment jamais et choisit l'ordre des vérités. Ancien directeur d'hôpital : il a fermé les urgences, et il en parle comme d'un deuil personnel.
+> « Quatre cent douze expulsions ce trimestre. C'est un bon chiffre. Il était de six cents avant le Marché, et personne ne les comptait. » / « Asseyez-vous. Vous voulez un café ? Il est à 2 euros, même pour moi. C'est important, l'exemplarité. »
+
+**Sacha** (27 ans). Nerveux, maladroit, attachant. Il se justifie sans arrêt, parle trop quand il est coupable, revient toujours à l'enfance (« le toboggan de Rabelais », « la pince à démarrer ») et à sa mère (« la daronne »). Il commence ses phrases par « Non mais » et « Attends, attends ».
+> « Non mais attends, attends. Tu crois que j'ai choisi ? Ma daronne était à 290. À deux cent quatre-vingt-dix, frère. »
+
+**Odile** (62 ans, la mère). Elle parle de choses concrètes (le radiateur, le prix du pain, le chat de la voisine) pour ne pas pleurer. Elle appelle son fils « Mercure » comme on dit « monsieur ». Elle refuse l'argent sale et elle sait d'où il vient.
+> « T'as mangé ? Non. Évidemment. Assieds-toi. Ça sent quoi, cet argent ? »
+
+**Hélène, le Fantôme** (54 ans). Par cabine, coupée avant la fin. Précise, froide, sans politesse, elle cite *Article 15*. Elle manipule et ne s'en cache pas.
+
+**Le Comptable.** Sec, factures pour tout, « tout se paie ». **Dédé** (casse) : bourru, ne pose pas de questions, parle des voitures comme de bêtes. **La Duchesse** : lucide, cash, tendre avec les filles, impitoyable avec les clients. **Le Prophète** : ancien prof d'éco soldé, prédit la pluie avec les cours de Bourse, a raison. **Momo** (le Byzance), **Jeanine** (tabac), **Fatou** (banque alimentaire), **Awa** (infirmière de nuit), **Baba Rada**, **Malika** (mère de Sacha), **Maître Brémond** (huissier), **Montaigu-Sablier** (banquier) : chacun a une obsession, une fatigue et une façon de dire bonsoir.
+
+**Les institutions** (Tours Performance, Radio Dividende, communiqués du Marché, drones, pubs, enseignes) : ton de communiqué, calme, positif, inhumain. La blague, c'est que c'est sérieux.
+
+### Les canaux
+
+- **Scène** (`parler`, `dialogue`) : conversation complète, bandes noires.
+- **Aparté** (bulle d'un personnage de l'histoire, compagnon en voiture ou à pied) : une ou deux phrases, jamais pendant une scène, jamais pour un absent.
+- **À distance** (`appel`, radio, téléphone) : on n'entend que la voix ; pas de description de geste.
+- **Bulles de rue** : une phrase, des gens qui vivent leur vie et ne savent pas qu'ils sont dans un jeu.

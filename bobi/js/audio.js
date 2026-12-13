@@ -74,6 +74,15 @@ function bip(t, freq, duree, vol, type = 'square', vers = sfx, glisse) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + duree);
   o.connect(g); g.connect(vers); o.start(t); o.stop(t + duree + 0.02);
 }
+// une détonation en trois couches : le claquement (aigu, très court), le coup dans la poitrine (une basse qui
+// tombe), et la traîne qui revient des façades, avec un écho de rue un peu après
+function detonation(t, k, o) {
+  const v = (0.92 + Math.random() * 0.16) * k;
+  bruit(t, o.claque || 0.05, o.aigu || 3200, 0.7, (o.force || 1) * 1.15 * v, 'highpass');
+  bip(t, o.basse || 140, o.corps || 0.14, (o.force || 1) * 0.95 * v, 'sine', sfx, o.chute || 42);
+  bruit(t, o.traine || 0.35, o.grave || 1100, 0.6, (o.force || 1) * 0.75 * v, 'lowpass', sfx, 0.25);
+  if (o.echo !== false) bruit(t + (o.retard || 0.11), (o.traine || 0.35) * 1.3, 700, 0.5, (o.force || 1) * 0.28 * v, 'lowpass', sfx, 0.3);
+}
 // le volume selon la distance au joueur
 function proximite(x, y, portee = 500) {
   if (x == null || !M.joueur) return 1;
@@ -85,12 +94,12 @@ export function son(nom, o = {}) {
   const t = ac.currentTime, k = o.x != null ? proximite(o.x, o.y, o.portee) : 1;
   if (k <= 0.01) return;
   switch (nom) {
-    case 'dissuasif': bruit(t, 0.18, 1800, 0.7, 0.9 * k, 'lowpass', sfx, 0.2); bip(t, 160, 0.08, 0.3 * k, 'square', sfx, 50); break;
-    case 'liquidite': bruit(t, 0.09, 2400, 0.8, 0.55 * k, 'lowpass', sfx, 0.3); bip(t, 220, 0.05, 0.15 * k, 'square', sfx, 80); break;
-    case 'pompe': bruit(t, 0.4, 1200, 0.6, 1.1 * k, 'lowpass', sfx, 0.15); bip(t, 90, 0.2, 0.5 * k, 'sawtooth', sfx, 35); bruit(t + 0.32, 0.08, 3000, 3, 0.25 * k); bruit(t + 0.45, 0.06, 2500, 3, 0.25 * k); break;
-    case 'opa': bruit(t, 0.7, 900, 0.5, 0.7 * k, 'lowpass', sfx, 0.4); break;
+    case 'dissuasif': detonation(t, k, { force: 1.05, aigu: 3000, basse: 150, corps: 0.13, traine: 0.38, grave: 1200 }); break;
+    case 'liquidite': detonation(t, k, { force: 0.8, claque: 0.035, aigu: 3600, basse: 190, corps: 0.07, traine: 0.16, grave: 1500, retard: 0.08 }); break;
+    case 'pompe': detonation(t, k, { force: 1.45, claque: 0.07, aigu: 2400, basse: 105, corps: 0.26, chute: 32, traine: 0.7, grave: 900, retard: 0.14 }); bruit(t + 0.42, 0.08, 3000, 3, 0.3 * k); bruit(t + 0.55, 0.06, 2500, 3, 0.3 * k); break;
+    case 'opa': detonation(t, k, { force: 1.1, claque: 0.08, aigu: 1800, basse: 90, corps: 0.3, chute: 30, traine: 0.9, grave: 800, retard: 0.16 }); bruit(t, 0.9, 900, 0.5, 0.6 * k, 'lowpass', sfx, 0.4); break;
     case 'brouilleur': bip(t, 80, 0.8, 0.4 * k, 'sine', sfx, 1800); bip(t, 1200, 0.6, 0.15 * k, 'square', sfx, 60); break;
-    case 'explosion': bruit(t, 1.6, 600, 0.5, 1.4 * k, 'lowpass', sfx, 0.08); bip(t, 60, 0.9, 0.8 * k, 'sine', sfx, 25); break;
+    case 'explosion': bruit(t, 0.08, 2600, 0.7, 1.3 * k, 'highpass'); bruit(t, 2.0, 650, 0.5, 1.9 * k, 'lowpass', sfx, 0.08); bip(t, 62, 1.2, 1.3 * k, 'sine', sfx, 22); bruit(t + 0.18, 2.2, 400, 0.5, 0.6 * k, 'lowpass', sfx, 0.2); break;
     case 'impact': bruit(t, 0.05, 3500, 2, 0.25 * k); break;
     case 'impactChair': bruit(t, 0.08, 500, 1, 0.4 * k, 'lowpass'); break;
     case 'cliquetis': bip(t, 1800, 0.03, 0.2, 'square'); break;
@@ -264,12 +273,19 @@ function kick(t, v) { bip(t, 150, 0.32, v, 'sine', musique, 40); }
 
 /* ---------- L'autoradio ---------- */
 export const radio = { station: 'dbv', el: null, source: null, filtre: null };
+// DBV Radio, dans la voiture : la musique de la radio du site (le Freestyle CAC40 et les sons ajoutés au studio),
+// rien d'autre. Ni jingle ni voix de synthèse entre les morceaux : on écoute la musique.
+const FREESTYLE = { src: '/assets/audio/freestyle-cac40.mp3', nom: 'Freestyle CAC40, Mercure B101' };
+let catalogue = [FREESTYLE];
+fetch('/api/radio/sons', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+  const sons = d && Array.isArray(d.sons) ? d.sons.filter((x) => x && x.fichier && x.duree > 0 && x.genre !== 'emission') : [];
+  if (sons.length) catalogue = [FREESTYLE, ...sons.map((x) => ({ src: x.fichier, nom: (x.titre || 'Sans titre') + (x.artiste ? ', ' + x.artiste : '') }))];
+}).catch(() => {});
 const STATIONS = {
-  dbv: { nom: 'DBV Radio', liste: () => ['/assets/audio/freestyle-cac40.mp3', ...Array.from({ length: 14 }, (_, i) => `/radio/jingles/dbv-radio-${i + 1}.m4a`)], jingles: true },
-  dividende: { nom: 'Radio Dividende', liste: () => Array.from({ length: 12 }, (_, i) => `audio/dividende-${i + 1}.m4a`) },
+  dbv: { nom: 'DBV Radio', liste: () => catalogue },
   silence: { nom: 'Radio Silence', liste: () => [] }
 };
-const ORDRE_RADIO = ['dbv', 'dividende', 'silence'];
+const ORDRE_RADIO = ['dbv', 'silence'];
 bus.on('radioSuivante', () => { const i = ORDRE_RADIO.indexOf(radio.station); radio.station = ORDRE_RADIO[(i + 1) % ORDRE_RADIO.length]; radio.change = true; });
 bus.on('entre', () => { radio.change = true; });
 bus.on('sort', () => { if (radio.el) radio.el.pause(); M.radioNom = ''; });
@@ -300,9 +316,10 @@ function majRadio() {
 }
 function suivant(direct) {
   if (!file.length) file = melanger(STATIONS[radio.station].liste());
-  const src = file.shift();
-  if (!src) return;
-  radio.el.src = src;
+  const m = file.shift();
+  if (!m) return;
+  radio.el.src = m.src;
+  M.radioNom = STATIONS[radio.station].nom + ' : ' + m.nom;
   radio.el.currentTime = 0;
   // on tombe en cours de morceau, comme une vraie radio
   if (direct === true) radio.el.addEventListener('loadedmetadata', function f() { radio.el.removeEventListener('loadedmetadata', f); if (radio.el.duration > 30) radio.el.currentTime = Math.random() * radio.el.duration * 0.6; }, { once: true });

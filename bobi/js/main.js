@@ -20,6 +20,9 @@ import { majEvenements, brancher as brancherEvenements } from './evenements.js';
 import { majQuartier, brancher as brancherQuartier } from './quartier.js';
 import { majLieux, brancher as brancherLieux } from './lieux.js';
 import { majCourse, annulerCourse } from './courses.js';
+import { majProgression } from './progression.js';
+import { majCommuniques, brancher as brancherCommuniques } from './communiques.js';
+import { majCommentaires, brancher as brancherCommentaires } from './commentaires.js';
 
 const $ = (s) => document.getElementById(s);
 const toile = $('ecran');
@@ -38,12 +41,31 @@ function demarrer() {
   systemes.conduite = majConduite;
   systemes.menace = majMenace;
   systemes.missions = (dt) => histoire.maj(dt);
-  systemes.vie = (dt) => { majVie(dt); if (JEU.etat === 'jeu') { majEvenements(dt, !!histoire.R.mission); majQuartier(dt, !!histoire.R.mission); majLieux(dt, !!histoire.R.mission); majCourse(dt); } };
+  // la vie de la ville : chaque système est isolé, une erreur dans l'un (une scène de rue, un commerce) ne doit
+  // ni figer le jeu ni empêcher les autres de tourner ; elle est notée une fois dans la console
+  const isoler = (nom, f) => { try { f(); } catch (err) { if (!isoler.vus.has(nom)) { isoler.vus.add(nom); console.error('BOBI : système « ' + nom + ' » en erreur', err); } } };
+  isoler.vus = new Set();
+  systemes.vie = (dt) => {
+    const mis = !!histoire.R.mission;
+    isoler('vie', () => majVie(dt));
+    if (JEU.etat !== 'jeu') return;
+    isoler('evenements', () => majEvenements(dt, mis));
+    isoler('quartier', () => majQuartier(dt, mis));
+    isoler('lieux', () => majLieux(dt, mis));
+    isoler('courses', () => majCourse(dt));
+    isoler('progression', () => majProgression(dt, mis));
+    isoler('communiques', () => majCommuniques(dt, mis));
+    isoler('commentaires', () => majCommentaires(dt, mis));
+  };
   brancherVie({ parler: histoire.dire });
   brancherEvenements({ parler: histoire.dire });
   // un mini-jeu (billard, arcade) recouvre l'écran : la ville s'arrête derrière
   brancherLieux({ parler: histoire.dire, differer: histoire.differer, ecranMini: (oui) => { if (oui) { JEU.ecran = 'mini'; M.pause = true; E.relacher(); } else if (JEU.ecran === 'mini') { JEU.ecran = null; M.pause = false; E.relacher(); } } });
   brancherQuartier({ parler: histoire.dire, compagnons: () => histoire.R.compagnons || {}, enScene: () => histoire.enDialogue(), differer: histoire.differer });
+  // les communiqués des institutions : jamais sur un écran, un menu ou une scène
+  brancherCommuniques({ libre: () => !JEU.ecran && !histoire.enDialogue() && !histoire.R.mission });
+  // les compagnons commentent ce que fait Mercure : jamais en scène, jamais sur le bavardage de voiture
+  brancherCommentaires({ R: () => histoire.R, enScene: () => histoire.enDialogue(), bavardDans: () => histoire.bavardDans(), ecran: () => JEU.ecran });
   histoire.init({ JEU, ouvrirEcran, fermerEcrans, retourTitre });
   // le joueur existe dès l'écran titre : la ville tourne derrière le titre
   creerJoueur(lieux.jeanJaures.x, lieux.jeanJaures.y + 40);
@@ -144,13 +166,22 @@ function ouvrirEcran(id) {
   E.relacher();
   if (id === 'commandes') remplirCommandes();
   if (id === 'carte') dessinerGrandeCarte($('grandeCarte'));
-  if (id === 'pause') menu('menuPause', [
-    ['Reprendre', () => fermerEcrans()],
-    ['Carte', () => ouvrirEcran('carte')],
-    ['Commandes', () => ouvrirEcran('commandes')],
-    ['Son : ' + (audio.etat.coupe ? 'coupé' : 'actif'), () => { audio.basculerSon(); ouvrirEcran('pause'); }],
-    ['Sauvegarder et quitter', retourTitre]
-  ]);
+  if (id === 'pause') {
+    // pendant une mission, une porte de secours : reprendre au dernier point de contrôle, ou laisser tomber
+    const mi = histoire.enMission();
+    const secours = mi ? [
+      [mi.point ? 'Reprendre au dernier point de contrôle' : 'Recommencer la mission', () => { fermerEcrans(); histoire.secours('point'); }],
+      ['Abandonner « ' + mi.titre + ' »', () => { fermerEcrans(); histoire.secours('abandon'); }]
+    ] : [];
+    menu('menuPause', [
+      ['Reprendre', () => fermerEcrans()],
+      ['Carte', () => ouvrirEcran('carte')],
+      ['Commandes', () => ouvrirEcran('commandes')],
+      ...secours,
+      ['Son : ' + (audio.etat.coupe ? 'coupé' : 'actif'), () => { audio.basculerSon(); ouvrirEcran('pause'); }],
+      ['Sauvegarder et quitter', retourTitre]
+    ]);
+  }
 }
 function fermerEcrans(garderPause) {
   for (const id of ['pause', 'commandes', 'carte', 'telephone']) $(id).hidden = true;
@@ -246,7 +277,11 @@ bus.on('ramasse', (o) => {
   if (o.type === 'tampon') {
     ETAT.tampons.push(o.n);
     const n = ETAT.tampons.length;
-    notifier('Tampon Article 15 : ' + n + ' / 15', n === 15 ? 'Tous. Quelqu\'un, quelque part, vient de perdre un pari.' : 'Il y en a d\'autres. Cherche là où personne ne regarde.', { vert: true });
+    const motTampon = n === 15 ? 'Tous. Quelqu\'un, quelque part, vient de perdre un pari.'
+      : n === 1 ? 'Un tampon vert, à hauteur d\'enfant : « Article 15 ». Il y en a d\'autres, là où personne ne regarde.'
+        : n === 14 ? 'Plus qu\'un. Le dernier est toujours le mieux caché.'
+          : ['Il y en a d\'autres. Cherche là où personne ne regarde.', 'Encore un. Quelqu\'un les a posés un par un, il y a longtemps.', 'Un de plus. Le Conseil les fait effacer. Pas assez vite.'][Math.floor(H() * 3)];
+    notifier('Tampon Article 15 : ' + n + ' / 15', motTampon, { vert: true });
     bus.emit('tampon', { n });
     sauverPartie();
     return;
@@ -254,9 +289,9 @@ bus.on('ramasse', (o) => {
   if (o.type === 'caisse') {
     ETAT.caisses.push(o.cle);
     const [quoi, arme] = o.contenu.split(':');
-    if (quoi === 'munitions') { for (const k in ETAT.armes) if (ARMES[k].chargeur) ETAT.armes[k].reserve += ARMES[k].chargeur * 2; notifier('Munitions', 'De quoi tenir une réunion de plus.'); }
-    if (quoi === 'soin') { j.pv = j.pvMax; notifier('Trousse de soins', 'Pansements, alcool, et un ticket de caisse de la pharmacie de garde.'); }
-    if (quoi === 'blindage') { j.blindage = 100; notifier('Gilet pare-balles', 'Il a appartenu à quelqu\'un. Il n\'en a plus besoin.'); }
+    if (quoi === 'munitions') { for (const k in ETAT.armes) if (ARMES[k].chargeur) ETAT.armes[k].reserve += ARMES[k].chargeur * 2; notifier('Munitions', H() < 0.5 ? 'De quoi tenir une réunion de plus.' : 'Une boîte de cartouches sous une bâche. Quelqu\'un comptait revenir.'); }
+    if (quoi === 'soin') { j.pv = j.pvMax; notifier('Trousse de soins', H() < 0.5 ? 'Pansements, alcool, et un ticket de caisse de la pharmacie de garde.' : 'Une trousse de secours. Sur le couvercle, au feutre : « remboursé à 0 % ».'); }
+    if (quoi === 'blindage') { j.blindage = 100; notifier('Gilet pare-balles', H() < 0.5 ? 'Il a appartenu à quelqu\'un. Il n\'en a plus besoin.' : 'Un gilet du CAC 40. L\'étiquette dit « propriété de la Compagnie ». Plus maintenant.'); }
     if (quoi === 'arme') donnerArme(arme, ARMES[arme].chargeur * 3);
     sauverPartie();
     return;
@@ -298,12 +333,16 @@ const MORT = {
   mission: [
     'On rembobine. Armes, argent, munitions : tout est comme avant. Toi aussi, à peu près.',
     'Le Marché ne croit pas aux fantômes. Il a tort. Retour au dernier point.',
-    'Mort, mais pas encore rentable pour eux. On reprend où ça a dérapé.'
+    'Mort, mais pas encore rentable pour eux. On reprend où ça a dérapé.',
+    'Décès constaté, dossier suspendu. Reprise au dernier point de contrôle, sans frais de dossier.',
+    'Départ non anticipé refusé. Retour au dernier point, avec tes affaires.'
   ],
   libre: [
     'Tu te réveilles un peu plus tôt dans la nuit. Personne n\'a rien vu. Personne ne regarde jamais.',
-    'La ville t\'a recraché. Elle ne digère pas les pauvres, elle les rumine.',
-    'Retour en arrière. Ton portefeuille n\'a rien remarqué. Ton dos, si.'
+    'Retour en arrière. Ton portefeuille n\'a rien remarqué. Ton dos, si.',
+    'Le Registre t\'avait noté décédé. Erreur de saisie, corrigée. Tu repars d\'un peu plus tôt.',
+    'La Clinique du Rebond a refusé ta prise en charge, faute de cote. Tu t\'es relevé tout seul, un peu plus tôt, un peu plus loin.',
+    'Un trou noir, puis le bruit de la pluie. Tu es debout, un peu plus tôt dans la nuit, là où c\'était calme.'
   ]
 };
 bus.on('arrete', () => {
@@ -315,9 +354,16 @@ bus.on('arrete', () => {
   const enMission = histoire.gelerMission();
   const amende = enMission ? 0 : Math.max(200, Math.round(ETAT.argent * 0.15));
   $('mTitre').textContent = 'Saisi';
-  $('mTexte').textContent = enMission
-    ? 'Garde à vue, quarante minutes. L\'avocat de l\'Architecte a trouvé un vice de forme. On reprend au dernier point.'
-    : 'Mise en examen pour trouble à l\'ordre financier. Amende : ' + amende + ' €. Le juge a rigolé. Tes armes, on te les rend : elles sont déclarées au nom d\'une société écran.';
+  const saisie = enMission ? [
+    'Garde à vue, quarante minutes. L\'avocat de l\'Architecte a trouvé un vice de forme. On reprend au dernier point.',
+    'Garde à vue. Le procès-verbal a été rédigé sur le mauvais formulaire. Libéré pour vice de forme : reprise au dernier point.',
+    'Contrôle de solvabilité, une heure dans une berline noire. Le logiciel a planté avant la fin. Reprise au dernier point.'
+  ] : [
+    'Mise en examen pour trouble à l\'ordre financier. Amende : ' + amende + ' €. Le juge a rigolé. Tes armes, on te les rend : elles sont déclarées au nom d\'une société écran.',
+    'Comparution immédiate au tribunal de commerce. Amende : ' + amende + ' €, prélevée à la source. Le greffier t\'a remercié pour ta contribution. Tu ressors par le palais de justice.',
+    'Procédure simplifiée : ' + amende + ' € d\'amende, pas d\'audience, pas de juge. Le Marché a tranché. Tu ressors du palais de justice, libre et plus léger.'
+  ];
+  $('mTexte').textContent = saisie[Math.floor(H() * saisie.length)];
   $('ecranMort').hidden = false;
   differer(3.2, () => {
     if (M.joueur !== j) return;
@@ -345,21 +391,30 @@ function renaitre(x, y) {
 // la nuit recommence : un jour de plus, le loyer, les intérêts de la dette
 bus.on('nuitRecommence', () => {
   ETAT.jour++;
-  if (ETAT.dette > 0) { const i = Math.ceil(ETAT.dette * 0.04); ETAT.dette += i; notifier('Banque du Sablier', 'Intérêts de la nuit : ' + i + ' €. Votre dette vous remercie de votre fidélité.', { de: 'Banque du Sablier' }); }
-  if (ETAT.loyer > 0 && ETAT.jour % 3 === 0) { payer(ETAT.loyer); notifier('Loyer', ETAT.loyer + ' € prélevés. Le propriétaire ne répond pas au téléphone, mais il prélève.'); }
-  annoncer('La nuit recommence', 'Il est 22 h. Il pleut toujours. Nuit ' + ETAT.jour + '.');
+  const un = (l) => l[Math.floor(H() * l.length)];
+  if (ETAT.dette > 0) { const i = Math.ceil(ETAT.dette * 0.04); ETAT.dette += i; notifier('Relevé de nuit', un(['Intérêts de la nuit : ' + i + ' €. Votre dette vous remercie de votre fidélité.', 'Intérêts de la nuit : ' + i + ' €. Votre dette s\'élève désormais à ' + ETAT.dette + ' €. Elle grandit bien.', 'Recalcul de 4 h 15 : ' + i + ' € d\'intérêts. Nous restons à vos côtés, quoi qu\'il vous en coûte.']), { de: 'Banque du Sablier' }); }
+  if (ETAT.loyer > 0 && ETAT.jour % 3 === 0) { payer(ETAT.loyer); notifier('Loyer', un([ETAT.loyer + ' € prélevés. Le propriétaire ne répond pas au téléphone, mais il prélève.', ETAT.loyer + ' € prélevés pour trois nuits. Le chauffage n\'est pas compris. La pluie sur le balcon non plus.', 'Loyer prélevé : ' + ETAT.loyer + ' €. Votre ponctualité a été notée.']), { de: 'Prébendes Patrimoine' }); }
+  // il ne pleut plus que si la fin l'a arrêtée
+  const pluie = !ETAT.fin || ETAT.fin === 'rachat' || ETAT.fin === 'krach';
+  annoncer('La nuit recommence', (pluie ? un(['Il est 22 h. Il pleut toujours.', 'Il est 22 h. Il pleut, évidemment.', 'Il est 22 h. La pluie a repris, à l\'heure.']) : 'Il est 22 h. Il ne pleut plus.') + ' Nuit ' + ETAT.jour + '.');
   sauverPartie();
 });
 
 // les répliques de Mercure, de temps en temps
 bus.on('renverse', ({ v, p }) => { if (v.conducteur === M.joueur && p.faction === 'civil' && H() < 0.25) bulle(M.joueur, MERCURE.ecrase[Math.floor(H() * MERCURE.ecrase.length)]); });
 bus.on('menaceMonte', ({ niveau }) => { if (niveau >= 3 && H() < 0.5) bulle(M.joueur, MERCURE.menace[Math.floor(H() * MERCURE.menace.length)]); });
-bus.on('filature', () => notifier('Sous surveillance', 'Une berline noire te suit depuis trois rues. Pas de gyrophare. Elle n\'en a pas besoin.'));
+bus.on('filature', () => notifier('Sous surveillance', [
+  'Une berline noire te suit depuis trois rues. Pas de gyrophare. Elle n\'en a pas besoin.',
+  'Une berline de la Conformité roule dans ton sillage, à distance réglementaire. Change de rue, change de tenue, ou passe à la Laverie.',
+  'Phares dans le rétro, toujours les mêmes. La Conformité ne te poursuit pas. Elle t\'accompagne.'
+][Math.floor(H() * 3)]));
 bus.on('menaceZero', () => { if (JEU.etat === 'jeu' && H() < 0.6) bulle(M.joueur, MERCURE.perdu[Math.floor(H() * MERCURE.perdu.length)]); });
 
 /* ---------- Pour les essais ---------- */
-if (/[?&](dev|essai)\b/.test(location.search)) {
+if (/[?&](dev|essai|debug)\b/.test(location.search)) {
   window.BOBI = { get ETAT() { return ETAT; }, M, E, MENACE, JEU, etape, maj, lancer, histoire, audio, souris, ecran, ajouterVehicule, ajouterPerso, entrer, sortir, donnerArme, creerJoueur, lieux, ctrl };
+  // le contrôle qualité : calque F9, tests d'accessibilité et de structure (BOBI.qa)
+  import('./qa.js').then((q) => { window.BOBI.qa = q.qa; }).catch((e) => console.error('BOBI : qa.js', e));
 }
 
 demarrer();

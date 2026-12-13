@@ -9,6 +9,7 @@ import { ETAT, payer, relation } from './etat.js';
 import { notifier } from './hud.js';
 import { MENACE } from './menace.js';
 import { H } from './util.js';
+import { sorteDebloquee } from './deblocages.js';
 
 // branchés par main : parler() et l'état des compagnons viennent de l'histoire (pas d'import circulaire)
 const crochets = { parler: () => {}, compagnons: () => ({}), enScene: () => false, differer: (t, f) => setTimeout(f, t * 1000) };
@@ -65,16 +66,26 @@ function solde(b) {
 }
 const AFFICHES = [
   'Fermeture définitive. Cote du gérant insuffisante. Le bail est repris par un acteur plus performant.',
-  'Liquidation totale. Tout doit disparaître. Tout a déjà disparu.',
   'Fermé pour dépréciation. Merci pour votre fidélité. Elle n\'a pas été prise en compte dans le calcul.',
-  'Local disponible. Loyer indexé sur la cote du quartier. Renseignements : Tours Performance.'
+  'Local disponible. Loyer indexé sur la cote du quartier. Renseignements : Prébendes Patrimoine.',
+  'Liquidation avant fermeture. Les étagères sont à vendre. Le comptoir aussi. Faites une offre.',
+  'On a fermé. On a essayé. Merci à ceux qui mettaient cinq étoiles. Les autres, on vous connaît.',
+  'Avis de dépréciation n° 4471-B. Établissement radié des commerces actifs. Toute réclamation est irrecevable.',
+  'Fermé. Les clés sont chez Maître Brémond, huissier, rue Nationale. Il ouvre à 9 h. Nous, on ne rouvre plus.'
 ];
 function affiche(b) {
-  if (b.nomme === 'byzance') return 'Le Byzance. Fermé. Cote du gérant : 288. Seuil de viabilité du quartier : 300. Merci à nos fidèles clients depuis 1998. On a gardé la broche. Momo.';
+  if (b.nomme === 'byzance') return 'Le Byzance. Fermé pour dépréciation. Cote du gérant : 288. Seuil : 300. Note moyenne de nos livreurs : 3,9. Vingt-huit ans. Merci à tous. Pas à tous. La broche reste en vitrine. Momo.';
   return AFFICHES[b.id % AFFICHES.length];
 }
 
-const DERNIER_VERRE = ['On ferme. Je t\'offre le dernier, et après dehors.', 'C\'est l\'heure. La Cote contrôle nos horaires, maintenant. Elle contrôle tout.', 'Dernier verre. Pas parce que je t\'aime bien. Parce que je veux rentrer.', 'On baisse le rideau. Finis ton verre, je compte les chaises.'];
+const DERNIER_VERRE = [
+  'On ferme. Je te mets le dernier, et après, dehors.',
+  'C\'est l\'heure. Mes horaires sont dans ma cote, maintenant. Si je ferme tard, je perds des points.',
+  'Dernier verre. C\'est pas que je t\'aime bien. C\'est que je veux rentrer.',
+  'On baisse le rideau. Finis ton verre, je compte les chaises.',
+  'Allez. Y a bien un lit quelque part qui t\'attend. Ou un canapé. Ou une voiture.',
+  'Je ferme. Si t\'as nulle part où aller, le Terminus ferme plus tard. Moi, je vais me coucher.'
+];
 function changer(b, ferme, s) {
   const fermeture = ferme && !b.ferme;
   b.ferme = ferme; b.solde = s;
@@ -87,7 +98,7 @@ function changer(b, ferme, s) {
   if (M.dedans === b) {
     // Mercure est au comptoir : on lui laisse le temps de finir
     const patron = M.persos.find((q) => q.batiment === b && q.type === 'commercant' && !q.mort);
-    if (patron) bulle(patron, s ? 'C\'est fini. Pas pour ce soir : pour de bon. Prends ce que tu veux, ça part à la benne.' : choisir(DERNIER_VERRE), 4.5);
+    if (patron) bulle(patron, s ? choisir(['C\'est fini. Pas pour ce soir : pour de bon. Prends ce que tu veux, ça part à la benne.', 'Ils ont recalculé. C\'est le dernier verre que je sers ici. Je te l\'offre, il est à personne, maintenant.', 'Le courrier est arrivé ce matin. Fermeture. Prends une bouteille, prends-en deux, tout part à la benne.']) : choisir(DERNIER_VERRE), 4.5);
     b.dernierVerre = M.t + 9;
   } else depeupler(b);
 }
@@ -103,7 +114,7 @@ function dehors(b, j) {
   if (M.t - tRefus > 3) {
     tRefus = M.t;
     const o = horaires(b);
-    notifier(b.nom || 'Fermé', b.solde ? 'Rideau de fer, cadenas, une affiche scotchée. Ça ne rouvrira pas.' : 'Rideau baissé. Ouvre à ' + ecrireHeure(o ? o[0] : 22) + '.');
+    notifier(b.nom || 'Fermé', b.solde ? 'Rideau de fer, cadenas, une affiche scotchée. Ça ne rouvrira pas.' : b.pasEncore ? 'Fermé. Un mot sur la porte : « Réouverture prochaine. » Personne ne t\'en a encore parlé.' : 'Rideau baissé. Ouvre à ' + ecrireHeure(o ? o[0] : 22) + '.');
   }
 }
 
@@ -122,33 +133,134 @@ function habitudes() {
   h.n++; h.cle = cle;
   const patron = () => M.persos.find((q) => q.batiment === b && q.type === 'commercant' && !q.mort);
   // le barman du Dernier Métro n'a pas de nom ; à la troisième fois, Mercure en a un
-  if (b.nomme === 'metro' && h.n === 3) crochets.differer(0.9, () => { const p = patron(); if (p) bulle(p, 'Toi. Troisième fois. Ici, à la troisième, on a un prénom. Mercure ? Je le note nulle part, t\'inquiète.', 6); });
-  else if (h.n === 4) crochets.differer(0.9, () => { const p = patron(); if (p) bulle(p, choisir(['Te revoilà.', 'Encore toi. La maison s\'habitue.', 'Toujours la même tête de nuit.']), 4); });
-  else if (h.n === 8) crochets.differer(0.9, () => { const p = patron(); if (p) bulle(p, 'Ta place est libre. Je l\'ai gardée. Personne la voulait.', 5); });
+  if (b.nomme === 'metro' && h.n === 3) crochets.differer(0.9, () => { const p = patron(); if (p) bulle(p, choisir(['Toi. Troisième fois. Ici, à la troisième, on a un prénom. Mercure ? Je le note nulle part, t\'inquiète.', 'Troisième fois. À la troisième, je demande le prénom. Mercure. D\'accord. Je l\'écris nulle part, je le retiens.']), 6); });
+  else if (h.n === 4) crochets.differer(0.9, () => { const p = patron(); if (p) bulle(p, choisir(['Te revoilà.', 'Encore toi.', 'Ah. Toi.', 'Toujours la même tête de nuit.']), 4); });
+  else if (h.n === 8) crochets.differer(0.9, () => { const p = patron(); if (p) bulle(p, choisir(['Ta place est libre. Je l\'ai gardée. Personne la voulait.', 'Huit fois. À ce rythme-là, je vais devoir te faire la conversation.']), 5); });
 }
 // ce que dit la personne au comptoir avant de servir : null si rien de particulier
 export function accueil(b, p) {
   const j = M.joueur, h = (ETAT.habitues || {})[b.id], n = h ? h.n : 0;
-  if (MENACE.niveau >= 2) return { refus: true, phrase: choisir(['Pas ce soir. T\'as la moitié de la Cote derrière toi. Ressors par où t\'es venu.', 'Je te sers rien. Ils vont débarquer, et c\'est mon rideau qu\'ils vont casser.', 'Sors. Sors, je te dis. J\'ai des enfants et un bail.']) };
+  if (MENACE.niveau >= 2) return { refus: true, phrase: choisir(['Pas ce soir. T\'as la moitié du CAC 40 au cul. Ressors par où t\'es venu.', 'Je te sers rien. Ils vont débarquer, et c\'est mon rideau qu\'ils vont casser.', 'Sors. Sors, je te dis. J\'ai des enfants et un bail.', 'Non. Non non non. Pas ici. Va-t\'en, s\'il te plaît.', 'Je t\'ai jamais vu. Tu m\'as jamais vu. La porte est derrière toi.']) };
   if (b.dernierVerre) return { phrase: 'On ferme, je t\'ai dit. Le dernier est pour moi, c\'est tout.', offert: true };
-  if (j.pv < j.pvMax * 0.35) return { phrase: choisir(['Tu saignes sur mon carrelage. Assieds-toi deux minutes, l\'eau je te la fais pas payer.', 'T\'as une tête de constat amiable. Bois ça. C\'est de l\'eau, c\'est gratuit, c\'est tout ce qui l\'est encore.']), soin: 8 };
-  if (MENACE.niveau === 1) return { phrase: 'Fais vite. Y a une berline noire qui tourne dans la rue depuis tout à l\'heure.' };
-  if (b.nomme === 'metro' && n >= 3) return { phrase: choisir(['Mercure. Comme d\'habitude ?', 'Ta place au bout du comptoir. Personne la veut, elle est près des toilettes.', 'T\'as la tête d\'un type qui a fait quelque chose. Je veux pas savoir. Je sers.']), remise: 0.15 };
-  if (n >= 5) return { phrase: choisir(['Comme d\'habitude ?', 'Toi, je te connais. Pas ton nom. Ta tête de nuit.', 'Te revoilà. La maison fait un prix aux fantômes.']), remise: 0.1 };
+  if (j.pv < j.pvMax * 0.35) return { phrase: choisir(['Tu saignes sur mon carrelage. Assieds-toi deux minutes. L\'eau, je te la fais pas payer.', 'T\'as une tête de constat amiable. Bois ça. C\'est de l\'eau, c\'est gratuit, c\'est bien la seule chose.', 'Mets-toi dans le coin, là. Si quelqu\'un demande, t\'es tombé dans l\'escalier.', 'Bois. Doucement. Et saigne pas sur le comptoir, je viens de le faire.']), soin: 8 };
+  if (MENACE.niveau === 1) return { phrase: choisir(['Fais vite. Y a une berline noire qui tourne dans la rue depuis tout à l\'heure.', 'Je te sers, mais tu bois vite. Ils sont deux dehors, dans une voiture qui roule pas.']) };
+  if (b.nomme === 'metro' && n >= 3) return { phrase: choisir(['Mercure. Comme d\'habitude ?', 'Ta place au bout du comptoir. Personne la veut, elle est près des toilettes.', 'T\'as la tête d\'un type qui a fait quelque chose. Je veux pas savoir. Je sers.', ...(fait('trahison') ? ['Ils se taisent tous quand t\'entres, t\'as remarqué ? Moi non. Comme d\'habitude ?'] : [])]), remise: 0.15 };
+  if (n >= 5) return { phrase: choisir(['Comme d\'habitude ?', 'Toi, je te connais. Pas ton nom. Ta tête de nuit.', 'Te revoilà. La maison fait un prix aux habitués.']), remise: 0.1 };
+  // à partir du chapitre IV, la salle réagit quand il entre : elle se tait, ou elle lève son verre
+  if (fait('trahison') && b.sorte === 'bar' && H() < 0.5) {
+    const sang = (ETAT.conscience.civils || 0) >= 5, dons = (ETAT.conscience.aumones || 0) >= 3;
+    if (sang && dons) return { phrase: 'Les gens savent pas quoi penser de toi. Y en a qui se taisent, y en a qui lèvent leur verre. Moi je sers les deux.' };
+    if (sang) return { phrase: choisir(['Tu vois ? Ils se sont tous tus quand t\'es entré. Moi je te sers. Mais je te regarde pas.', 'La moitié de la salle est sortie fumer quand t\'as poussé la porte. Il pleut. Ils fument quand même. Qu\'est-ce que tu prends ?']) };
+    if (dons) return { phrase: choisir(['Le monsieur du fond veut t\'offrir un verre. T\'as donné à son frère, sous le pont, il paraît. Il a pas de quoi. Il t\'offre l\'intention.', 'Y a des gens ici qui disent que t\'es un type bien. Je les crois pas, mais ça fait plaisir à entendre. Qu\'est-ce que je te sers ?']) };
+  }
   return null;
 }
 // les commerçants qui ont un nom, et ce qu'ils disent
 export const PATRONS = {
-  metro: { nom: 'Le barman', lignes: ['Ici on ne parle pas politique. On boit politique.', 'Le dernier métro de Tours, il est parti en 1949. Moi je suis resté.', 'La pinte a pris un euro. La Cote dit que c\'est la pluie. La pluie dit rien.'] },
-  byzance: { nom: 'Momo', lignes: ['Le Byzance, depuis 1998. La broche tourne depuis 1998. Elle aussi, elle est fatiguée.', 'Ma cote dépend des notes de mes livreurs. Mes livreurs me notent selon la pluie. Il pleut toujours.', 'Je te mets des frites en plus. Pas pour toi. Pour la statistique.'] },
-  jeanine: { nom: 'Jeanine', lignes: ['Un ticket ? Ou un rachat de cote au détail ? Dix points, quarante euros. C\'est légal. C\'est ça le pire.', 'J\'ai vendu un gagnant en 2009. Depuis, je vends de l\'espoir au poids.', 'Les rachats au détail, ça sert à rien. Les gens en achètent quand même. Moi aussi, j\'en achète.'] },
-  terminus: { nom: 'Le barman du Terminus', lignes: ['Le monsieur en costume au fond paie toujours en liquide. Il te regarde depuis que t\'es entré.', 'Les derniers trains partent sans personne. Les gens restent. C\'est le contraire d\'avant.', 'Je sers les voyageurs. Ici, personne ne voyage. Tout le monde attend.'] }
+  metro: { nom: 'Le barman', get lignes() {
+    const l = [
+      'Qu\'est-ce que je te sers ?',
+      'Ici on parle pas de cote. Y a un pot sur le comptoir pour ceux qui en parlent. Un euro. Le pot est plein.',
+      'Y a jamais eu de métro à Tours. Le premier patron trouvait que ça faisait Paris. J\'ai gardé le nom, ça coûtait moins cher que l\'enseigne.',
+      'La pinte a pris un euro. Le fournisseur dit que c\'est la pluie. La pluie dit rien.',
+      'La table du fond, c\'est le billard. Elle penche vers la porte. Les habitués visent la porte.',
+      'Je ferme à cinq heures et demie, je rouvre à six heures du soir. Entre les deux, je dors. Je crois.',
+      'Le vouvray est bon ce mois-ci. Il est bon tous les mois. Je dis ça pour faire la conversation.',
+      'Les étudiants de Plumereau arrivent après minuit, quand ils ont plus un rond ailleurs. Je leur sers de l\'eau. Ils chantent quand même.'
+    ];
+    if (fait('tooBig')) l.push('Momo venait prendre son café ici à six heures, avant d\'ouvrir. Il vient plus. Je lui garde sa tasse. Je sais pas pourquoi.');
+    if (fait('contreMarche') && !fait('blackMonday')) l.push('Deux de la Conformité sont passés. Ils m\'ont montré une photo. J\'ai dit que je voyais mal de loin. Je vois très bien de loin.');
+    if (fait('blackMonday')) l.push('Le Marché est en panne, paraît. Les gens rient pour rien, ce soir. J\'avais oublié ce bruit-là.');
+    return l;
+  } },
+  byzance: { nom: 'Momo', get lignes() {
+    const l = [
+      'Le Byzance, depuis 1998. La broche tourne depuis 1998. Moi aussi je tourne. Moins vite.',
+      'Ma cote dépend des notes de mes livreurs. Et les clients notent mes livreurs selon la pluie. Il pleut. Tu vois le problème.',
+      'Je te mets des frites en plus. Pas pour toi. Si tu mets cinq étoiles, je tiens une semaine de plus.',
+      'Un livreur m\'a mis deux étoiles parce que la sauce avait coulé dans son sac. Il pleuvait. La sauce aussi, elle a le droit de couler.',
+      'Mon fils fait une école de commerce à Nantes. Il m\'a fait un tableur. Dans le tableur, je ferme en mars.',
+      'Sauce blanche, harissa, ou les deux ? Les deux, c\'est le dernier luxe de la rue.',
+      'Je me souviens de toi. Tu venais le vendredi avec ta mère, une barquette de frites pour deux. Tu piquais les miennes par-dessus le comptoir.',
+      'L\'affiche, là : « Note moyenne : 4,1 ». Je la regarde plus que la photo de mes enfants. Ils m\'en veulent pas. Ils la regardent aussi.'
+    ];
+    if (fait('depanneuse')) l.push('La Conformité est passée cet après-midi. Ils ont mesuré la broche. Je sais pas pourquoi ils mesurent la broche. Personne sait.');
+    return l;
+  } },
+  jeanine: { nom: 'Jeanine', get lignes() {
+    const l = [
+      'Un ticket ? Ou un rachat de cote au détail ? Dix points, quarante euros. C\'est légal. C\'est ça le pire.',
+      'Bonsoir mon grand. Et avec ceci ?',
+      'J\'ai vendu un gagnant en 2009. Quarante mille euros. Il est revenu tout perdre ici en 2010. Il me dit toujours bonjour, il est gentil.',
+      'Les rachats au détail, ça repart à 4 h 15, ça sert à rien. Les gens en achètent quand même. Moi aussi, le dimanche. Et avec ceci ?',
+      'Tabac, presse, loto, colis, et maintenant la cote. Bientôt ils vont me demander de faire les enterrements.',
+      'Mon mari dit que je vends de l\'espoir au détail. Il me dit ça avec sa bière. C\'est moi qui la paie, la bière.',
+      'Bernard, au fond, il gratte depuis six heures du soir. Il a gagné quatre euros. Il les a regrattés. Et avec ceci ?',
+      'Les étudiants prennent des feuilles et un ticket. Le ticket pour la chance, les feuilles pour quand ils ont perdu.'
+    ];
+    if (fait('depanneuse')) l.push('Tours Performance m\'a envoyé des affiches : « Rachetez votre cote chez votre buraliste. » J\'en ai collé une. Au-dessus des préservatifs.');
+    if ((ETAT.rachatsDetail || 0) >= 3) l.push('Encore toi. Je devrais pas te vendre ça. Je te le vends quand même. C\'est mon métier, de vendre ce que je devrais pas.');
+    if (fait('blackMonday')) l.push('Depuis cette nuit, plus personne achète de rachats. J\'ai trois cartons de stock. Je vais les donner aux gamins pour faire des avions.');
+    return l;
+  } },
+  terminus: { nom: 'Le barman du Terminus', get lignes() {
+    const l = [
+      'Le TER de 23 h 15 a trois heures de retard. Il a toujours trois heures de retard. On devrait changer l\'horaire, ce serait plus honnête.',
+      'Les gens qui viennent ici attendent un train, ou attendent que ça passe. Ils boivent la même chose.',
+      'Le TGV pour Paris part de Saint-Pierre-des-Corps. Tout ce qui compte part de Saint-Pierre. Ici, on a la navette.',
+      'On ferme à trois heures. Après, des gens dorment sur le parvis avec leurs valises. Les valises, c\'est pour faire croire qu\'ils partent.',
+      'Un café ? Il est réchauffé. Après minuit, tous les cafés sont réchauffés. Moi, au moins, je le dis.',
+      'J\'ai vu partir des gens pour toujours. La plupart reviennent. Ils ont tous la même tête en descendant du train. La tienne, à peu près.'
+    ];
+    if (fait('horsbilan') && ETAT.choix.traitre !== 'courtier') l.push('Le monsieur en costume, au fond, il paie toujours en liquide. Il te regarde depuis que t\'es entré. Moi je regarde rien, c\'est mon métier.');
+    if (ETAT.choix.traitre === 'courtier') l.push('Le monsieur du fond vient plus. Il me devait trois cafés. Il les paiera pas, je crois. Je les ai rayés.');
+    return l;
+  } }
 };
 
 /* ---------- La rue regarde Mercure ---------- */
-const BLESSE = ['Monsieur, vous saignez.', 'Faut appeler quelqu\'un ? Non ? D\'accord. Je vous ai pas vu.', 'La pharmacie de garde, c\'est par là. Elle fait pas crédit, mais elle soigne.', 'Mon Dieu. Asseyez-vous. Non, pas sur moi.', 'Vous avez du sang sur la capuche. C\'est le vôtre ?'];
-const SUIVI = ['C\'est lui. Celui de l\'alerte.', 'Les drones te cherchent, tu sais ?', 'Passe pas par là, ils sont deux au coin.', 'Je dirai rien. J\'ai rien vu. Je suis aveugle depuis 2021.'];
-const TRAQUE = ['Il est armé. Il est armé !', 'Rentre, rentre, rentre.', 'C\'est celui de la télé. Celui de la télé !', 'Laissez-moi passer, j\'ai des enfants !'];
+const BLESSE = [
+  'Monsieur, vous saignez.',
+  'Faut appeler quelqu\'un ? Non ? D\'accord, je vous ai pas vu.',
+  'La pharmacie de garde, c\'est par là, elle fait pas crédit, mais elle recoud.',
+  'Oh mon Dieu, asseyez-vous, non, pas sur moi.',
+  'T\'as du sang sur la capuche, c\'est le tien ?',
+  'Faut pas rester comme ça, hein, faut pas rester comme ça.',
+  'Appuie dessus, appuie fort, c\'est ce qu\'ils disent dans les films.',
+  'Je vous donnerais bien mon écharpe, mais c\'est ma femme qui l\'a tricotée.',
+  'Tu vas pas mourir devant chez moi, hein, j\'ai lavé le palier hier.',
+  'Les urgences sont fermées la nuit, mon grand, faut tenir jusqu\'au matin.'
+];
+// suivi de loin, puis traqué ; quand la radio a donné son nom, la rue le reconnaît
+const REGARDS = {
+  get suivi() {
+    const l = [
+      'Y a une berline noire qui te suit depuis la place, tu sais ?',
+      'Passe pas par là, ils sont deux au coin.',
+      'Je dirai rien, j\'ai rien vu, je suis myope depuis 2021.',
+      'Mets ta capuche, non, enlève-la, je sais pas, fais quelque chose.',
+      'Ils ont ta photo sur leur tablette, je l\'ai vue, t\'es mal pris dessus.',
+      'Les drones tournent au-dessus des Halles, je dis ça pour rien.',
+      'C\'est toi qu\'ils cherchent ? Moi je cherche personne, hein.',
+      'Change de rue, change de tête, change de quelque chose.'
+    ];
+    if (fait('contreMarche') && !fait('blackMonday')) l.push('C\'est lui, l\'actif Mercure, celui de la radio.', 'Il paraît que tu vaux une fortune, toi, fais gaffe qu\'on te vende pas.');
+    return l;
+  },
+  get traque() {
+    const l = [
+      'Il est armé, il est armé !',
+      'Rentre, rentre, rentre !',
+      'Laissez-moi passer, j\'ai des enfants !',
+      'Ils vont tirer, couchez-vous !',
+      'Pas par ici, va-t\'en d\'ici !',
+      'Mon Dieu, mais ils sont combien ?',
+      'Ferme la porte, Josiane, ferme la porte !'
+    ];
+    if (fait('contreMarche') && !fait('blackMonday')) l.push('C\'est celui de la radio, l\'actif !', 'Y a une prime sur lui, une prime !');
+    return l;
+  }
+};
 let tBlesse = 0, tRecherche = 0;
 function reactions(j) {
   if (j.vehicule || M.scene || crochets.enScene()) return;
@@ -161,7 +273,7 @@ function reactions(j) {
     const l = autour(64);
     if (l.length) {
       tRecherche = M.t;
-      bulle(l[0], choisir(MENACE.niveau >= 2 ? TRAQUE : SUIVI));
+      bulle(l[0], choisir(MENACE.niveau >= 2 ? REGARDS.traque : REGARDS.suivi));
       if (MENACE.niveau >= 3) for (const p of l) if (p.ia && p.ia.mode !== 'fuit') p.ia = { mode: 'fuit', t: 3, danger: { x: j.x, y: j.y } };
     }
   }
@@ -192,7 +304,17 @@ const ROUTINES = {
     present: () => fait('tooBig') && !!NOMMES.byzance,
     ou: (h) => (h < 28 ? { ...devant(NOMMES.byzance), quoi: 'devant son kebab fermé' } : null),
     creer: (o) => { const p = ajouterPerso({ x: o.x, y: o.y, faction: 'civil', type: 'passant', look: { ...lookCivil('commercant'), tablier: '#d6d2c8' }, pv: 45, pvMax: 45, nom: 'Momo' }); return p; },
-    parler: (p) => crochets.parler([['Momo', choisir(['J\'ai gardé la broche. Je sais pas pourquoi. Elle tourne dans ma cave.', 'Vingt-six ans. Ils ont mis trois jours à me solder. Le recalcul de 4 h 15, tu connais.', 'Je fais des kebabs chez moi, pour les gens de l\'escalier. Sans cote. Sans note. Personne me note, et c\'est bon quand même.', 'Tu viens pour le kebab ? Y a plus de kebab. Y a moi. C\'est moins bien, mais c\'est gratuit.'])]], { sansBandes: true })
+    parler: (p) => crochets.parler([['Momo', choisir([
+      'J\'ai laissé la broche dans la vitrine. Elle tourne plus. Je viens la regarder le soir. Je sais pas pourquoi. Si. Je sais.',
+      'Vingt-huit ans. Ils ont mis trois nuits à me déprécier. Le recalcul de 4 h 15, tu connais.',
+      'Je fais des kebabs chez moi, pour les gens de l\'escalier. Sans note. Personne me note. Et c\'est meilleur, je te jure, c\'est meilleur.',
+      'Tu viens pour le kebab ? Y a plus de kebab. Y a moi. C\'est moins bien, mais c\'est gratuit.',
+      'Mon fils m\'a appelé de Nantes. Il dit que le tableur avait raison. Il avait l\'air content que le tableur ait raison. Je lui en veux pas. Un peu.',
+      'Les livreurs passent encore devant. Ils regardent le rideau. Ils sont aussi perdus que moi. Eux, au moins, ils ont un vélo.',
+      'La Conformité a posé un scellé sur la porte. Il est mieux fait que mon enseigne. Ils ont des moyens, eux.',
+      'Paraît qu\'une franchise de la Tour va ouvrir à la place. Ils ont déjà cinq étoiles. Ils ont même pas ouvert.',
+      ...(fait('blackMonday') ? ['Le Marché est tombé cette nuit ? Alors je rouvre. Non. Je sais pas. Et s\'il revient ?'] : [])
+    ])]], { sansBandes: true })
   }
 };
 const routinier = {};
@@ -229,29 +351,65 @@ let nuitBalade = -1, nuitCafe = -1, balade = null;
 function parlerIvanka(p) {
   if (sortieActive() && Math.hypot(p.x - M.sortieIvanka.x, p.y - M.sortieIvanka.y) < 60) { soiree(p); return; }
   const h = heureNuit(), r = ETAT.relations.ivanka, quai = h >= 27.75 && h < 28.6, chezElle = h >= 28.6;
-  const ligne = quai
-    ? choisir(['4 h 15. Les riches dorment, les pauvres dorment pas encore. Cinq minutes, la ville est à nous.', 'Baba Rada dit que la Loire emporte les dettes. Elle emporte surtout les vélos.', 'Je viens ici pour rien. C\'est la seule chose gratuite de la nuit.'])
-    : chezElle ? choisir(['Baba Rada dort. Parle bas, elle entend tout, même ce qu\'on pense.', 'J\'ai fini. Je sens l\'huile de vidange et le café froid. Si c\'est pour un câlin, va te laver les mains.', 'Les tomates ont pris la pluie. Elles poussent quand même. Tête de mule, comme la vieille.'])
-    : fait('liquidateur') ? choisir(['Je cache trois voitures cette nuit. Une famille dort dans la deuxième. Fais pas cette tête.', 'Mon chef m\'a demandé si je te connaissais. J\'ai dit que je connais personne. Il m\'a crue. Il croit tout ce qui l\'arrange.', 'Ils ont mis des drones sur le parking. Ils comptent les voitures. Moi aussi. Je suis plus rapide.'])
-    : choisir(['Je bosse. Tu vois pas ? Si, tu vois. Alors dis vite.', 'Une Clio, une Twingo, un camping-car avec un vieux dedans. Ce soir, ils dorment chez Dédé.', 'T\'es venu me voir ou t\'es venu voir la fourrière ? Les deux, ça se fait pas.']);
+  const c = ETAT.choix, l = [];
+  if (quai) l.push(
+    '4 h 15. Les riches dorment, les pauvres dorment pas encore. Cinq minutes, la ville est à nous.',
+    'Baba Rada dit que la Loire emporte les dettes. Elle emporte surtout des vélos. J\'en ai compté trois cette semaine.',
+    'Je viens ici pour rien. C\'est la seule chose gratuite de la nuit, le rien.',
+    'Regarde pas ton téléphone. C\'est l\'heure du recalcul. Moi je regarde la Loire. Elle a pas de cote, elle.');
+  else if (chezElle) {
+    l.push(
+      'Baba Rada dort. Parle bas, elle entend tout, même ce qu\'on pense.',
+      'J\'ai fini. Je sens l\'huile de vidange et le café froid. Si c\'est pour un câlin, lave-toi les mains d\'abord. Moi aussi.',
+      'Les tomates ont pris la pluie. Elles poussent quand même. Têtes de mule, comme la vieille.',
+      'La voisine du dessous a tapé au plafond parce que je chantais. Je chantais pas. Je jurais en bulgare. Ça s\'entend pareil.');
+    if (c.vivreIvanka) l.push('T\'as tes clés ? Tu les as jamais. Je laisse la porte ouverte, du coup. Si on se fait cambrioler, c\'est ta faute.');
+    if (fait('quinze') && c.odile === 'cachee') l.push('Ta mère et Baba se sont engueulées sur la façon de couper les poivrons. Elles ont fini par rire. En deux langues. Je suis allée me coucher.');
+  } else if (fait('liquidateur')) l.push(
+    'Je cache trois voitures cette nuit. Une famille dort dans la deuxième. Fais pas cette tête.',
+    'Mon chef m\'a demandé si je te connaissais. J\'ai dit que je connais personne. Il m\'a crue. Il croit tout ce qui l\'arrange.',
+    'Ils ont mis des drones sur le parking. Ils comptent les voitures. Moi aussi. Je suis plus rapide.');
+  else {
+    l.push(
+      'Je bosse. Tu vois pas ? Si, tu vois. Alors dis vite.',
+      'Une Clio, une Twingo, un camping-car avec un vieux monsieur dedans. Ce soir, ils dorment chez Dédé.',
+      'T\'es venu me voir ou t\'es venu voir la fourrière ? Les deux, ça se fait pas.',
+      'Mon chef compte les voitures tous les soirs. Il compte mal. Je l\'aide à compter mal.');
+    if (c.ivanka1 === 'menace') l.push('Toi. Tu viens chercher quoi, cette fois ? Ta voiture va bien. Moi aussi, merci de pas demander.');
+  }
+  if (c.aveuIvanka === 'dit') l.push('Ce que tu m\'as dit dans la voiture, j\'y pense en enlevant des voitures. Ça va plus vite. J\'ai la rage, ça aide.');
+  else if (c.aveuIvanka === 'ment') l.push('Ça va. Je t\'en veux pas. Je te crois plus, c\'est tout. C\'est pas pareil.');
+  const ligne = choisir(l);
   const options = [];
   // les réponses passent par la suite du dialogue : une bulle lancée pendant le choix serait avalée
-  if (nuitBalade !== ETAT.jour && !balade && !crochets.compagnons().ivanka) options.push({ t: chezElle ? 'Rester un peu sur le palier.' : quai ? 'Marcher le long de la Loire avec elle.' : 'L\'attendre et la raccompagner un bout.', effet: () => commencerBalade(p), suite: [['ivanka', choisir(chezElle ? ['Cinq minutes. Après, la vieille se réveille et elle te fait manger.', 'Assieds-toi sur la marche. Celle-là grince pas.'] : ['Dix minutes. Après je retourne bosser.', 'Allez. Mais tu marches à ma vitesse.', 'Un tour. Un seul.'])]] });
+  if (nuitBalade !== ETAT.jour && !balade && !crochets.compagnons().ivanka) options.push({ t: chezElle ? 'Rester un peu sur le palier.' : quai ? 'Marcher le long de la Loire avec elle.' : 'L\'attendre et la raccompagner un bout.', effet: () => commencerBalade(p), suite: [['ivanka', choisir(chezElle ? ['Cinq minutes. Après, la vieille se réveille et elle te fait manger.', 'Assieds-toi sur la marche. Celle-là grince pas.', 'Si Baba ouvre la porte, tu dis que t\'es le plombier. Elle te croira pas. Elle aime bien qu\'on essaie.'] : ['Dix minutes. Après je retourne bosser.', 'Allez. Mais tu marches à ma vitesse.', 'Un tour. Un seul. Et tu parles pas de la cote.'])]] });
   let paye = false;
-  if (quai && nuitCafe !== ETAT.jour) options.push({ t: 'Lui offrir un café du distributeur (2 €).', effet: () => { paye = ETAT.argent >= 2; if (!paye) return; payer(2); nuitCafe = ETAT.jour; relation('ivanka', 2); }, suite: () => [['ivanka', paye ? choisir(['Il est dégueulasse. Merci.', 'Sucré. Comment tu sais que je le prends sucré ?', 'Le meilleur café de Tours, c\'est celui qu\'on t\'offre.']) : 'T\'as même pas deux euros ? Tiens. C\'est moi qui paie. Tu me le rendras jamais.']] });
-  options.push({ t: 'Rien. Je passais.', suite: [['ivanka', choisir(['Passe, alors. Mais passe souvent.', 'Menteur.', 'Bien sûr. Comme par hasard.'])]] });
+  if (quai && nuitCafe !== ETAT.jour) options.push({ t: 'Lui offrir un café du distributeur (2 €).', effet: () => { paye = ETAT.argent >= 2; if (!paye) return; payer(2); nuitCafe = ETAT.jour; relation('ivanka', 2); }, suite: () => [['ivanka', paye ? choisir(['Il est dégueulasse. Merci.', 'Sucré. Comment tu sais que je le prends sucré ? Me dis pas. Je veux pas savoir.', 'Le distributeur du quai fait le pire café de Tours. C\'est pour ça que je viens.']) : 'T\'as même pas deux euros ? Tiens. C\'est moi qui paie. Tu me le rendras jamais, je te connais.']] });
+  options.push({ t: 'Rien. Je passais.', suite: [['ivanka', choisir(['Passe, alors. Mais passe souvent.', 'Menteur.', 'Bien sûr. Comme par hasard.', 'Personne passe par ici. Mais d\'accord.'])]] });
   crochets.parler([{ qui: 'ivanka', question: ligne, options }], { sansBandes: true });
   void r;
 }
-const PALIER = ['Baba Rada dit que les hommes qui restent sur le palier sont ceux qui n\'osent pas entrer. Elle dit ça de tous les hommes.', 'Tu entends ? C\'est la pluie sur les tomates. Ça me calme. Le reste, rien me calme.', 'Un jour je t\'emmène à Plovdiv. Ou tu m\'emmènes. Ou personne n\'emmène personne et on reste là. C\'est bien aussi, là.'];
+const PALIER = [
+  'Baba Rada dit que les hommes qui restent sur le palier sont ceux qui osent pas entrer. Elle dit ça de tous les hommes.',
+  'Tu entends ? C\'est la pluie sur les tomates. Ça me calme. Le reste, rien me calme.',
+  'Un jour je t\'emmène à Plovdiv. Ou tu m\'emmènes. Ou personne emmène personne et on reste là. C\'est bien aussi, là.',
+  'Elle ronfle. Tu l\'entends ? Quatre-vingt-trois ans, et elle ronfle comme une dépanneuse.',
+  'Assieds-toi plus près. La marche est froide. C\'est pour ça. C\'est que pour ça.',
+  'Le voisin d\'en face nous regarde par l\'œilleton. Fais-lui coucou. Non, fais pas coucou, il va appeler quelqu\'un.'
+];
 const BALADE = [
   'Quand j\'étais petite, je croyais que la Loire allait jusqu\'à la mer Noire. Baba Rada me l\'avait dit. Elle ment très bien.',
   'Tu marches comme un flic. Détends tes épaules. Voilà. Maintenant tu marches comme un voleur. C\'est mieux.',
-  'Je rêve d\'une ville où on n\'a pas besoin de cacher sa voiture pour dormir dedans. C\'est pas un grand rêve. C\'est pour ça qu\'il est dur.',
-  'Tu sais ce qui me manque ? Le bruit d\'une ville qui dort. Ici, elle fait semblant.',
+  'Je rêve d\'une ville où on a pas besoin de cacher sa voiture pour dormir dedans. C\'est pas un grand rêve. C\'est pour ça qu\'il m\'énerve.',
   'Si tu me dis que tu m\'aimes, je pars. Si tu me le dis pas, je reste. Te trompe pas.',
-  'Plovdiv, c\'est la plus vieille ville d\'Europe. Ils ont tout vu. Le Marché, là-bas, ils en riraient.',
-  'Tu parles jamais de ta mère. Moi je parle tout le temps de ma grand-mère. On est quittes, si on fait la moyenne.'
+  'Plovdiv, c\'est la plus vieille ville d\'Europe. Ils ont tout vu. Le Marché, là-bas, ils le mettraient dans un musée, à côté des Romains.',
+  'Tu parles jamais de ta mère. Moi je parle tout le temps de ma grand-mère. On est quittes, si on fait la moyenne.',
+  'Baba dit qu\'il faut jamais faire confiance à un homme qui a des chaussures propres. Montre les tiennes. Bon. Ça va.',
+  'Le boulanger de la rue Colbert me garde ses invendus. Je les donne aux gens des voitures. Il le sait. Il en met plus.',
+  'Arrête de regarder derrière toi. Si quelqu\'un nous suit, je le verrai avant toi. Je fais ça toute la nuit, avec les voitures.',
+  'Le pont Wilson s\'est cassé en deux en 1978. Baba dit que c\'est parce que personne l\'aimait. Elle dit ça des ponts et des hommes.',
+  'Raconte un truc. N\'importe quoi. Pas la pluie, pas la cote. Un truc de quand t\'étais petit.',
+  'La nuit j\'aime bien les vitrines éteintes. On voit son reflet. Le jour, on voit les prix.'
 ];
 function commencerBalade(p) {
   nuitBalade = ETAT.jour;
@@ -292,9 +450,9 @@ export function proposerSortie() {
   let o;
   if (fait('tooBig') && !fait('trahison') && krach && h >= 23.5) o = { ...dedansDe(krach, 0, 8), nom: 'au Krach', lieu: 'krach', mot: 'Au Krach. Mets autre chose que ton sweat, ou paie le videur. Moi je passe, il me doit une voiture.' };
   else if (!fait('trahison') && fait('quinze') && !fait('tooBig')) o = { ...enTuile(117, 29), nom: 'sous le pont Wilson', lieu: 'quai', mot: 'Sous le pont Wilson. J\'apporte le café. Toi, apporte rien, c\'est mieux.' };
-  else if (fait('trahison')) o = { ...enTuile(117, 29), nom: 'sous le pont Wilson', lieu: 'quai', mot: 'Le quai. Viens. J\'ai besoin de te dire un truc, et j\'ai besoin que la Loire l\'entende aussi.' };
+  else if (fait('trahison')) o = { ...enTuile(117, 29), nom: 'sous le pont Wilson', lieu: 'quai', mot: 'Le quai, sous le pont Wilson. Viens. J\'ai un truc à te dire, et je le dis pas au téléphone.' };
   else if (metro && !metro.ferme) o = { ...dedansDe(metro, -6, 6), nom: 'au Dernier Métro', lieu: 'metro', mot: 'Le Dernier Métro, dans vingt minutes. Si t\'es en retard, je bois ta bière.' };
-  else o = { ...enTuile(117, 29), nom: 'sous le pont Wilson', lieu: 'quai', mot: 'Tout est fermé. Le quai, alors. Il ferme jamais, le quai.' };
+  else o = { ...enTuile(117, 29), nom: 'sous le pont Wilson', lieu: 'quai', mot: 'Tout est fermé. Le quai, alors. Le quai ferme jamais.' };
   nuitSortie = ETAT.jour;
   M.sortieIvanka = { ...o, jusque: M.t + 300 };
   M.gps = { x: o.x, y: o.y };
@@ -304,51 +462,73 @@ export function proposerSortie() {
   return o.mot;
 }
 const SOIREES = {
-  debut: (p) => [
-    ['?', 'Le Dernier Métro, une table près de la vitre. Ivanka commande deux bières sans demander. Dehors, la pluie fait des barreaux sur la vitrine.'],
-    ['ivanka', 'Baba Rada dit qu\'on ne connaît quelqu\'un qu\'après l\'avoir vu manger et perdre. Je t\'ai vu manger.'],
-    ['ivanka', 'Pourquoi t\'es revenu à Tours ? Me dis pas « pour ma mère ». Tout le monde revient pour sa mère. C\'est l\'excuse des hommes qui ont fait quelque chose.'],
-    { qui: 'mercure', question: 'Pourquoi t\'es revenu ?', options: [
-      { t: 'Pour ma mère. C\'est vrai, même si c\'est une excuse.', effet: () => relation('ivanka', 2), suite: [['ivanka', 'D\'accord. Je retiens les deux.']] },
-      { t: 'Pour réparer quelque chose que j\'ai cassé.', effet: () => relation('ivanka', 4), suite: [['ivanka', 'Ça, c\'est une vraie réponse. Elle me fait peur, mais c\'est une vraie.']] },
-      { t: 'Je sais pas.', effet: () => relation('ivanka', 3), suite: [['ivanka', 'Menteur. Mais un menteur qui baisse les yeux. C\'est déjà ça.']] }
-    ] }
-  ],
-  clio: (p) => [
-    ['?', 'Le quai, sous le pont Wilson. Ivanka a apporté deux gobelets et une couverture qui sent le gasoil.'],
-    ['ivanka', 'Ce soir j\'ai caché une Clio. Une femme dort dedans avec ses deux gamins. Lundi, sa cote repasse au-dessus de 300, ou la Clio part à la casse pour de vrai.'],
-    ['ivanka', 'Je te dis ça parce que t\'as de l\'argent. Je déteste te le dire. Mais je te le dis.'],
-    { qui: 'mercure', question: 'La femme de la Clio.', options: [
-      ...(ETAT.argent >= 200 ? [{ t: 'Donner 200 € pour elle.', effet: () => { payer(200); relation('ivanka', 5); ETAT.conscience.aumones++; }, suite: [['ivanka', 'Je lui dirai que c\'est un client de la fourrière. Elle croira jamais qu\'un inconnu paie. Moi non plus, d\'ailleurs.']] }] : []),
-      { t: 'Tu prends trop de risques pour des inconnus.', effet: () => relation('ivanka', -1), suite: [['ivanka', 'Les inconnus, c\'est des gens dont on connaît pas encore la cote. Toi aussi t\'étais un inconnu.']] },
-      { t: 'Rien. Écouter la Loire.', effet: () => relation('ivanka', 2), suite: [['ivanka', 'T\'as raison. Elle, au moins, elle demande rien.']] }
-    ] }
-  ],
-  krach: (p) => [
-    ['?', 'Le Krach. Les basses font trembler les verres. Ivanka crie pour se faire entendre, puis elle arrête de crier et se penche.'],
-    ['ivanka', 'À la radio ils disent que l\'ancien président de l\'asso a signé quelque chose, il y a trois ans. Ils disent pas ton nom. Ils ont pas besoin.'],
-    ['ivanka', 'Je te demande rien. Si un jour tu veux me le dire, je serai là. Si tu veux pas, je serai là aussi. C\'est ça, le problème avec moi.'],
-    { qui: 'mercure', question: 'La musique est trop forte pour mentir.', options: [
-      { t: 'Je te le dirai. Pas ici.', effet: () => relation('ivanka', 3), suite: [['ivanka', 'Pas ici. D\'accord. Mais pas jamais.']] },
+  debut: (p, s) => {
+    const l = [
+      ['?', s && s.lieu === 'quai' ? 'Le quai, sous le pont Wilson. Tout le reste est fermé. Ivanka a apporté deux canettes tièdes et s\'assoit sur le muret comme sur un tabouret de bar.' : 'Le Dernier Métro, une table près de la vitre. Ivanka commande deux bières sans demander. Dehors, la pluie raye la vitrine.'],
+      ['ivanka', 'Baba Rada dit qu\'on connaît quelqu\'un quand on l\'a vu manger et perdre. Je t\'ai jamais vu manger. Perdre, je sais pas encore.']
+    ];
+    if (ETAT.choix.ivanka1 === 'menace') l.push(['ivanka', 'La fourrière, je l\'ai pas oubliée. Je suis là quand même. Me demande pas pourquoi, je me le demande assez.']);
+    l.push(
+      ['ivanka', 'Pourquoi t\'es revenu à Tours ? Me dis pas « pour ma mère ». Tout le monde revient pour sa mère. C\'est l\'excuse des hommes qui ont fait quelque chose.'],
+      { qui: 'mercure', question: 'Pourquoi t\'es revenu ?', options: [
+        { t: 'Pour ma mère. C\'est vrai, même si c\'est une excuse.', effet: () => relation('ivanka', 2), suite: [['ivanka', 'D\'accord. Je note les deux. La vérité et l\'excuse.']] },
+        { t: 'Pour réparer un truc que j\'ai cassé.', effet: () => relation('ivanka', 4), suite: [['ivanka', 'Ça, c\'est une vraie réponse. Elle me fait un peu peur, mais c\'est une vraie.']] },
+        { t: 'Je sais pas.', effet: () => relation('ivanka', 3), suite: [['ivanka', 'Menteur. Mais un menteur qui baisse les yeux. C\'est déjà ça. Bois.']] }
+      ] });
+    return l;
+  },
+  clio: (p, s) => {
+    const c = ETAT.choix, auBar = s && s.lieu !== 'quai';
+    const l = [['?', auBar ? 'Le Dernier Métro, presque vide. Ivanka garde son blouson de la fourrière. Elle tourne sa bière sans la boire.' : 'Le quai, sous le pont Wilson. Ivanka a apporté deux gobelets et une couverture qui sent le gasoil.']];
+    // le 15 est passé : elle sait ce qui est arrivé à Odile
+    if (c.odile === 'cachee') l.push(['ivanka', 'Ta mère dort chez nous. Elle a refait l\'ourlet de tous les rideaux en une soirée. Baba Rada est jalouse. Elle le dira jamais.']);
+    else if (c.odile === 'rachetee') l.push(['ivanka', 'Ta mère est rachetée, j\'ai su. Douze mille. Je te demande pas d\'où. Je te le demanderai. Pas ce soir.']);
+    else if (c.odile === 'combat') l.push(['ivanka', 'On m\'a raconté le 15. Les coups de feu dans l\'escalier, devant ta mère. Je suis venue quand même. Je sais pas encore pourquoi.']);
+    else if (c.odile === 'foyer') l.push(['ivanka', 'Ta mère est au foyer. J\'y suis passée. Elle m\'a demandé si tu mangeais. J\'ai menti. J\'ai dit oui.']);
+    l.push(
+      ['ivanka', 'Ce soir j\'ai caché une Clio. Une femme dort dedans avec ses deux gamins. Lundi, sa cote repasse au-dessus de 300, ou la Clio part à la casse pour de vrai.'],
+      ['ivanka', 'Je te dis ça parce que t\'as de l\'argent. Je déteste te le dire. Mais je te le dis.'],
+      { qui: 'mercure', question: 'La femme de la Clio.', options: [
+        ...(ETAT.argent >= 200 ? [{ t: 'Donner 200 € pour elle.', effet: () => { payer(200); relation('ivanka', 5); ETAT.conscience.aumones++; }, suite: [['ivanka', 'Je lui dirai que c\'est un client de la fourrière qui a eu des remords. Elle croira jamais qu\'un inconnu paie. Moi non plus, d\'ailleurs.']] }] : []),
+        { t: 'Tu prends trop de risques pour des inconnus.', effet: () => relation('ivanka', -1), suite: [['ivanka', 'Les inconnus, c\'est des gens dont tu connais pas encore la cote. Toi aussi, t\'étais un inconnu. Tu l\'es encore un peu.']] },
+        { t: auBar ? 'Rien. Boire avec elle.' : 'Rien. Écouter la Loire.', effet: () => relation('ivanka', 2), suite: [['ivanka', auBar ? 'T\'as raison. Bois. Moi je parle trop quand je suis fatiguée.' : 'T\'as raison. Elle, au moins, elle demande rien.']] }
+      ] });
+    return l;
+  },
+  krach: () => {
+    const c = ETAT.choix, sait = c.aveuIvanka === 'dit';
+    const l = [['?', 'Le Krach. Les basses font trembler les verres. Ivanka crie pour se faire entendre, puis elle arrête de crier et se penche.']];
+    if (sait) l.push(['ivanka', 'Ce que tu m\'as dit dans la voiture, j\'y pense tout le temps. Ce soir, j\'ai pas envie d\'y penser. Ce soir, tu danses mal et je me moque de toi.']);
+    else if (c.aveuIvanka === 'ment' || c.aveuIvanka === 'tait') l.push(['ivanka', 'Dans la voiture, t\'as rien dit. Ou t\'as menti, c\'est pareil. Je suis venue quand même. Je sais pas ce que ça dit de moi.'], ['ivanka', 'Danse. Au moins, quand tu danses, tu mens pas. Tu danses mal, mais tu mens pas.']);
+    else if (fait('contreMarche')) l.push(['ivanka', 'À la radio, ils disent que l\'ancien président de l\'asso a signé quelque chose, il y a trois ans. Ils disent pas ton nom. Ils ont pas besoin.'], ['ivanka', 'Je te demande rien. Si un jour tu veux me le dire, je serai là. Si tu veux pas, je serai là aussi. C\'est ça, le problème avec moi.']);
+    else l.push(['ivanka', 'T\'as une tête d\'enterrement depuis trois jours. Je demande pas. Je danse. Toi aussi, tu vas danser.'], ['ivanka', 'Un jour tu me diras ce que tu portes sur le dos. Pas ce soir. Ce soir, c\'est trop fort pour mentir, alors tais-toi.']);
+    l.push({ qui: 'mercure', question: sait ? 'Elle sait. Elle est venue quand même.' : 'La musique est trop forte pour mentir.', options: [
+      { t: sait ? 'Merci d\'être là.' : 'Je te le dirai. Pas ici.', effet: () => relation('ivanka', 3), suite: [['ivanka', sait ? 'Me remercie pas. Je suis là pour la musique. Un peu pour toi. Surtout pour la musique.' : 'Pas ici. D\'accord. Mais pas jamais.']] },
       { t: 'Il y a des choses qu\'on ne dit pas en dansant.', effet: () => relation('ivanka', 1), suite: [['ivanka', 'On dit rien en dansant. C\'est pour ça que les gens dansent.']] },
-      { t: 'Danser.', effet: () => relation('ivanka', 4), suite: [['ivanka', 'Tu danses comme un type qui a un secret. Tout le monde danse comme ça, ce soir.']] }
-    ] }
-  ],
-  plovdiv: (p) => [
-    ['?', 'Le quai. La pluie s\'est calmée sans s\'arrêter. Ivanka a les mains dans les manches et regarde le pont comme si elle comptait les arches.'],
-    ['ivanka', 'Baba Rada a un cousin à Plovdiv. Une chambre, une cour, un figuier. Elle dit qu\'on pourrait partir toutes les deux. Elle dit « toutes les deux » en te regardant.'],
-    { qui: 'mercure', question: 'Plovdiv.', options: [
-      { t: 'Pars, si c\'est ce que tu veux.', effet: () => relation('ivanka', 2), suite: [['ivanka', 'C\'est pas ce que je veux. C\'est ce qui serait raisonnable. Je suis pas raisonnable, t\'as remarqué.']] },
-      { t: 'Reste. Encore un peu.', effet: () => relation('ivanka', 3), suite: [['ivanka', 'Encore un peu. C\'est ce que tout le monde dit, à Tours. Encore un peu de pluie, encore un peu de cote.']] },
-      { t: 'Je sais pas ce que je vaux, Ivanka.', effet: () => relation('ivanka', 4), suite: [['ivanka', 'Personne sait. C\'est pour ça qu\'ils ont inventé la cote. Moi je préfère pas savoir. Je préfère te regarder.']] }
-    ] }
-  ]
+      { t: 'Danser.', effet: () => relation('ivanka', 4), suite: [['ivanka', 'Tu danses comme un type qui a un secret. Tout le monde danse comme ça, ce soir. T\'es dans la moyenne. Pour une fois.']] }
+    ] });
+    return l;
+  },
+  plovdiv: () => {
+    const c = ETAT.choix;
+    const l = [['?', 'Le quai. La pluie s\'est calmée sans s\'arrêter. Ivanka a les mains dans les manches et regarde le pont comme si elle comptait les arches.']];
+    if (c.sacha === 'tue') l.push(['ivanka', 'Sacha. Je le connaissais pas. Je sais juste qu\'il avait une mère. Je pense à elle tout le temps. Pas à lui. À elle.']);
+    else if (c.sacha === 'parti') l.push(['ivanka', 'Ton ami Sacha est parti avec sa mère, il paraît. Des gens qui partent, ça existe. Je savais pas que c\'était possible, ici.']);
+    l.push(
+      ['ivanka', 'Baba Rada a un cousin à Plovdiv. Une chambre, une cour, un figuier. Elle dit qu\'on pourrait partir toutes les deux. Elle dit « toutes les deux » en te regardant.'],
+      { qui: 'mercure', question: 'Plovdiv.', options: [
+        { t: 'Pars, si c\'est ce que tu veux.', effet: () => relation('ivanka', 2), suite: [['ivanka', 'C\'est pas ce que je veux. C\'est ce qui serait raisonnable. Je suis pas raisonnable, t\'as remarqué.']] },
+        { t: 'Reste. Encore un peu.', effet: () => relation('ivanka', 3), suite: [['ivanka', 'Encore un peu. C\'est ce que tout le monde dit, à Tours. Encore un peu de pluie, encore un peu de cote. Bon. Encore un peu.']] },
+        { t: 'Je sais pas ce que je vaux, Ivanka.', effet: () => relation('ivanka', 4), suite: [['ivanka', 'Personne sait. C\'est pour ça qu\'ils ont inventé la cote. Moi je préfère pas savoir. Je préfère te regarder.']] }
+      ] });
+    return l;
+  }
 };
 function soiree(p) {
   const s = M.sortieIvanka;
   M.sortieIvanka = null; M.gps = null;
   const cle = fait('trahison') ? 'plovdiv' : s.lieu === 'krach' ? 'krach' : fait('quinze') ? 'clio' : 'debut';
-  const lignes = SOIREES[cle](p);
+  const lignes = SOIREES[cle](p, s);
   // au bar, c'est lui qui paie la tournée s'il peut
   if (s.lieu !== 'quai') { if (ETAT.argent >= 12) payer(12); else lignes.splice(1, 0, ['ivanka', 'C\'est moi qui invite. Note-le quelque part, j\'aime bien qu\'on me doive.']); }
   crochets.parler(lignes, { sansBandes: true });
@@ -357,10 +537,37 @@ function soiree(p) {
 
 /* ---------- Le Courtier, à sa table ---------- */
 function parlerCourtier() {
-  const lignes = fait('trahison') ? ['Associé. On boit au départ non anticipé de quelqu\'un ? Il y en a toujours un.', 'Le Conseil me paie pour te surveiller, et toi tu me paies pour que je le surveille. J\'appelle ça une position couverte.', 'Je n\'ai pas de compte, donc pas de cote. Pour le Marché, je n\'existe pas. Le soir, ça me fait un peu peur.']
-    : fait('tooBig') ? ['Ta signature tremble toujours ? Pardon. Déformation professionnelle.', 'La Duchesse m\'a demandé de tes nouvelles. Je lui ai dit que tu allais bien. Elle a ri. Elle a raison.', 'Je paie toujours en liquide. Le liquide n\'a pas de mémoire. C\'est pour ça que je l\'aime.']
-      : ['On a déjà fait affaire, toi et moi. Tu te souviens pas ? Moi si.', 'Assieds-toi. Je t\'offre rien, mais assieds-toi.', 'Tu veux du travail ? J\'ai toujours du travail. Le travail, c\'est ce que les gens comme moi ont en trop.'];
-  crochets.parler([['courtier', choisir(lignes)]], { sansBandes: true });
+  const c = ETAT.choix, l = [];
+  if (fait('trahison')) {
+    l.push(
+      'Associé. On boit au départ non anticipé de quelqu\'un ? Il y en a toujours un dans la semaine.',
+      'Le Conseil me paie pour te surveiller. Toi, tu me paies rien, et je te surveille quand même. Par affection. Ou par habitude, je confonds.',
+      'Je n\'ai pas de compte, donc pas de cote. Pour le Marché, je n\'existe pas. Le soir, tout seul, ça me fait un peu peur. Le matin, ça passe.');
+    if (fait('ennemi')) {
+      if (c.allie === 'courtier' && c.pacte === 'parole') l.push('Tu as tenu parole. Je ne m\'en remets pas. Je suis allé voir un médecin, il m\'a dit que c\'était de l\'émotion. Il me l\'a facturée.');
+      else if (c.acte === 'achete') l.push('Tu m\'as racheté ta propre signature. Meilleure affaire de ma carrière. De la tienne aussi, peut-être. On verra à la clôture.');
+      else if (c.acte === 'refuse') l.push('Le papier dort dans mon coffre. Tu sais lequel. Je le regarde le soir, comme une photo de famille.');
+    }
+  } else if (fait('tooBig')) {
+    l.push(
+      'Ta signature tremble toujours ? Pardon. Déformation professionnelle.',
+      'La Duchesse m\'a demandé de tes nouvelles. Je lui ai dit que tu allais bien. Elle a ri. Elle a raison, en général.',
+      'Je paie toujours en liquide. Le liquide n\'a pas de mémoire. Moi si, mais je la loue.',
+      'Les gens comme moi survivent à tout parce qu\'on appartient à personne. Toi, tu appartiens à trop de monde. C\'est un problème de diversification.');
+    if (fait('contreMarche')) l.push('Il y a une OPA sur ta tête, associé. Tu vaux de l\'argent, maintenant. Félicitations. Et ne t\'assois pas dos à la porte. Ah, tu le fais déjà.');
+  } else {
+    l.push(
+      'On a déjà fait affaire, toi et moi. Tu te souviens pas ? Moi si.',
+      'Assieds-toi. Je t\'offre rien, mais assieds-toi. S\'asseoir, c\'est encore gratuit. Je me renseigne.',
+      'Tu veux du travail ? J\'ai toujours du travail. Le travail, c\'est ce que les gens comme moi ont en trop, et les gens comme toi en pas assez.',
+      'Associé ! Tu bois quoi ? Je demande pour savoir. Je paie pas.',
+      'Je vis en liquide. Pas de compte, pas de carte, pas de cote. Pour le Marché, je suis une erreur d\'arrondi. C\'est très confortable. La plupart du temps.',
+      'J\'aime bien le Terminus. Les gens attendent des trains qui viennent pas. Ça les rend accommodants.');
+    if (c.sablier === 'paye') l.push('Le banquier. Tu l\'as laissé partir contre vingt mille. Moi j\'aurais demandé trente. Tu négocies comme un poète, associé.');
+    else if (c.sablier === 'tue') l.push('Le banquier, proprement. Mon client est ravi. Il ne te remerciera pas, il n\'existe pas, mais il est ravi.');
+  }
+  if (fait('blackMonday')) l.push('Le Marché a perdu quarante pour cent cette nuit. Moi, rien. On ne perd pas ce qu\'on n\'a jamais déclaré. Pour une fois, je suis le seul riche de Tours.');
+  crochets.parler([['courtier', choisir(l)]], { sansBandes: true });
 }
 
 /* ---------- La dernière voiture, la musique des bars ---------- */
@@ -404,7 +611,8 @@ export function majQuartier(dt, enMission) {
     // la nuit se vide vers 3 h, et se remplit un peu au petit matin
     M.densiteHeure = h < 25 ? 1.1 : h < 27 ? 0.9 : h < 29 ? 0.6 : 0.75;
     if (!enMission) for (const b of commerces) {
-      const s = solde(b), f = s || !ouvertA(b, h);
+      const s = solde(b), pasEncore = !sorteDebloquee(b.sorte), f = s || pasEncore || !ouvertA(b, h);
+      b.pasEncore = pasEncore;
       if (s !== !!b.solde || f !== !!b.ferme) changer(b, f, s);
     }
     for (const b of commerces) if (b.dernierVerre && (M.dedans !== b || M.t > b.dernierVerre)) { if (M.dedans === b) dehors(b, j); b.dernierVerre = 0; depeupler(b); }

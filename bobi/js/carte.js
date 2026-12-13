@@ -479,7 +479,7 @@ function rueReelle() {
 }
 
 /* ---------- Le décor : lampadaires, arbres, bornes, feux, enseignes ---------- */
-const ENSEIGNES = ['BAR', 'TABAC', 'HOTEL', 'KEBAB', 'CASH', 'OUVERT', 'PMU', 'NUIT', 'DBV', 'SOLDES', 'OPA', 'CREDIT', 'BAR', 'PHARMA', 'LAVERIE', 'NIGHT', 'RACHAT OR', 'TATOUAGE'];
+const ENSEIGNES = ['BAR', 'TABAC', 'HOTEL', 'KEBAB', 'CASH', 'OUVERT', 'PMU', '5 ETOILES', 'DBV', 'SOLDES', 'RACHAT', 'CREDIT 0%', 'BAR', 'PHARMA', 'LAVERIE', 'PRET 24H', 'RACHAT OR', 'TATOUAGE'];
 function decor() {
   // lampadaires le long des trottoirs
   for (const r of routes) {
@@ -649,20 +649,20 @@ function lieuxDeRue() {
   lieux.cabines = props.filter((p) => p.type === 'cabine').map((p) => ({ x: p.x, y: p.y }));
   // affiches et murs qui parlent (on les lit avec E)
   const MOTS = [
-    'BANQUE DU SABLIER. votre argent ne dort jamais. vous non plus.',
-    'GROUPE DIVIDENDO. nous créons de la valeur. vous créez le reste.',
-    'HORS-BILAN ASSURANCES. ce qui n’apparaît pas ne peut pas vous arriver.',
+    'BANQUE DU SABLIER. Prêt Lendemain : empruntez dès ce soir l’argent que vous gagnerez peut-être. Taux de nuit : 4 %.',
+    'TOURS PERFORMANCE. La ville qui vous note. Vous aussi, notez votre ville, de cinq à cinq étoiles.',
+    'HORS-BILAN ASSURANCES. Ce qui n’apparaît pas dans les comptes ne peut pas vous arriver.',
     'tag : ARTICLE 15. débrouillez-vous.',
-    'tag : le CAC monte, la rue descend',
-    'avis : la ville de Tours rappelle que dormir dehors est déconseillé. dormir dedans coûte 900 € par mois.',
+    'avis municipal : il est déconseillé de dormir dehors entre 22 h et 6 h. Dormir dedans reste possible, à partir de 900 € par mois.',
+    'CLINIQUE DU REBOND. Votre santé a une valeur. Vérifiez-la avant de venir.',
     'tag : B101 était là. il y a longtemps. ou demain.',
-    'affiche déchirée : « PERDU : un avenir. récompense. »',
-    'tag : qui contrôle le serveur contrôle la vérité',
-    'SOLDES DE FIN DE MONDE. tout doit disparaître. vous aussi.',
-    'tag : le jour se lèvera pas tant qu’ils dorment',
+    'PRÉBENDES PATRIMOINE. Studio de 9 m², vue sur cour, champignons fournis. Cote exigée : 650. Garant : 800. Enfants, animaux : non.',
+    'petite annonce, scotchée de travers : « Cherche chambre. Cote 280. Calme, propre, solvable jusqu’en mars. »',
+    'INDICE. Énergie, données, stationnement. Vous consommez, nous mesurons. La météo vous est offerte par Indice.',
+    'tag : à Joué il fait beau',
     'tag : 04:15',
-    'LIQUIDATION TOTALE. on liquide. tout. tout le monde.',
-    'avis de recherche : MERCURE. dangereux. sarcastique. ne pas tenter de discuter.',
+    'LIQUIDATION TOTALE. Tout doit partir : le stock, le mobilier, les locataires.',
+    'avis de la Conformité : en cas de contrôle, gardez les mains visibles et votre cote à jour.',
     'tag : la main invisible a des empreintes'
   ];
   let k = 0;

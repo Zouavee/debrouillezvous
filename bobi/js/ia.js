@@ -8,7 +8,8 @@ import { tirer, ARMES } from './armes.js';
 import { vitesse, avancee } from './vehicules.js';
 import { H, clamp, angleDiff, dist } from './util.js';
 import { REPLIQUES } from './textes.js';
-import { MENACE } from './menace.js';
+import { MENACE, pisteChaude } from './menace.js';
+import { pointAccessible } from './acces.js';
 
 /* ---------- Cartes des distances ---------- */
 const FEN = 112;
@@ -230,6 +231,8 @@ function quemander(p, dt) {
 }
 // réactions : un flingue braqué, un tir, une voiture qui fonce
 function reagir(p, dt) {
+  // un garde, un agent de mission : il tient son poste, il ne fuit pas comme un passant devant une arme
+  if (p.mission && p.faction !== 'civil') return;
   const j = M.joueur, e = joueurEntite();
   const d = Math.hypot(e.x - p.x, e.y - p.y);
   if (d > 160) return;
@@ -311,6 +314,13 @@ function combat(p, dt) {
     }
   }
   if (ia.sous === 'sortie' && ia.t <= 0) { ia.sous = H() < 0.5 ? 'couvert' : null; ia.t = 2; }
+  // perdu de vue : un agent du CAC 40 ne sait pas où tu es ; il va voir là où tu étais, puis il cherche autour
+  if (p.faction === 'cac40' && !vue && !pisteChaude() && MENACE.derniere) {
+    const r = MENACE.derniere;
+    if (Math.hypot(r.x - p.x, r.y - p.y) > 20) allerVers(p, r.x, r.y, p.vitesse * 1.2, dt);
+    else { p.bouge = false; p.ang += dt * 1.5; }
+    return;
+  }
   // s'approcher par les rues, puis tenir la distance et tirer
   if (!vue || d > portee) {
     const ch = p.faction === 'allie' ? null : champs.pied;
@@ -386,8 +396,17 @@ function arrestation(p, dt) {
 function aller(p, dt) {
   const ia = p.ia;
   if (!ia.cible) return;
+  // une destination murée : on vise la case atteignable la plus proche, une fois pour toutes
+  if (!ia.verifie) { ia.verifie = true; const c = pointAccessible(ia.cible); if (c && c !== ia.cible) ia.cible = { x: c.x, y: c.y }; }
   const d = Math.hypot(ia.cible.x - p.x, ia.cible.y - p.y);
   if (d < 4) { p.bouge = false; if (ia.ensuite) p.ia = ia.ensuite; return; }
+  // pas de progrès : on oublie le chemin et on fait un pas de côté ; au bout de 15 s, on renonce proprement
+  // (au lieu de pousser contre un mur jusqu'à la fin des temps)
+  if (ia.meilleur == null || d < ia.meilleur - 3) { ia.meilleur = d; ia.tSans = 0; }
+  else ia.tSans = (ia.tSans || 0) + dt;
+  if (ia.tSans > 4 && !(ia.cote > 0)) { ia.chemin = null; ia.cote = 0.8; ia.coteAng = (p.ang || 0) + (H() < 0.5 ? 1.6 : -1.6); }
+  if (ia.cote > 0) { ia.cote -= dt; marcherVers(p, p.x + Math.cos(ia.coteAng) * 20, p.y + Math.sin(ia.coteAng) * 20, ia.vitesse || p.vitesse, dt); if (ia.cote <= 0) ia.tSans = Math.min(ia.tSans, 2); return; }
+  if (ia.tSans > 15) { bus.emit('qa', { msg: 'piéton bloqué 15 s, il renonce à sa destination (' + (p.type || '?') + ')', x: p.x, y: p.y }); p.bouge = false; p.ia = ia.ensuite || { mode: 'immobile', base: { x: p.x, y: p.y } }; return; }
   allerVers(p, ia.cible.x, ia.cible.y, ia.vitesse || p.vitesse, dt);
 }
 // une cible de contrat : tranquille tant qu'on ne l'a pas repérée, puis elle fuit ou se bat
@@ -444,14 +463,15 @@ function planer(p, dt) {
   if (c.regarde) p.ang = Math.atan2(c.regarde.y - p.y, c.regarde.x - p.x);
 }
 function drone(p, dt) {
-  const e = joueurEntite();
+  // un drone qui t'a perdu tourne au-dessus de ta dernière position connue
+  const e = pisteChaude() || !MENACE.derniere ? joueurEntite() : MENACE.derniere;
   p.ia.a = (p.ia.a || H() * 6) + dt * 0.8;
   const tx = e.x + Math.cos(p.ia.a) * 70, ty = e.y + Math.sin(p.ia.a) * 70;
   const k = 1 - Math.exp(-dt * 2.2);
   p.x += (tx - p.x) * k; p.y += (ty - p.y) * k;
   p.ang = Math.atan2(e.y - p.y, e.x - p.x);
   p.cadence = Math.max(0, (p.cadence || 0) - dt);
-  if (p.arme && p.cadence <= 0 && H() < dt * 3) {
+  if (p.arme && p.cadence <= 0 && pisteChaude() && H() < dt * 3) {
     const r = tirer(M, p, p.ang, { precision: 0.55 });
     if (r) bus.emit('tir', { tireur: p, x: r.x, y: r.y, arme: p.arme });
     p.cadence = 1.1;
@@ -491,8 +511,31 @@ function debloquer(v, dt) {
   const vf = avancee(v);
   if (ia.recule > 0) { ia.recule -= dt; v.cmd = { gaz: -1, dir: ia.recDir, frein: false }; return true; }
   if (Math.abs(vf) < 8 && v.cmd.gaz > 0) { ia.bloque = (ia.bloque || 0) + dt; } else ia.bloque = 0;
-  if (ia.bloque > 1.1) { ia.bloque = 0; ia.recule = 0.9 + H() * 0.5; ia.recDir = H() < 0.5 ? 1 : -1; return true; }
+  if (ia.bloque > 1.1) {
+    ia.bloque = 0;
+    // on compte les marches arrière ; si l'on n'a pas bougé de plus de 3 cases depuis la première, ce n'est pas
+    // un mauvais créneau, c'est une boucle : on alterne le côté, puis on repart d'une voie proprement
+    const ici = { x: v.x, y: v.y, t: M.t };
+    if (!ia.manoeuvres || M.t - ia.manoeuvres.t > 25 || Math.hypot(v.x - ia.manoeuvres.x, v.y - ia.manoeuvres.y) > 48) ia.manoeuvres = { ...ici, n: 0 };
+    ia.manoeuvres.n++;
+    ia.recule = 0.9 + H() * 0.5;
+    ia.recDir = ia.manoeuvres.n % 2 ? 1 : -1;
+    if (ia.manoeuvres.n >= 3) { ia.manoeuvres.n = 0; ia.recule = 1.6; reprendreVoie(v); }
+    return true;
+  }
   return false;
+}
+// après une boucle de manœuvres : la voiture reprend la voie la plus proche dans son sens, et une voiture
+// qui a une destination retient la rue où elle s'est coincée et passe par ailleurs
+function reprendreVoie(v) {
+  const ia = v.ia;
+  if (ia.mode === 'circule') {
+    if (ia.route) replanifier(v);
+    const r = rueProche(v.x, v.y, v.ang);
+    if (r && r.d < 60) { ia.arete = r.arete; ia.suivante = null; }
+    ia.depasse = 0;
+  }
+  ia.boucles = (ia.boucles || 0) + 1;
 }
 // au carrefour : deux mouvements se coupent-ils ? (on roule à droite ; un angle positif tourne à droite)
 function croise(a, b) {
@@ -552,6 +595,18 @@ function circuler(v, dt) {
   if (e.b.bord && prog > l - 70) { v.supprimer = true; if (v.conducteur) v.conducteur.supprimer = true; return; }
   // on choisit la rue suivante avant d'arriver au carrefour : le clignotant, c'est dans la tête
   if (ia.suivante && ia.suivante.a !== e.b) ia.suivante = null;
+  if (ia.recherche) {
+    if (pisteChaude() && ia.prec) { v.ia = ia.prec; v.ia.bloque = 0; return; }
+    if (ia.route && ia.route.fini) { ia.route = null; ia.fini = false; }
+  }
+  // un véhicule qui a une destination (la limousine qu'on file...) : la rue suivante est celle de l'itinéraire
+  if (ia.route && !ia.route.fini) {
+    const r = ia.route;
+    // arrivé : sur la dernière rue, à hauteur de la destination, on se range et on coupe le moteur
+    if (e === r.arete && prog >= r.prog - 10) { r.fini = true; ia.fini = true; }
+    else if (!ia.suivante && prog > l - 90) ia.suivante = prochaineRue(e, r, ia);
+  }
+  if (ia.route && ia.route.fini) { ia.fini = true; v.cmd = { gaz: avancee(v) > 1 ? -1 : 0, dir: 0, frein: true }; ia.arretT = (ia.arretT || 0) + dt; return; }
   if (!ia.suivante && prog > l - 90 && ia.fuyard) {
     // qui fuit prend la rue qui l'éloigne le plus, et jamais la sortie de la ville s'il a le choix
     const c = joueurEntite();
@@ -585,6 +640,7 @@ function circuler(v, dt) {
     if (l - prog < 34 && tourne > 0.3) { tx = ex + dx2 * 16; ty = ey + dy2 * 16; }
   }
   let voulue = Math.min(e.vit, v.mod.vmax * 0.6) * (ia.panique > 0 ? 1.5 : 1);
+  if (ia.vitesseMax) voulue = Math.min(voulue, ia.vitesseMax);
   // on ralentit avant de tourner, d'autant plus que le virage est serré
   if (l - prog < 75 && !e.anneau && tourne > 0.3) voulue = Math.min(voulue, tourne > 1.2 ? 46 : 62);
   else if (l - prog < 40 && !e.anneau) voulue = Math.min(voulue, 70);
@@ -621,8 +677,9 @@ function circuler(v, dt) {
   const vf = Math.max(0, avancee(v));
   // en train de contourner une épave : la cible passe sur l'autre voie, et l'épave ne compte plus
   if (ia.depasse > 0) { ia.depasse -= dt; const k = Math.max(14, e.decal * 2); tx += uy * k; ty -= ux * k; }
-  const { gene, gd } = obstacleDevant(v, tx, ty, ia.depasse > 0 ? ia.depasseGene : null);
+  let { gene, gd } = obstacleDevant(v, tx, ty, ia.depasse > 0 ? ia.depasseGene : null);
   ia.depasse = ia.depasse > 0 ? ia.depasse : 0;
+  if (ia.forcer > 0) { ia.forcer -= dt; if (gene && estVehicule(gene)) { gene = null; voulue = Math.min(voulue, 38); } }
   if (attendreOuContourner(v, gene, dt)) return;
   if (gene && ia.panique <= 0) {
     // on s'arrête à bonne distance : un pare-chocs de marge derrière une voiture, un pas devant un piéton
@@ -647,6 +704,11 @@ function poursuivre(v, dt) {
   const ia = v.ia, j = M.joueur, c = joueurEntite();
   const d = Math.hypot(c.x - v.x, c.y - v.y);
   const vue = d < 260 && voit(v.x, v.y, c.x, c.y);
+  if (v.mod.cac && !vue && !pisteChaude() && MENACE.derniere) {
+    const r = MENACE.derniere, prec = ia;
+    if (conduireVers(v, r.x, r.y, { vitesse: 150 })) { v.ia.recherche = true; v.ia.prec = prec; v.ia.panique = 0; }
+    return;
+  }
   // niveau 1 : la filature. On reste loin, on se fait voir sans se faire sentir
   if (ia.role === 'suivre') {
     const pt = pente(champs.roue, v.x, v.y, 4);
@@ -716,7 +778,79 @@ function fuirEnVoiture(v, dt) {
   if (pt) piloter(v, pt[0], pt[1], v.mod.vmax, dt, { derapage: true });
   else piloter(v, v.x - (c.x - v.x), v.y - (c.y - v.y), v.mod.vmax, dt);
 }
-// suivre une liste de points (la voiture qu'on file dans « La main invisible »)
+/* ---------- Aller quelque part par la route ----------
+   Un véhicule scénarisé (la limousine qu'on file) roule exactement comme la circulation (sa voie, les feux, les
+   priorités, les virages) mais choisit à chaque carrefour la rue qui le rapproche de sa destination, par le plus
+   court chemin sur le réseau. Si une rue reste bouchée, il la retient et passe par ailleurs. */
+// la rue la plus proche d'un point, et la position du point le long de sa voie
+function rueProche(x, y, dirAng = null) {
+  let meilleure = null, md = 1e9, mp = 0;
+  for (const e of aretes) {
+    if (e.a.bord || e.b.bord) continue;
+    const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+    const pax = e.a.x - uy * e.decal, pay = e.a.y + ux * e.decal;
+    const u = clamp((x - pax) * ux + (y - pay) * uy, 0, l);
+    const d = Math.hypot(pax + ux * u - x, pay + uy * u - y);
+    let score = d;
+    if (dirAng != null) { const ecart = Math.abs(angleDiff(dirAng, Math.atan2(dy, dx))); if (ecart > 1.2) continue; score += ecart * 30; }
+    if (score < md) { md = score; meilleure = e; mp = u; }
+  }
+  return meilleure ? { arete: meilleure, prog: mp, d: md } : null;
+}
+// le plus court chemin, en longueur, du carrefour n jusqu'au début de la rue d'arrivée ; renvoie la première rue
+function premiereRue(n, cible, evite) {
+  if (n === cible.a) return cible;
+  const dist = new Map([[n, 0]]), venu = new Map(), fait = new Set();
+  for (;;) {
+    let u = null, du = Infinity;
+    for (const [k, d] of dist) if (!fait.has(k) && d < du) { du = d; u = k; }
+    if (!u) return null;
+    if (u === cible.a) break;
+    fait.add(u);
+    for (const s of u.sorties) {
+      if (s.b.bord || (evite && evite.has(s))) continue;
+      const nd = du + Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y) + (s.anneau ? 8 : 0);
+      if (nd < (dist.has(s.b) ? dist.get(s.b) : Infinity)) { dist.set(s.b, nd); venu.set(s.b, s); }
+    }
+  }
+  let s = venu.get(cible.a);
+  while (s && s.a !== n) s = venu.get(s.a);
+  return s || null;
+}
+function prochaineRue(e, r, ia) {
+  if (e.b === r.arete.a) return r.arete;
+  const s = premiereRue(e.b, r.arete, ia.evite) || premiereRue(e.b, r.arete, null);
+  if (s) return s;
+  // aucune route depuis ici : on prend la rue la plus dans l'axe et on recalculera au carrefour suivant
+  const choix = e.b.sorties.filter((x) => x.b !== e.a && !x.b.bord);
+  return choix.reduce((a, b) => (Math.hypot(b.b.x - r.x, b.b.y - r.y) < Math.hypot(a.b.x - r.x, a.b.y - r.y) ? b : a), choix[0] || e.b.sorties[0]);
+}
+// lancer un véhicule vers une destination, depuis l'endroit où il est
+export function conduireVers(v, x, y, o = {}) {
+  const depart = rueProche(v.x, v.y, v.ang) || rueProche(v.x, v.y);
+  const arrivee = rueProche(x, y);
+  if (!depart || !arrivee) return false;
+  v.ia = { mode: 'circule', arete: depart.arete, t: 0, panique: 0, route: { x, y, arete: arrivee.arete, prog: arrivee.prog, fini: false }, vitesseMax: o.vitesse || null, evite: new Set(), scenarise: true };
+  return true;
+}
+// pour le calque de débogage : les points de passage restants d'un véhicule qui a une destination
+export function cheminRoute(v) {
+  const ia = v.ia;
+  if (!ia || !ia.route || !ia.arete) return [];
+  const pts = [[v.x, v.y], [ia.arete.b.x, ia.arete.b.y]];
+  let e = ia.suivante || ia.arete, n = 0;
+  while (e && e !== ia.route.arete && n++ < 40) { const s2 = e === ia.arete ? (ia.suivante || prochaineRue(e, ia.route, ia)) : prochaineRue(e, ia.route, ia); if (!s2 || s2 === e) break; pts.push([s2.b.x, s2.b.y]); e = s2; }
+  pts.push([ia.route.x, ia.route.y]);
+  return pts;
+}
+// un véhicule à destination qui n'avance plus : on retient la rue bouchée et on repasse par ailleurs
+export function replanifier(v) {
+  const ia = v.ia;
+  if (!ia || !ia.route || !ia.arete) return;
+  ia.evite.add(ia.suivante || ia.arete);
+  ia.suivante = null;
+}
+// suivre une liste de points (gardé pour d'éventuels usages simples ; la limousine passe par conduireVers)
 function itineraire(v, dt) {
   const ia = v.ia;
   if (!ia.points || ia.i >= ia.points.length) { v.cmd = { gaz: 0, dir: 0, frein: true }; ia.fini = true; return; }

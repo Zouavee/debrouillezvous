@@ -46,6 +46,13 @@ function trottoir(dmin, dmax) {
   return null;
 }
 
+// les disputes d'accrochage : deux conducteurs, une réplique chacun, dans l'ordre
+const DISPUTES = [
+  ['T\'as vu le feu ? Il était orange ! Orange, c\'est pas rouge !', 'Orange, ça veut dire qu\'on s\'arrête, abruti !', 'Ça veut dire qu\'on accélère, tout le monde sait ça !', 'Ma voiture a trois mois. Elle est même pas à moi, elle est à la banque !', 'Et la mienne, tu crois qu\'elle est à qui ?', 'On fait un constat. Tu sais remplir un constat ?', 'Non. Toi ?', 'Bon. Vous avez un stylo, au moins ?'],
+  ['Vous savez combien ça coûte, une aile comme ça ?', 'Non, et je m\'en fous, j\'ai un entretien d\'embauche dans vingt minutes !', 'À une heure du matin ? C\'est pour quoi ?', 'La plonge. Au Krach. Le quatrième entretien ce mois-ci.', 'Écoutez. On s\'arrange. Vous êtes à combien ?', 'Pourquoi vous me demandez ma cote ?', 'Pour savoir si ça vaut le coup de s\'arranger.', 'Ça va, c\'est de la tôle. Moi j\'ai perdu une dent, regardez.'],
+  ['Mon assurance va me résilier. C\'est la seule qui m\'écrivait encore.', 'Vous êtes pas blessé ? Vous êtes sûr ?', 'Je sais pas. Un accrochage, ça fait perdre combien de points ?', 'Vingt, je crois. Moi j\'en ai déjà eu un en mars.', 'Vingt points. Je suis à 315.', '...', 'Bon. On a qu\'à dire qu\'on s\'est pas vus. On s\'est pas vus, hein ?', 'On s\'est jamais vus. Bonne nuit, monsieur.']
+];
+
 const SCENES = {
   /* Un gamin arrache un sac et part en courant. On peut le rattraper, rendre le sac, ou le garder. */
   arrache: {
@@ -62,14 +69,14 @@ const SCENES = {
       if (!s.parti && !loin(s.victime, 240)) {
         s.parti = true;
         s.voleur.ia = { mode: 'fuit', t: 30, danger: { x: s.victime.x, y: s.victime.y } };
-        dire(s.victime, ['Mon sac ! Il a mon sac !', 'Au voleur ! Il a toute ma paye dedans !', 'Arrêtez-le ! C\'est l\'argent du loyer !']);
-        notifier('Vol à l\'arraché', 'Un gamin part en courant avec un sac. Personne ne bouge. Personne ne bouge jamais.', { duree: 4500 });
+        dire(s.victime, ['Mon sac ! Il a pris mon sac !', 'Au voleur ! Toute ma paye est dedans !', 'Arrêtez-le, c\'est l\'argent du loyer !', 'Mes médicaments, mes médicaments sont dedans !']);
+        notifier('Vol à l\'arraché', 'Un gamin part en courant avec le sac d\'une dame. Autour, les gens regardent leurs chaussures.', { duree: 4500 });
       }
       // le voleur touché lâche le sac ; mort, il le lâche aussi, mais ça se paiera
       if (s.parti && !s.sac && s.voleur && (s.voleur.mort || s.voleur.pv < s.voleur.pvMax)) {
         s.sac = { type: 'objet', x: s.voleur.x + 5, y: s.voleur.y + 3, nom: 'Sac', evenement: true };
         M.objets.push(s.sac);
-        if (!s.voleur.mort) { dire(s.voleur, ['Prends-le ! Prends-le, putain !', 'C\'est bon, c\'est bon, je lâche !', 'Fallait bien que je mange, moi aussi !']); s.voleur.ia = { mode: 'fuit', t: 12, danger: { x: j.x, y: j.y } }; }
+        if (!s.voleur.mort) { dire(s.voleur, ['Prends-le ! Prends-le, putain !', 'C\'est bon, c\'est bon, je lâche !', 'Fallait bien que je mange, moi aussi !', 'Me frappe pas, j\'ai quinze ans !']); s.voleur.ia = { mode: 'fuit', t: 12, danger: { x: j.x, y: j.y } }; }
       }
       if (s.sac && s.sac.pris && !s.aSac) {
         s.aSac = true;
@@ -78,7 +85,7 @@ const SCENES = {
       }
       if (s.aSac && !s.rendu && (loin(s.victime, 520) || !vivant(s.victime))) {
         s.rendu = true; gagner(64);
-        notifier('64 € de plus', 'Tu gardes le sac. Quelque part, une dame ne paiera pas son loyer. Ce n\'est pas ton problème. C\'est justement ça, le problème.', { duree: 6500 });
+        notifier('64 € de plus', 'Tu gardes le sac. Les clés et l\'ordonnance finissent dans une poubelle de la rue Nationale. Quelque part, une dame refait ses comptes, puis les refait encore.', { duree: 6500 });
         if (M.persos.some((p) => p.compagnon && p.type === 'ivanka' && !p.mort)) relation('ivanka', -3);
       }
       return s.t < 90 && !(s.rendu && loin(s.victime, 400));
@@ -105,10 +112,14 @@ const SCENES = {
       s.t += dt; s.tParle -= dt;
       if (s.tParle <= 0 && !loin(s.femme, 200) && !s.regle) {
         s.tParle = 4.2;
-        const tour = Math.floor(s.t / 4.2) % 3;
-        if (tour === 0) dire(s.huissier, ['Madame, je ne fais qu\'appliquer une décision. Je n\'ai pas d\'avis. On me paie pour ne pas en avoir.', 'Trois mois d\'impayés. Le propriétaire est une SCI. La SCI est triste.', 'Vos affaires seront consignées. Le garde-meuble est payant, évidemment.']);
-        else if (tour === 1) dire(s.femme, ['J\'ai deux enfants à l\'école à huit heures. Je les réveille où ?', 'J\'ai payé dix ans. Dix ans. Trois mois de retard et je suis une ligne à supprimer.', 'Il pleut. Vous pourriez au moins attendre qu\'il pleuve plus.']);
-        else dire(s.agent, ['Circulez. Il n\'y a rien à voir. Il n\'y a jamais rien à voir.', 'Madame, ne compliquez pas les choses.', 'Moi aussi j\'ai un loyer, alors bon.']);
+        // un échange qui avance : chaque tour, l'huissier, puis la femme, puis l'agent
+        const k = s.k = (s.k || 0) + 1, tour = (k - 1) % 3, n = Math.floor((k - 1) / 3);
+        const HUISSIER = ['Madame, je ne fais qu\'appliquer une décision. Je n\'ai pas d\'avis. On ne me paie pas pour en avoir.', 'Le propriétaire est une SCI, madame. Une SCI, ça ne se met pas à votre place.', 'Vos meubles seront consignés. Le garde-meuble est payant, évidemment.', 'Optimisation de l\'occupation, madame. C\'est écrit en haut du formulaire.', 'Je vous laisse dix minutes pour les papiers et les photos. Le reste suivra.', 'Signez là. Ce n\'est pas une reconnaissance, c\'est un accusé de réception.'];
+        const FEMME = ['J\'ai deux enfants à l\'école à huit heures. Je les réveille où ?', 'Il manque ' + s.dette + ' euros. Pour ' + s.dette + ' euros, vous me mettez dehors ?', 'Dix ans que je paie. Dix ans. Et je suis une ligne à supprimer.', 'Il pleut. Vous pourriez attendre demain, non ?', 'Le frigo est à moi. Laissez-moi au moins le frigo.', 'Je vais pas pleurer devant vous. Je pleurerai après.'];
+        const AGENT = ['Circulez, il n\'y a rien à voir.', 'Madame, ne compliquez pas les choses.', 'Moi aussi j\'ai un loyer, alors bon.', 'Je fais mes heures, madame, c\'est tout.', 'Les sacs sur le trottoir, pas sur la chaussée.', 'Monsieur, reculez, vous gênez la procédure.'];
+        if (tour === 0) dire(s.huissier, [HUISSIER[n % HUISSIER.length]]);
+        else if (tour === 1) dire(s.femme, [FEMME[n % FEMME.length]]);
+        else dire(s.agent, [AGENT[n % AGENT.length]]);
       }
       if (!s.regle && s.t > 150) {
         // personne n'a payé : le huissier s'en va, la femme reste sur le trottoir
@@ -117,7 +128,7 @@ const SCENES = {
       }
       if (vivant(s.huissier) && s.huissier.pv < s.huissier.pvMax && !s.regle) {
         s.regle = true; s.huissier.parler = null;
-        dire(s.huissier, ['Vous venez d\'agresser un officier ministériel. C\'est noté. Tout est toujours noté.']);
+        dire(s.huissier, ['Vous venez d\'agresser un officier ministériel. C\'est noté.', 'Agression d\'un officier ministériel. Ce sera dans le rapport. Tout est dans le rapport.']);
         s.huissier.ia = { mode: 'fuit', t: 15, danger: { x: M.joueur.x, y: M.joueur.y } };
         if (vivant(s.agent)) { s.agent.faction = 'cac40'; s.agent.arme = 'dissuasif'; s.agent.armes = { dissuasif: { chargeur: 12, reserve: 99 } }; s.agent.precision = 0.45; s.agent.ia = { mode: 'combat', t: 0 }; }
         fixerMenace(Math.max(1, MENACE.niveau));
@@ -143,8 +154,8 @@ const SCENES = {
       const debout = s.agents.filter(vivant);
       if (!s.fini && s.tParle <= 0 && !loin(s.gamin, 200)) {
         s.tParle = 3.8;
-        if (H() < 0.5) dire(debout[0], ['Papiers. Non, pas ceux-là. Les autres.', 'Tu fais quoi dehors à cette heure-ci ? Tu existes ? Prouve-le.', 'Les mains sur le mur. Le mur, il est innocent, lui.', 'On a eu un signalement. Un signalement de toi, en fait. De ta tête.']);
-        else dire(s.gamin, ['J\'ai rien fait. J\'attendais le bus.', 'C\'est la troisième fois cette semaine. Vous m\'aimez bien ou quoi ?', 'Mon père il a bossé quarante ans pour vos patrons. Il est mort avant la retraite. Contrôlez-le, lui.']);
+        if (H() < 0.5) dire(debout[0], ['Papiers. Non, pas ceux-là. Les autres.', 'Tu fais quoi dehors à cette heure-ci ? T\'as un justificatif ?', 'Les mains sur le mur. Écarte les pieds.', 'On a eu un signalement. Ta tête correspond au signalement.', 'Ta cote dit 290. À 290, on reste chez soi après minuit.', 'Ouvre le sac. Doucement. C\'est quoi, ça ? Un livre ? Pourquoi t\'as un livre ?', 'Contrôle de routine. La routine, c\'est trois fois par semaine.']);
+        else dire(s.gamin, ['J\'ai rien fait. J\'attendais le bus. Je sais, y a plus de bus.', 'C\'est la troisième fois cette semaine. Vous avez pas d\'autres têtes ?', 'Mon père a bossé quarante ans pour vos patrons. Il est mort avant la retraite.', 'Je rentre du taf. Je fais la plonge à Plumereau. Sentez mes mains.', 'Je bouge pas. Je bouge pas. Me touchez pas.', 'Ma mère m\'attend. Elle va encore croire que je suis mort.']);
       }
       // braquer une arme sur eux, ça ne se fait pas
       if (!s.fini && debout.length && !j.vehicule && j.vise && j.arme !== 'poing' && debout.some((a) => !loin(a, 110))) {
@@ -162,7 +173,7 @@ const SCENES = {
       }
       if (!s.fini && s.t > 70) {
         s.fini = true;
-        dire(s.gamin, ['Bonne soirée, hein.', 'À demain, alors.']);
+        dire(s.gamin, ['Bonne soirée, hein.', 'À demain, alors.', 'C\'est ça. À jeudi.']);
         s.gamin.ia = { mode: 'flane', t: 3, dir: H() * 6.3, base: { x: s.gamin.x, y: s.gamin.y }, pause: 0 };
         for (const a of debout) partir(a);
       }
@@ -188,14 +199,14 @@ const SCENES = {
       const c1 = personne({ x: mx - uy * 18, y: my + ux * 18, faction: 'civil', type: 'passant' });
       const c2 = personne({ x: mx - uy * 18 + ux * 22, y: my + ux * 18 + uy * 22, faction: 'civil', type: H() < 0.5 ? 'costard' : 'passant' });
       c1.ia = { mode: 'immobile', regarde: { x: c2.x, y: c2.y } }; c2.ia = { mode: 'immobile', regarde: { x: c1.x, y: c1.y } };
-      return { v: [v1, v2], c: [c1, c2], t: 0, tParle: 0 };
+      return { v: [v1, v2], c: [c1, c2], t: 0, tParle: 0, dispute: Math.floor(H() * DISPUTES.length), n: 0 };
     },
     maj(s, dt) {
       s.t += dt; s.tParle -= dt;
       if (s.tParle <= 0 && !loin(s.c[0], 220)) {
         s.tParle = 3.4;
-        const qui = s.c[Math.floor(s.t / 3.4) % 2];
-        dire(qui, ['T\'as vu le feu ? Il était orange. Orange, c\'est pas rouge !', 'Ma voiture a trois mois ! Elle est même pas à moi, elle est à la banque !', 'On fait un constat. Tu sais remplir un constat ? Moi non plus.', 'Je suis en retard pour un entretien d\'embauche. Le quatrième ce mois-ci.', 'Mon assurance va me résilier. Mon assurance, c\'est la seule qui m\'écrivait encore.', 'Ça va, c\'est de la tôle. Moi j\'ai plus de dents, regarde.']);
+        const l = DISPUTES[s.dispute] || DISPUTES[0], k = s.n++;
+        dire(s.c[k % 2], [l[k % l.length]]);
       }
       return s.t < 110 && !(s.t > 25 && loin(s.c[0], 560));
     },
@@ -211,7 +222,7 @@ const SCENES = {
       const pt = trottoir(190, 300); if (!pt || !pt.mur) return null;
       const [mx, my] = pt.mur, ax = -my, ay = mx;
       const fusillade = ETAT.conscience.civils >= 3 && H() < 0.6;
-      const nom = ['Didier', 'Nadia', 'Patrice', 'Samia', 'Jean-Luc', 'Karim', 'Martine'][Math.floor(H() * 7)];
+      const [nom, elle] = [['Didier', 0], ['Nadia', 1], ['Patrice', 0], ['Samia', 1], ['Jean-Luc', 0], ['Karim', 0], ['Martine', 1], ['Sylvie', 1], ['Mamadou', 0]][Math.floor(H() * 9)];
       const age = 31 + Math.floor(H() * 30);
       const cx = pt.x + mx * 6, cy = pt.y + my * 6;
       const bougies = [];
@@ -224,7 +235,7 @@ const SCENES = {
       const vieux = personne({ ...place(13, -9), faction: 'civil', type: 'passant', vitesse: 30 });
       const jeune = personne({ ...place(18, 15), faction: 'civil', type: 'jeune' });
       for (const p of [soeur, vieux, jeune]) { p.look = { ...p.look, parapluie: null }; p.ia = { mode: 'immobile', regarde: { x: cx, y: cy } }; }
-      const s = { soeur, vieux, jeune, bougies, photo, fusillade, nom, age, t: 0, tParle: 0, vu: false };
+      const s = { soeur, vieux, jeune, bougies, photo, fusillade, nom, age, elle: !!elle, t: 0, tParle: 0, vu: false };
       soeur.parler = () => parlerVeillee(s); soeur.parlerTexte = 'parler à la sœur de ' + nom;
       return s;
     },
@@ -232,19 +243,20 @@ const SCENES = {
       s.t += dt; s.tParle -= dt;
       if (!s.vu && !loin(s.soeur, 210)) {
         s.vu = true;
-        notifier('Une veillée', 'Des bougies contre un mur, une photo, trois personnes. ' + s.nom + ', ' + s.age + ' ans. ' + (s.fusillade ? 'Tué la semaine dernière, dans une fusillade.' : 'La clinique ne l\'a pas pris.'), { duree: 6500 });
+        notifier('Une veillée', 'Des bougies contre un mur, une photo, trois personnes. ' + s.nom + ', ' + s.age + ' ans. ' + (s.fusillade ? (s.elle ? 'Tuée' : 'Tué') + ' la semaine dernière, dans une fusillade.' : 'La clinique ne l\'a pas ' + (s.elle ? 'prise' : 'pris') + '.'), { duree: 6500 });
       }
       if (s.vu && s.tParle <= 0 && !loin(s.soeur, 180)) {
         s.tParle = 5;
         const tour = Math.floor(s.t / 5) % 3;
+        const il = s.elle ? 'Elle' : 'Il', ilm = s.elle ? 'elle' : 'il', lui = s.elle ? 'elle' : 'lui', e = s.elle ? 'e' : '';
         const L = s.fusillade ? {
-          soeur: ['Il rentrait du travail. Ils disent qu\'il était au mauvais endroit. C\'était sa rue.', 'Un type en noir, une capuche. La Cote dit que c\'est un règlement de comptes. Il réglait rien, lui. Il rentrait.', 'On a reçu un courrier. Sa cote a été soldée. Le courrier est arrivé avant le corps.'],
-          vieux: ['On sait jamais qui tire, ici. On sait juste qui tombe.', 'Les balles, elles demandent pas la cote. C\'est la seule chose égalitaire qui reste.'],
-          jeune: ['Si je le trouve, le type en noir...', 'Ils l\'ont même pas cherché. Il coûte moins cher qu\'une enquête.']
+          soeur: [il + ' rentrait du travail. Ils disent qu\'' + ilm + ' était au mauvais endroit. C\'était sa rue.', 'Un type en noir, une capuche. La police dit règlement de comptes. ' + il + ' réglait rien. ' + il + ' rentrait.', 'On a reçu un courrier. Sa cote a été soldée. Le courrier est arrivé avant le corps.'],
+          vieux: ['On sait jamais qui tire, ici. On sait qui tombe.', 'Je prenais le café avec ' + lui + ' le dimanche. Je sais pas quoi faire du dimanche, maintenant.'],
+          jeune: ['Si je le trouve, le type en noir...', 'Personne a cherché. Une enquête, ça coûte plus cher qu\'' + lui + '.']
         } : {
-          soeur: ['Il avait 412. La clinique prend à partir de 450. Trente-huit points. On meurt pour trente-huit points.', 'Ils ont appelé ça un refus de prise en charge. Moi j\'appelle ça autrement, mais je le dis pas. Ça baisse la cote.', 'Il réparait les vélos des gamins de l\'escalier, gratuitement. Ça comptait pas.'],
-          vieux: ['Moi je suis à 380. Je viens voir comment ça se passe. Pour savoir.', 'De mon temps, on mourait de vieillesse. Maintenant, on meurt de moyenne.'],
-          jeune: ['Allumez une bougie, si vous voulez. Les bougies, c\'est pas encore noté.', 'Il disait toujours que la vie, c\'est pas un tableur. Il avait tort, au final.']
+          soeur: [il + ' avait 412. La clinique prend à partir de 450. Trente-huit points. Trente-huit.', 'Refus de prise en charge, ils ont dit. Moi j\'appelle ça autrement. Tout bas.', il + ' réparait les vélos des gamins de l\'escalier, pour rien. Ça comptait pas.'],
+          vieux: ['Moi je suis à 380. Je viens voir comment ça se passe. Pour savoir.', 'On avait fait une collecte dans l\'immeuble. Quatre cents euros. Il en fallait onze mille.'],
+          jeune: ['Allumez une bougie, si vous voulez. Les bougies, c\'est pas encore noté.', 'La clinique a envoyé la facture de l\'ambulance. Celle qui l\'a ramené' + e + ' chez ' + lui + '.']
         };
         dire([s.soeur, s.vieux, s.jeune][tour], L[['soeur', 'vieux', 'jeune'][tour]]);
       }
@@ -280,9 +292,9 @@ const SCENES = {
       // abattu avant le verdict : le livreur s'enfuit, la rue applaudit, la Conformité note
       if (!s.abattu && !s.verdict && (d.mort || !M.persos.includes(d))) {
         s.abattu = true;
-        dire(s.homme, ['Il est tombé. Il est tombé !', 'Je vous connais pas. Je vous dois rien. Merci.']);
+        dire(s.homme, ['Il est tombé, il est tombé !', 'Je vous connais pas. Je vous dois rien. Merci.', 'Mon vélo... Laisse le vélo. Laisse.']);
         s.homme.ia = { mode: 'fuit', t: 12, danger: { x: s.homme.x, y: s.homme.y + 1 } };
-        for (const t of s.temoins) if (vivant(t)) dire(t, ['Encore !', 'Ils vont en envoyer dix.', 'J\'ai rien vu. J\'ai tout vu.']);
+        for (const t of s.temoins) if (vivant(t)) dire(t, ['Encore !', 'Ils vont en envoyer dix.', 'J\'ai rien vu. J\'ai tout vu.', 'Putain. Putain, il l\'a fait.']);
         notifier('Drone abattu', 'Il tombe en grésillant sur le trottoir. Le livreur part en courant sans son vélo. Quelque part, un écran de la Conformité affiche ton visage.', { duree: 6500 });
         ETAT.conscience.epargnes++;
         if (ivankaPres()) relation('ivanka', 2);
@@ -293,12 +305,14 @@ const SCENES = {
         if (s.tEtape <= 0) {
           s.tEtape = 3.8;
           const SEQ = [
-            [d, 'Recalcul de cote en cours. Veuillez ne pas bouger.'],
-            [s.homme, 'J\'ai trois livraisons en retard. Il pleut. Il pleut parce qu\'ils le paient.'],
+            [d, 'Recalcul de cote en cours. Veuillez rester immobile. Merci de votre coopération.'],
+            [s.homme, 'J\'ai trois livraisons en retard, il pleut, laissez-moi passer, s\'il vous plaît.'],
             [d, 'Retards de livraison : quatorze. Note client moyenne : trois virgule un. Arrêts maladie : deux.'],
             [s.temoins[0], 'Filme pas. Ça baisse ta cote, de filmer.'],
-            [d, 'Proximité avec des profils dépréciés : élevée. Votre mère. Votre frère. Votre quartier.'],
+            [d, 'Proximité avec des profils dépréciés : élevée. Mère. Frère. Code postal.'],
             [s.homme, 'Je bouge pas. Je bouge pas. Je bouge pas.'],
+            [s.temoins[1], 'Il est gentil, lui. Il me monte mes packs d\'eau au quatrième.'],
+            [d, 'Témoignages de moralité : non pris en compte.'],
             [d, 'Cote recalculée : 287. Seuil de la zone : 300.'],
             [d, 'Déclassement. Vos accès au réseau de transport et au parc locatif sont suspendus. Bonne nuit.']
           ];
@@ -307,7 +321,7 @@ const SCENES = {
           s.etape++;
           if (s.etape > SEQ.length) {
             s.verdict = true; s.depart = s.t;
-            if (vivant(s.homme)) { s.homme.ia = { mode: 'immobile' }; dire(s.homme, ['Treize points. Il me manquait treize points.']); }
+            if (vivant(s.homme)) { s.homme.ia = { mode: 'immobile' }; dire(s.homme, ['Treize points. Il me manquait treize points.', 'Treize points. Je fais comment, demain, pour aller bosser ?']); }
             d.planer = { x: d.x + 160, y: d.y - 260 };
           }
         }
@@ -357,8 +371,8 @@ const SCENES = {
       if (!s.vu && !loin(s.tete, 230)) { s.vu = true; s.tVu = s.t; notifier('Les parapluies', 'Une file de parapluies ouverts avance sur le trottoir, sans un mot. Sur chaque toile, un nombre peint en blanc : la cote de celui qui la tient.', { duree: 7000 }); }
       if (s.vu && s.tParle <= 0 && !loin(s.tete, 200) && !s.arrive) {
         s.tParle = 7;
-        if (s.avecIvanka) dire(s.tete, ['On parle pas. On marche. Marcher, c\'est pas encore noté.', 'C\'est une répétition. Le jour où il fera sec, on sera trois cents.', 'Regarde-les. Personne a la même cote. Tout le monde a le même parapluie.']);
-        else dire(s.tete, ['Ivanka dit qu\'il faut pas parler. Moi je parle. J\'ai quatre-vingt-trois ans, j\'ai le droit.', 'À Plovdiv, on manifestait avec des casseroles. Ici, avec des parapluies. Les casseroles, c\'était plus bruyant.', 'Ma petite-fille est avec toi, je sais. Prends soin d\'elle, ou je viens te voir avec mon parapluie.']);
+        if (s.avecIvanka) dire(s.tete, ['On parle pas. On marche. Marcher, c\'est pas encore noté.', 'C\'est une répétition. Le jour où il fera sec, on sera trois cents.', 'Regarde-les. Personne a la même cote. Tout le monde a le même parapluie.', 'La dame derrière moi, c\'est celle de la Clio. Elle a voulu venir. Elle a peint son 260 en gros.']);
+        else dire(s.tete, ['Ivanka dit qu\'il faut pas parler. Moi je parle. J\'ai quatre-vingt-trois ans, j\'ai le droit.', 'À Plovdiv, on manifestait avec des casseroles. Après, ça servait pour la soupe.', 'Prends soin de ma petite-fille, ou je viens te voir avec mon parapluie. Il est bulgare.']);
       }
       // deux agents viennent disperser ; la file ne s'arrête pas
       if (s.vu && !s.agents.length && s.t - s.tVu > 8 && !s.arrive) {
@@ -368,10 +382,10 @@ const SCENES = {
           a.ia = { mode: 'aller', cible: { x: s.tete.x + s.ax * 20 + (k ? 10 : -10), y: s.tete.y + s.ay * 20 }, vitesse: 40, ensuite: { mode: 'immobile', regarde: { x: s.tete.x, y: s.tete.y } } };
           s.agents.push(a);
         }
-        dire(s.agents[0], ['Rassemblement non déclaré. Dispersez-vous.', 'Les parapluies fermés, s\'il vous plaît. C\'est un ordre de la préfecture.']);
+        dire(s.agents[0], ['Rassemblement non déclaré. Dispersez-vous.', 'Les parapluies fermés, s\'il vous plaît. C\'est un arrêté de la préfecture.', 'Ce rassemblement n\'a pas fait l\'objet d\'une demande. Rentrez chez vous.']);
         s.tReponse = s.t + 3;
       }
-      if (s.tReponse && s.t > s.tReponse) { s.tReponse = 0; dire(s.tete, s.avecIvanka ? ['On se disperse pas. On avance. Vous avez qu\'à reculer.'] : ['Fermer mon parapluie ? Il pleut, jeune homme. Même vous, vous êtes mouillé.']); }
+      if (s.tReponse && s.t > s.tReponse) { s.tReponse = 0; dire(s.tete, s.avecIvanka ? ['On se disperse pas. On avance. Vous avez qu\'à reculer.', 'On marche sur le trottoir. Le trottoir, c\'est autorisé, je me suis renseignée.'] : ['Fermer mon parapluie ? Il pleut, jeune homme. Même vous, vous êtes mouillé.']); }
       // un agent touché : les deux sortent leur arme
       if (s.agents.some((a) => vivant(a) && a.pv < a.pvMax && a.ia.mode !== 'combat')) { for (const a of s.agents) if (vivant(a)) a.ia = { mode: 'combat', t: 0 }; fixerMenace(Math.max(2, MENACE.niveau)); }
       // arrivés au bout : on ferme les parapluies, on rentre
@@ -393,26 +407,27 @@ const SCENES = {
 function parlerVeillee(s) {
   if (!parler) return;
   const options = [];
-  if (ETAT.argent >= 50 && !s.donne) options.push({ t: 'Laisser 50 € pour l\'enterrement.', effet: () => { s.donne = true; payer(50); ETAT.conscience.aumones++; if (ivankaPres()) relation('ivanka', 2); }, suite: [['?', s.nom + ', ' + s.age + ' ans.'], ['Sa sœur', 'Cinquante euros, pour un inconnu. Il aurait aimé vous connaître. Il aimait les gens bizarres.']] });
+  const il = s.elle ? 'Elle' : 'Il', le = s.elle ? 'la' : 'le';
+  if (ETAT.argent >= 50 && !s.donne) options.push({ t: 'Laisser 50 € pour l\'enterrement.', effet: () => { s.donne = true; payer(50); ETAT.conscience.aumones++; if (ivankaPres()) relation('ivanka', 2); }, suite: [['?', s.nom + ', ' + s.age + ' ans.'], ['Sa sœur', 'Cinquante euros, pour quelqu\'un que vous connaissiez pas. ' + il + ' aurait aimé vous rencontrer. ' + il + ' aimait les gens bizarres.']] });
   if (!s.bougie) options.push({ t: 'Allumer une bougie.', effet: () => { s.bougie = true; const b = { type: 'bougie', x: s.bougies[0].x + 2, y: s.bougies[0].y + 2 }; s.bougies.push(b); props.push(b); }, suite: [['?', 'Tu allumes une bougie. Elle tremble, puis elle tient. Tu restes une minute sans rien dire, comme les autres.']] });
   if (s.fusillade && !s.demande) options.push({ t: 'Demander à quoi il ressemblait, le type en noir.', effet: () => { s.demande = true; }, suite: [['Sa sœur', 'Grand. Une capuche. Les mains dans les poches, après. C\'est ce que dit la voisine. Il a même pas couru. Il a marché.'], ['?', 'Tu remontes ta capuche. Puis tu la baisses. Puis tu ne sais plus quoi faire de tes mains.']] });
   options.push({ t: 'Rien.', suite: [['Sa sœur', 'Merci d\'être passé. Les gens passent plus. Ils changent de trottoir, comme si c\'était contagieux.']] });
-  parler([{ qui: 'Sa sœur', question: s.fusillade ? 'Vous le connaissiez ? Non. Personne le connaissait. Il était juste là quand ils ont tiré.' : 'Vous le connaissiez ? Il connaissait tout le monde. Ça compte pas non plus, ça.', options }], { sansBandes: true });
+  parler([{ qui: 'Sa sœur', question: s.fusillade ? 'Vous ' + le + ' connaissiez ? Non. Personne ' + le + ' connaissait. ' + il + ' était juste là quand ça a tiré.' : 'Vous ' + le + ' connaissiez ? ' + il + ' connaissait tout l\'immeuble. Ça compte pas non plus, ça.', options }], { sansBandes: true });
 }
 function parlerParapluies(s) {
   if (!parler) return;
   const qui = s.avecIvanka ? 'ivanka' : 'Baba Rada';
   const options = [];
   if (!ETAT.choix.parapluie) options.push({ t: 'Prendre un parapluie et marcher avec eux.', effet: () => { choix('parapluie', true); relation('ivanka', s.avecIvanka ? 5 : 3); }, suite: [[qui, s.avecIvanka ? 'Tiens. Le tien. J\'ai peint un zéro dessus. C\'est le seul chiffre qu\'ils peuvent pas faire baisser.' : 'Tiens, mon garçon. Ivanka a peint un zéro dessus, pour toi. Elle dit que tu comprendras. Moi j\'ai rien compris, mais il est joli.']] });
-  options.push({ t: 'Marcher à côté, sans parapluie.', effet: () => relation('ivanka', 2), suite: [[qui, 'Comme tu veux. À côté, c\'est déjà dedans.']] });
+  options.push({ t: 'Marcher à côté, sans parapluie.', effet: () => relation('ivanka', 2), suite: [[qui, 'Comme tu veux. À côté, c\'est déjà un peu dedans.']] });
   options.push({ t: 'Les regarder passer.', suite: [[qui, 'Regarde bien. Un jour, tu raconteras.']] });
-  parler([{ qui, question: s.avecIvanka ? 'Tu viens ? On a un parapluie de trop. On en a toujours un de trop, pour ceux qui arrivent en retard.' : 'Ivanka n\'est pas là, elle est avec toi, je sais. Alors c\'est moi qui marche devant. Tu viens ?', options }], { sansBandes: true });
+  parler([{ qui, question: s.avecIvanka ? 'Tu viens ? On a un parapluie de trop. On en a toujours un de trop, pour ceux qui arrivent en retard.' : 'Ivanka est occupée, ce soir. Alors c\'est moi qui marche devant. Tu viens, mon garçon ?', options }], { sansBandes: true });
 }
 function rendre(s) {
   if (s.rendu) return;
   s.rendu = true;
   s.victime.parler = null;
-  dire(s.victime, ['Vous... merci. Il n\'y a plus personne qui rend quoi que ce soit, ici.', 'Mon loyer. Vous m\'avez rendu mon loyer. Je sais pas quoi dire.', 'Je vous donnerais bien quelque chose. Mais vous venez de me le rendre.']);
+  dire(s.victime, ['Vous... merci. Plus personne rend rien, ici.', 'Mon loyer. Vous m\'avez rendu mon loyer. Je sais pas quoi dire.', 'Je vous donnerais bien quelque chose. Mais vous venez de me le rendre.', 'Vous êtes de la police ? Non ? Ah. Alors merci.']);
   notifier('Rendu', 'Elle a recompté. Tout y était. Elle a eu l\'air surprise, surtout de ça.', { duree: 5000 });
   ETAT.conscience.aumones++;
   if (M.persos.some((p) => p.compagnon && p.type === 'ivanka' && !p.mort)) relation('ivanka', 3);
@@ -420,13 +435,13 @@ function rendre(s) {
 }
 function payerDette(s) {
   if (s.regle) return;
-  if (ETAT.argent < s.dette) { notifier('Pas assez', 'Il te manque ' + (s.dette - ETAT.argent) + ' €. Le huissier attend. Il est payé à l\'heure.', { duree: 4000 }); return; }
+  if (ETAT.argent < s.dette) { notifier('Pas assez', 'Il te manque ' + (s.dette - ETAT.argent) + ' €. L\'huissier attend. Il est payé à l\'heure.', { duree: 4000 }); return; }
   payer(s.dette);
   s.regle = true;
   s.huissier.parler = null;
-  dire(s.huissier, ['C\'est... irrégulier. Mais c\'est payé. Le dossier est clos. Pour ce mois-ci.']);
-  dire(s.femme, ['Pourquoi vous faites ça ? Personne fait ça.', 'Je vous rembourserai. Je sais pas quand. Je sais pas comment.']);
-  notifier('Arriéré réglé', s.dette + ' € pour une nuit de plus sous un toit. Le marché appelle ça une mauvaise allocation de capital.', { duree: 6000 });
+  dire(s.huissier, ['C\'est... irrégulier. Mais c\'est payé. Le dossier est clos. Pour ce mois-ci.', 'Je vous fais un reçu. Je fais toujours un reçu. Même pour ça.']);
+  dire(s.femme, ['Pourquoi vous faites ça ? Personne fait ça.', 'Je vous rembourserai. Je sais pas quand. Je sais pas comment.', 'Je vous connais pas. Pourquoi ? Non. Dites rien. Merci.']);
+  notifier('Arriéré réglé', s.dette + ' € pour un mois de plus sous un toit. Dans les tableaux du Conseil, ça s\'appelle une mauvaise allocation de capital.', { duree: 6000 });
   ETAT.conscience.aumones++;
   if (M.persos.some((p) => p.compagnon && p.type === 'ivanka' && !p.mort)) relation('ivanka', 4);
   for (const p of [s.huissier, s.agent]) if (vivant(p)) partir(p);

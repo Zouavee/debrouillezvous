@@ -85,6 +85,9 @@ const PLAN = [
   { voitures: 6, pietons: 7, drones: 3, types: ['opa', 'opa', 'conformite', 'audit'], role: 'percuter', arme: 'liquidite', lourds: 2, barrages: 1 }
 ];
 let tForces = 0, tBarrage = 12, tVue = 0;
+// la piste est chaude tant qu'ils t'ont vu il y a moins de quatre secondes ; après, ils ne savent pas où tu es :
+// ils fouillent l'endroit où ils t'ont vu pour la dernière fois (avant, ils te suivaient à travers les murs)
+export function pisteChaude() { return MENACE.vu || !MENACE.derniere || M.t - MENACE.derniere.t < 4; }
 export function majMenace(dt) {
   majChamps(dt);
   const j = M.joueur, e = j.vehicule || j;
@@ -94,11 +97,17 @@ export function majMenace(dt) {
     tVue = 0.25;
     MENACE.vu = false;
     if (MENACE.niveau > 0) {
+      // dans un refuge (garage, parking), on n'est vu que par ceux qui sont entrés : une voiture garée devant la
+      // porte ne voit rien. Avant, elle « voyait » par l'ouverture et la menace ne retombait jamais
+      const abri = batimentEn(e.x, e.y);
+      const cache = abri && abri.refuge;
       for (const p of M.persos) {
         if (p.mort || p.retraite || p.faction !== 'cac40') continue;
         const pv = p.vehicule || p;
+        // un toit arrête les drones (même s'ils survolent le bâtiment) ; dehors, on ne voit pas dedans
+        if (cache && (p.drone || batimentEn(pv.x, pv.y) !== abri)) continue;
         const d = Math.hypot(pv.x - e.x, pv.y - e.y);
-        if (d < (p.drone ? 300 : 230) && (p.drone || voit(pv.x, pv.y, e.x, e.y))) { MENACE.vu = true; break; }
+        if (d < (p.drone ? 300 : 230) && (p.drone || voit(pv.x, pv.y, e.x, e.y))) { MENACE.vu = true; MENACE.derniere = { x: e.x, y: e.y, t: M.t }; break; }
       }
     }
   }
@@ -146,8 +155,10 @@ function forces(dt) {
     if (MENACE.niveau >= 2 && v.ia.role === 'suivre') v.ia.role = H() < 0.35 ? 'couper' : 'percuter';
     v.ia.descendre = MENACE.niveau >= 2;
   }
+  // les renforts arrivent là où ils te savent : sur toi si la piste est chaude, sinon autour de ta dernière position
+  const centre = pisteChaude() ? e : MENACE.derniere || e;
   if (voitures.length < plan.voitures) {
-    const pt = surRoute(e.x, e.y, MENACE.niveau === 1 ? 300 : 340, MENACE.niveau === 1 ? 420 : 520);
+    const pt = surRoute(centre.x, centre.y, MENACE.niveau === 1 ? 300 : 340, MENACE.niveau === 1 ? 420 : 520);
     if (pt) {
       const type = plan.types[Math.floor(H() * plan.types.length)];
       const v = ajouterVehicule(type, pt[0], pt[1], Math.atan2(e.y - pt[1], e.x - pt[0]));
@@ -162,13 +173,13 @@ function forces(dt) {
   }
   const pietons = M.persos.filter((p) => p.faction === 'cac40' && !p.drone && !p.vehicule && !p.mort && !p.retraite && !p.garde).length;
   if (!j.vehicule && pietons < plan.pietons) {
-    const pt = aPied(e.x, e.y, 240, 380);
+    const pt = aPied(centre.x, centre.y, 240, 380);
     if (pt) agent(pt[0], pt[1], plan);
   }
   const drones = M.persos.filter((p) => p.drone && !p.mort).length;
   if (drones < plan.drones) {
     const a = H() * 6.3;
-    const d = ajouterPerso({ x: e.x + Math.cos(a) * 300, y: e.y + Math.sin(a) * 300, faction: 'cac40', type: 'drone', drone: true, pv: 30, pvMax: 30, arme: MENACE.niveau >= 5 ? 'dissuasif' : null, r: 6 });
+    const d = ajouterPerso({ x: centre.x + Math.cos(a) * 300, y: centre.y + Math.sin(a) * 300, faction: 'cac40', type: 'drone', drone: true, pv: 30, pvMax: 30, arme: MENACE.niveau >= 5 ? 'dissuasif' : null, r: 6 });
     if (d.arme) d.armes[d.arme] = { chargeur: 99, reserve: 999 };
     d.ia = { mode: 'drone' };
   }

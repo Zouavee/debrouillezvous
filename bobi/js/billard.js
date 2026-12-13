@@ -58,39 +58,42 @@ const NORMAL = 3;
 /* ---------- Ce que dit l'adversaire ---------- */
 const REPLIQUES = {
   debut: [
-    'Casse. Tout le monde casse, ici. Les prix, les gueules, les baux.',
-    'Une partie. Le perdant paie la tournée. Et ses dettes, si possible.',
-    'Table de bar, règles de bar. Si tu triches, je triche mieux.',
-    'J\'ai perdu mon appart sur cette table. Elle me doit un loyer.',
-    'Vas-y, commence. Moi, j\'ai commencé en 2008 et j\'ai jamais fini.'
+    'Une partie. Le perdant paie la tournée. Et s\'il a pas de quoi, il paie la suivante.',
+    'Table de bar, règles de bar. Si tu triches, je triche mieux. Je suis là depuis plus longtemps.',
+    'La table penche vers la porte. Je te le dis parce que tu le verrais de toute façon.',
+    'J\'ai perdu mon appart sur cette table, en 2017. Je viens le récupérer. Un peu tous les soirs.',
+    'Vas-y, casse. Fort. Ça fait du bien de casser un truc qui se répare.',
+    'Craie ? Tiens. Elle est usée. Comme tout, ici.',
+    'Tu casses. Moi j\'ai cassé assez de choses dans ma vie.'
   ],
   ilEmpoche: [
-    'Dans le trou. Comme mon compte.', 'Ça, c\'est de la gestion de portefeuille.', 'Une de moins. Comme les lits à l\'hôpital.',
-    'Je vise mieux que mon banquier.', 'Celle-là, elle était provisionnée.', 'Rentrée. Comme le CAC à l\'ouverture.'
+    'Dans le trou.', 'Et une.', 'Propre.', 'Tu vois ? La table m\'aime bien.',
+    'Celle-là, je la voyais depuis le début de la soirée.', 'Je m\'entraîne tous les soirs depuis quinze ans. Ma femme appelle ça autrement.',
+    'Je vise mieux que mon banquier. Lui, il vise que moi.'
   ],
   ilRate: [
-    'La table penche. Comme le marché.', 'C\'est la bière. C\'est toujours la bière.', 'Correction technique.',
-    'J\'ai visé le trou de la Sécu.', 'Elle a eu peur. Je la comprends.'
+    'Merde.', 'C\'est la bière. C\'est toujours la bière.', 'La table penche. Je t\'avais dit qu\'elle penchait.',
+    'J\'ai visé celle d\'à côté. Exprès. Non.', 'Quelqu\'un m\'a parlé pendant que je tirais. Non ? J\'ai cru.', 'Correction technique.'
   ],
   tuEmpoches: [
-    'Pas mal. Tu fais ça la nuit, toi aussi ?', 'Coup de chance. Les riches appellent ça du talent.', 'Profite. Ici, rien ne dure.',
-    'T\'as appris où ? En prison ou en école de commerce ?', 'Joli. Ça te fera un souvenir quand ils saisiront tout.'
+    'Pas mal.', 'T\'as appris où, toi ? En prison ou en école de commerce ?', 'D\'accord. D\'accord. Je note.',
+    'Coup de chance. Les riches appellent ça du talent.', 'Profite. Ici, rien ne dure.', 'Ma mère aurait applaudi. Elle applaudissait tout, remarque.'
   ],
   tuRates: [
-    'Belle bande. Inutile, mais belle.', 'T\'as tiré comme un taux variable.', 'Ça arrive. Surtout à toi.',
-    'On dirait mon plan de redressement.', 'Tu joues comme on rembourse : à côté.'
+    'Belle bande. Inutile, mais belle.', 'Ah.', 'Ça arrive. Surtout à toi.',
+    'Tu tires comme on rembourse : à côté.', 'Prends ton temps, la prochaine fois. Pas trop quand même.', 'Elle a eu peur, ta bille.'
   ],
   tuFautes: [
-    'La blanche en poche. Elle aussi, elle se barre.', 'Faute. Merci pour le cadeau.', 'Bille en main. Comme un huissier : je me sers.',
-    'T\'as la main qui tremble. C\'est la fin du mois ?'
+    'Faute. Merci pour le cadeau.', 'Bille en main. Comme un huissier : je me sers.', 'La blanche en poche. Elle aussi, elle se barre.',
+    'T\'as la main qui tremble. C\'est la fin du mois ?', 'Faute. Je dis rien. Je souris, c\'est tout.'
   ],
-  ilFaute: ['Merde. Même la blanche démissionne.', 'Faute. Je conteste, mais pas fort.', 'Vas-y, sers-toi. Tout le monde se sert, de toute façon.'],
-  noire: ['Plus que la noire. Comme à la fin du mois.', 'La noire. Elle a l\'air calme. Elle ment.'],
-  ilGagne: ['Allez, paie. Tout le monde paie, à la fin.', 'Rien de personnel. C\'est le marché.', 'Reviens quand t\'auras remboursé.'],
-  ilPerd: ['Prends-la. Elle était à crédit, de toute façon.', 'Bien joué. Tu le dis à personne.', 'Encore une ? Non. T\'as raison, il est tard. Il est toujours tard.'],
-  noireTot: ['La noire avant l\'heure. Comme mon divorce.', 'Trop tôt, la noire. Même le CAC attend la clôture.'],
-  saNoireTot: ['Non. Non non non. Elle a glissé.', 'Elle est partie toute seule. Comme ma retraite.'],
-  attente: ['Tu vises ou tu médites ?', 'Le bar ferme à 2 h. En théorie.', 'Prends ton temps. Les intérêts, eux, courent.']
+  ilFaute: ['Merde. Même la blanche démissionne.', 'Faute. Je conteste, mais pas fort.', 'Vas-y, sers-toi. Tout le monde se sert, de toute façon.', 'Je l\'ai pas fait exprès. Je te jure. Enfin, fais-en ce que tu veux.'],
+  noire: ['Plus que la noire.', 'La noire. Elle a l\'air calme. Elle ment.', 'Il me reste la noire. À la fin du mois, il reste toujours un truc noir.'],
+  ilGagne: ['Allez, paie. Tout le monde paie, à la fin.', 'Rien de personnel.', 'Reviens quand tu veux. J\'ai toujours besoin d\'argent.', 'Merci pour la partie. Et pour le reste.'],
+  ilPerd: ['Prends-la. Elle était à crédit, de toute façon.', 'Bien joué. Tu le dis à personne.', 'Encore une ? Non. T\'as raison, il est tard. Il est toujours tard.', 'D\'accord. Je paie. Avec le sourire, c\'est tout ce que j\'ai en liquide.'],
+  noireTot: ['La noire avant l\'heure. Ça arrive aux meilleurs. Là, c\'est toi.', 'Trop tôt, la noire. Même la Bourse attend la clôture.', 'Ah non. La noire, c\'est à la fin. Tout le monde sait ça.'],
+  saNoireTot: ['Non. Non non non. Elle a glissé.', 'Elle est partie toute seule. Comme ma retraite.', 'J\'ai rien vu. Toi non plus ? Bon. T\'as gagné.'],
+  attente: ['Tu vises ou tu médites ?', 'Le bar ferme à 2 h. En théorie.', 'Prends ton temps. Les intérêts, eux, courent.', 'Tu veux que je sorte fumer, le temps que tu te décides ?', 'On est pas à la Bourse, tu peux tirer sans réfléchir.']
 };
 
 /* ---------- Teintes des billes : ombre, base, clair, reflet ---------- */
@@ -725,7 +728,7 @@ export function jouerBillard({ adversaire = 'Un habitué', niveau = 0.5, mise = 
     if (r.faute) {
       S.fautes[qui]++;
       if (S.coup.blanche) bl().sur = false;
-      message(r.raison === 'blanche' ? 'Faute : blanche en poche' : r.raison === 'rien' ? 'Faute : rien touche' : 'Faute : mauvaise bille', 1.8);
+      message(r.raison === 'blanche' ? 'Faute : blanche en poche' : r.raison === 'rien' ? 'Faute : rien touché' : 'Faute : mauvaise bille', 1.8);
       son('faute');
       S.tour = autre(qui);
       S.enMain = true;

@@ -9,6 +9,7 @@ import { vitesse } from './vehicules.js';
 import { ecran, versEcran } from './rendu.js';
 import { ctrl } from './joueur.js';
 import { nomTouche, E } from './entree.js';
+import { debloque, sorteDebloquee } from './deblocages.js';
 import { CATEGORIES, categorieDe, dessinerIcone, dessinerLettre, toileIcone, tailleIcone, TEINTES } from './icones.js';
 
 const $ = (s) => document.getElementById(s);
@@ -132,7 +133,7 @@ function preparerAdresses() {
       const l = b.nom === 'Clinique du Rebond' && lieux.clinique;
       portes.push(l ? { x: l.x, y: l.y } : { x: (b.x + b.w / 2) * TS, y: (b.y + b.h + 0.5) * TS });
     }
-    const a = { b, cat, cle: b.x + ',' + b.y, x: (b.x + b.w / 2) * TS, y: (b.y + b.h / 2) * TS, porte: portes[0], portes, toujours: cat === 'qg' || cat === 'ivanka' || b.nom === 'Clinique du Rebond', rue: null };
+    const a = { b, cat, cle: b.x + ',' + b.y, x: (b.x + b.w / 2) * TS, y: (b.y + b.h / 2) * TS, porte: portes[0], portes, toujours: cat === 'qg' || b.nom === 'Clinique du Rebond', deblocage: cat === 'ivanka' ? 'ivanka' : null, montree: cat === 'ivanka', rue: null };
     adresses.push(a);
     adresseDe.set(b, a);
   }
@@ -148,7 +149,9 @@ function decouverts() {
   }
   return connues;
 }
-const estConnue = (a) => a.toujours || decouverts().has(a.cle);
+// une adresse s'affiche si elle est ouverte (au fil de l'histoire) et connue : d'office, montrée par quelqu'un, ou repérée
+const ouverte = (a) => (!a.deblocage || debloque(a.deblocage)) && (!a.b.sorte || sorteDebloquee(a.b.sorte));
+const estConnue = (a) => ouverte(a) && (a.toujours || a.montree || decouverts().has(a.cle));
 let tDecouverte = 0;
 function majDecouvertes(dt) {
   tDecouverte -= dt;
@@ -158,7 +161,7 @@ function majDecouvertes(dt) {
   if (!j || j.invisible) return;
   const e = j.vehicule || j, deja = decouverts(), r = RAYON_DECOUVERTE;
   for (const a of adresses) {
-    if (a.toujours || deja.has(a.cle)) continue;
+    if (a.toujours || deja.has(a.cle) || !ouverte(a)) continue;
     let vu = a.b === M.dedans;
     if (!vu) for (const p of a.portes) if (Math.abs(p.x - e.x) < r && Math.abs(p.y - e.y) < r && Math.hypot(p.x - e.x, p.y - e.y) < r) { vu = true; break; }
     if (vu) { deja.add(a.cle); refDecouverts.push(a.cle); longueurDecouverts = refDecouverts.length; }
@@ -173,7 +176,7 @@ const NOMS_PNJ = { architecte: 'L\'Architecte', ivanka: 'Ivanka', courtier: 'Le 
 // une adresse qui n'est pas un bâtiment (la station Liquidité, sur un trottoir) : elle se découvre pareil
 export function ajouterAdresse(o) {
   const pt = { x: o.x, y: o.y };
-  adresses.push({ b: { nom: o.nom }, cat: o.cat, cle: o.cle, x: o.x, y: o.y, porte: pt, portes: [pt], toujours: false, rue: null });
+  adresses.push({ b: { nom: o.nom }, cat: o.cat, cle: o.cle, x: o.x, y: o.y, porte: pt, portes: [pt], toujours: false, deblocage: o.deblocage || null, rue: null });
 }
 function maVoiture() { for (const v of M.vehicules) if (v.mienne) return v; return null; }
 function elements(cx, cy, portee, mini) {
@@ -181,7 +184,7 @@ function elements(cx, cy, portee, mini) {
   const deja = decouverts(), chezMoi = ETAT.logement === 'prebendes' ? 'ivanka' : 'qg';
   // les adresses connues ; le domicile de Mercure en vert
   for (const a of adresses) {
-    if (!ici(a.x, a.y) || (!a.toujours && !deja.has(a.cle))) continue;
+    if (!ici(a.x, a.y) || !ouverte(a) || (!a.toujours && !a.montree && !deja.has(a.cle))) continue;
     if (a.cat === 'qg' || a.cat === 'ivanka') {
       const moi = a.cat === chezMoi;
       l.push({ x: a.x, y: a.y, icone: a.cat === 'ivanka' ? 'foyer' : moi ? 'domicile' : 'refuge', teinte: moi ? 'vert' : 'os', prio: moi ? 55 : 50, nom: (a.b.nom || 'Domicile') + (moi ? ', chez toi' : ''), cible: a.porte, a });
@@ -452,6 +455,7 @@ function initGrandeCarte() {
 
 // à l'ouverture (main.js) : la toile prend la taille de l'écran, la vue revient sur Mercure
 export function dessinerGrandeCarte(toile) {
+  remplirLegende();
   if (toile) gc = toile;
   if (!gc) return;
   ajuster();
@@ -521,7 +525,7 @@ function majEntete() {
   if (el.carteCompte) {
     const deja = decouverts();
     let n = 0, tout = 0;
-    for (const a of adresses) if (!a.toujours) { tout++; if (deja.has(a.cle)) n++; }
+    for (const a of adresses) if (!a.toujours && ouverte(a)) { tout++; if (deja.has(a.cle)) n++; }
     el.carteCompte.textContent = n + (n > 1 ? ' adresses repérées' : ' adresse repérée') + ' sur ' + tout + '. Les autres attendent qu\'on passe devant.';
   }
 }
@@ -726,14 +730,21 @@ const LEGENDE = [
   ['Danger', [['danger', 'os', 'Voiture du CAC 40'], ['barrage', 'os', 'Barrage'], ['zone', '', 'La Cote, sous alerte']]],
   ['Adresses', Object.values(CATEGORIES).map((c) => [c.icone, c.teinte || 'os2', c.nom])]
 ];
+// les lignes de la légende qui attendent un déblocage
+const LEGENDE_VERROUS = { foyer: 'ivanka', boite: 'boite', jeux: 'salleJeux', vetements: 'friperie' };
+let legendeFaite = '';
 function remplirLegende() {
   const corps = el.carteLegendeCorps;
   if (!corps) return;
+  const cle = Object.values(LEGENDE_VERROUS).map((k) => (debloque(k) ? 1 : 0)).join('');
+  if (cle === legendeFaite) return;
+  legendeFaite = cle;
   corps.textContent = '';
   for (const [titre, lignes] of LEGENDE) {
     const h = document.createElement('h3'); h.textContent = titre;
     const ul = document.createElement('ul');
     for (const [icone, teinte, nom, lettre] of lignes) {
+      if (LEGENDE_VERROUS[icone] && !debloque(LEGENDE_VERROUS[icone])) continue;
       const li = document.createElement('li');
       li.append(icone === 'zone' ? toileZone() : toileIcone(icone, { teinte, lettre }, 2), document.createTextNode(nom));
       ul.append(li);

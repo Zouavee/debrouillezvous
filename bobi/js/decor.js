@@ -10,11 +10,20 @@ import { dessinerFaune } from './vie.js';
 const visible = (x, y, marge = 40) => { const [a, b, c, d] = vueRect(marge); return x > a && x < c && y > b && y < d; };
 
 export function dessinerSol(bx, ex) {
-  // traces : pneus, flaques d'encre, brûlures
+  // pendant une infiltration : le cône de vision de chaque garde, au sol, qui rougit avec son soupçon
+  for (const g of M.cones || []) {
+    if (g.mort || g.neutralise || !visible(g.x, g.y, 120)) continue;
+    const s = Math.min(1, g.soupcon || 0);
+    // sur la couche lumineuse : la nuit ne l'éteint pas, on le voit toujours
+    ex.fillStyle = `rgba(${Math.round(235 + 20 * s)},${Math.round(232 - 170 * s)},${Math.round(225 - 175 * s)},${0.13 + 0.22 * s})`;
+    ex.beginPath(); ex.moveTo(g.x, g.y); ex.arc(g.x, g.y, g.vue, g.ang - g.demi, g.ang + g.demi); ex.closePath(); ex.fill();
+    ex.strokeStyle = `rgba(235,232,225,${0.25 + 0.4 * s})`; ex.lineWidth = 0.6; ex.stroke();
+  }
+  // traces : pneus, flaques de sang, brûlures
   for (const t of M.traces) {
     if (!visible(t.x, t.y, 60)) continue;
     if (t.type === 'pneu') { bx.strokeStyle = `rgba(8,8,9,${t.a})`; bx.lineWidth = 1.6; bx.beginPath(); bx.moveTo(t.x, t.y); bx.lineTo(t.x2, t.y2); bx.stroke(); }
-    else if (t.type === 'flaque') { bx.fillStyle = 'rgba(6,6,7,.85)'; bx.beginPath(); bx.ellipse(t.x, t.y, t.r * 1.3, t.r, 0.4, 0, 7); bx.fill(); bx.fillStyle = 'rgba(160,165,170,.12)'; bx.fillRect(Math.round(t.x - t.r * 0.4), Math.round(t.y - t.r * 0.5), 2, 1); }
+    else if (t.type === 'flaque') { bx.fillStyle = 'rgba(112,6,10,.9)'; bx.beginPath(); bx.ellipse(t.x, t.y, t.r * 1.3, t.r, 0.4, 0, 7); bx.fill(); bx.fillStyle = 'rgba(168,16,20,.8)'; bx.beginPath(); bx.ellipse(t.x - t.r * 0.2, t.y - t.r * 0.15, t.r * 0.7, t.r * 0.5, 0.4, 0, 7); bx.fill(); bx.fillStyle = 'rgba(255,190,190,.18)'; bx.fillRect(Math.round(t.x - t.r * 0.4), Math.round(t.y - t.r * 0.5), 2, 1); }
     else if (t.type === 'brulure') { const g = bx.createRadialGradient(t.x, t.y, 0, t.x, t.y, t.r); g.addColorStop(0, 'rgba(0,0,0,.8)'); g.addColorStop(1, 'rgba(0,0,0,0)'); bx.fillStyle = g; bx.fillRect(t.x - t.r, t.y - t.r, t.r * 2, t.r * 2); }
   }
   // le décor bas
@@ -69,7 +78,7 @@ export function dessinerSol(bx, ex) {
         bx.fillStyle = '#060607'; bx.fillRect(p.x - w / 2, p.y - 5, w, 9);
         ex.save(); ex.beginPath(); ex.rect(p.x - w / 2 + 1, p.y - 4, w - 2, 7); ex.clip();
         ex.fillStyle = M.krach ? '#ebe8e1' : '#3dff6b';
-        const t = M.bandeau || 'CAC40 +4,15%   DIVIDENDO +12%   SABLIER +3%   HORS-BILAN +8%   MERCURE -100%   LOGEMENT +22%   SALAIRES 0,0%   PLUIE +100%   ';
+        const t = M.bandeau || 'CAC40 +4,15%   SABLIER +3,2%   INDICE +7%   PREBENDES PATRIMOINE +22%   REBOND +11%   DIVIDENDO +12%   HORS-BILAN +8%   LOYERS +22%   SALAIRES 0,0%   COTE MOYENNE +0,4%   EXPULSIONS : OBJECTIF ATTEINT   URGENCES : FERME   BANQUE ALIMENTAIRE +31%   CONFIANCE : STABLE   PARAPLUIES +18%   MERCURE -100%   PLUIE +100%   PROCHAIN RECALCUL 4:15   ';
         const lt = largeurTexte(t);
         const o = (M.t * 22) % lt;
         ecrire(ex, t, p.x - w / 2 - o, p.y - 3); ecrire(ex, t, p.x - w / 2 - o + lt, p.y - 3);
@@ -127,7 +136,7 @@ export function dessinerEntites(bx, ex) {
       case 'fumee': bx.fillStyle = `rgba(70,72,78,${0.35 * k})`; bx.beginPath(); bx.arc(p.x, p.y, p.taille || 3, 0, 7); bx.fill(); break;
       case 'debris': bx.fillStyle = '#26272b'; bx.fillRect(Math.round(p.x), Math.round(p.y), 2, 1); break;
       case 'douille': bx.fillStyle = '#b8a77a'; bx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); break;
-      case 'encre': bx.fillStyle = 'rgba(8,8,9,.9)'; bx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); break;
+      case 'encre': bx.fillStyle = 'rgba(176,14,18,.95)'; bx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); break;
       case 'poussiere': bx.fillStyle = `rgba(140,140,138,${0.5 * k})`; bx.beginPath(); bx.arc(p.x, p.y, (p.taille || 2) * (2 - k), 0, 7); bx.fill(); break;
       case 'billet': bx.save(); bx.translate(p.x, p.y); bx.rotate(p.rot || 0); bx.fillStyle = '#1c7a36'; bx.fillRect(-2, -1, 4, 2); bx.restore(); break;
     }
