@@ -162,6 +162,7 @@ const PROFILS = {
   sacha: { look: 'traitre', pv: 140, faction: 'ennemi', arme: 'liquidite', precision: 0.6, nom: 'Sacha' },
   civil: { look: null, pv: 40, faction: 'civil' }
 };
+function m_voitureOfferte(v) { journalQA('étape voiture : voiture garée posée près du joueur', v); }
 const RECURRENTS = new Set(['odile', 'sacha', 'ivanka', 'courtier', 'comptable', 'fantome', 'architecte', 'liquidateur', 'president', 'prophete', 'duchesse']);
 export function creer(def) {
   const pr = PROFILS[def.qui] || PROFILS.civil;
@@ -272,7 +273,18 @@ const ETAPES = {
     fin() { M.marqueurs = []; }
   },
   voiture: {
-    debut(e) { M.objectif = e.texte || 'Trouve une voiture. F pour monter, n\'importe laquelle.'; },
+    debut(e) {
+      M.objectif = e.texte || 'Trouve une voiture. F pour monter, n\'importe laquelle.';
+      // l'étape ne dépend jamais de la circulation du moment : s'il n'y a rien de libre tout près, une voiture
+      // garée attend au bord de la rue la plus proche
+      const j = M.joueur;
+      // une voiture précise est demandée (la Comète) : pas de voiture de secours qui prêterait à confusion
+      if (j.vehicule || e.modele) return;
+      const libre = M.vehicules.some((v) => !v.detruit && !v.mod.cac && !v.garde && (!v.conducteur || v.conducteur.faction === 'civil') && Math.hypot(v.x - j.x, v.y - j.y) < 250);
+      if (libre) return;
+      const p = pointAccessible({ x: j.x + 40, y: j.y + 20 }, true);
+      if (p && Math.hypot(p.x - j.x, p.y - j.y) < 300) { const v = ajouterVehicule('pigeon', p.x, p.y, 0, { garee: 1 }); m_voitureOfferte(v); }
+    },
     // la voiture demandée, sauf si elle n'existe plus (brûlée, à la casse) : alors n'importe laquelle
     maj(e) { const v = M.joueur.vehicule; return !!v && (!e.modele || v.type === e.modele || !M.vehicules.some((x) => x.type === e.modele && !x.detruit)); }
   },
@@ -285,7 +297,8 @@ const ETAPES = {
     debut(e, m) {
       m.cibles = (e.cibles || []).map((d) => { const p = creer(d); p.cible = true; return p; });
       if (e.ciblesMission) for (const p of e.ciblesMission(m.mission)) if (p && !p.mort) { p.cible = true; m.cibles.push(p); }
-      if (e.gardes) for (const d of e.gardes) creer(d);
+      // la cible et ses gardes forment un groupe : ils décrochent quand la moitié est tombée, ou quand la cible est morte
+      if (e.gardes) groupe(m.cibles.concat(e.gardes.map((d) => creer(d))));
       if (e.vehicules) for (const d of e.vehicules) { const v = vehicule(d); if (d.pour != null) m.cibles[d.pour].ia.vehicule = v; }
       M.objectif = e.texte;
     },
@@ -307,17 +320,18 @@ const ETAPES = {
         p.tLoin = distanceA(p) > 600 ? (p.tLoin || 0) + dt : 0;
         if (p.tLoin > 25 && !p.deserte) { p.deserte = true; p.retraite = true; journalQA('vagues : un ennemi a déserté (trop loin depuis 25 s)', p); }
       }
-      m.vivants = m.vivants.filter((p) => !p.mort && !p.deserte && M.persos.includes(p));
+      m.vivants = m.vivants.filter((p) => !hors(p));
       M.marqueurs = m.vivants.slice(0, 6).map((p) => ({ x: p.x, y: p.y }));
-      if (!m.vivants.length) { m.vague++; if (m.vague >= e.vagues.length) return true; lancerVague(e, m); }
+      if (!m.vivants.length) { m.vague++; if (m.vague >= vaguesDe(e).length) return true; lancerVague(e, m); }
       return false;
     },
     fin() { M.marqueurs = []; }
   },
   survivre: {
-    debut(e, m) { m.reste = e.duree; M.minuteur = e.duree; M.objectif = e.texte; if (e.menace) fixerMenace(e.menace, { min: e.menace }); },
+    // sansTir : une poursuite en voiture, pas une fusillade (pas d'agents à pied, personne ne tire des voitures)
+    debut(e, m) { m.reste = e.duree; M.minuteur = e.duree; M.objectif = e.texte; M.flotteSansTir = !!e.sansTir; if (e.menace) fixerMenace(e.menace, { min: e.menace }); },
     maj(e, m, dt) { m.reste -= dt; M.minuteur = m.reste; return m.reste <= 0; },
-    fin(e) { M.minuteur = null; if (e.menace) MENACE.min = 0; }
+    fin(e) { M.minuteur = null; M.flotteSansTir = false; if (e.menace) MENACE.min = 0; }
   },
   semer: {
     debut(e) { M.objectif = e.texte || 'Sème le CAC 40. Cache-toi, ou trouve un refuge.'; MENACE.min = 0; },
@@ -393,8 +407,8 @@ const ETAPES = {
     debut(e, m) { m.reste = e.duree; M.minuteur = e.duree; M.objectif = e.texte; lancerVague(e, m); m.vague = 0; },
     maj(e, m, dt) {
       m.reste -= dt; M.minuteur = m.reste;
-      m.vivants = (m.vivants || []).filter((p) => !p.mort);
-      if (m.vivants.length < 2 && m.vague < e.vagues.length - 1) { m.vague++; lancerVague(e, m); }
+      m.vivants = (m.vivants || []).filter((p) => !hors(p));
+      if (m.vivants.length < 2 && m.vague < vaguesDe(e).length - 1) { m.vague++; lancerVague(e, m); }
       M.marqueurs = m.vivants.slice(0, 5).map((p) => ({ x: p.x, y: p.y }));
       return m.reste <= 0;
     },
@@ -505,8 +519,8 @@ const ETAPES = {
       if (pres && !a.aTerre) m.reste -= dt;
       M.minuteur = Math.max(0, m.reste);
       M.invite = pres ? 'Piratage : ' + Math.round((1 - m.reste / e.duree) * 100) + ' %' : 'L\'Architecte rejoint la machine...';
-      m.vivants = (m.vivants || []).filter((p) => !p.mort);
-      if (m.vivants.length < 2 && e.vagues && m.vague < e.vagues.length - 1) { m.vague++; lancerVague(e, m); }
+      m.vivants = (m.vivants || []).filter((p) => !hors(p));
+      if (m.vivants.length < 2 && e.vagues && m.vague < vaguesDe(e).length - 1) { m.vague++; lancerVague(e, m); }
       M.marqueurs = [{ x: m.cible.x, y: m.cible.y }];
       if (m.reste <= 0) { a.ia = { mode: 'compagnon' }; return true; }
       return false;
@@ -550,11 +564,59 @@ const ETAPES = {
     fin() { M.minuteur = null; M.marqueurs = []; M.invite = null; }
   }
 };
+const vaguesDe = (e) => { const v = e.vagues || []; return v.length > 2 ? [v[0], v[v.length - 1]] : v; };
 function lancerVague(e, m) {
-  const v = (e.vagues || [])[m.vague || 0];
+  const v = vaguesDe(e)[m.vague || 0];
   if (!v) return;
-  m.vivants = (m.vivants || []).concat(v.map((d) => creer(d)));
+  // Mercure est un assassin, pas une armée : trois au plus par vague (les chefs et les gens qui ont un nom d'abord)
+  const tri = v.filter((d) => d.boss || d.nom || d.jamaisFuir).concat(v.filter((d) => !(d.boss || d.nom || d.jamaisFuir)));
+  const l = tri.slice(0, Math.max(3, tri.filter((d) => d.boss || d.nom || d.jamaisFuir).length)).map((d) => creer(d));
+  groupe(l);
+  m.vivants = (m.vivants || []).concat(l);
 }
+/* ---------- Le moral : ils ne sont pas payés pour mourir ----------
+   Un groupe (une vague, les gardes d'une cible) se brise quand la moitié est tombée : les autres décrochent.
+   Un homme gravement blessé peut se rendre. Les poings assomment (monde.js). Seules les cibles doivent mourir. */
+function groupe(l) { const g = { membres: l.filter(Boolean), brise: false }; for (const p of g.membres) p.groupe = g; return g; }
+const hors = (p) => p.mort || p.ko || p.rendu || p.deserte || !M.persos.includes(p);
+function decrocher(p) {
+  if (hors(p) || p.boss || p.cible || p.jamaisFuir) return;
+  p.deserte = true; p.retraite = true; p.faction = 'neutre';
+  p.ia = { mode: 'fuit', t: 40, danger: { x: M.joueur.x, y: M.joueur.y } };
+}
+function majMoral() {
+  const vus = new Set();
+  for (const p of M.persos) {
+    const g = p.groupe;
+    if (!g || g.brise || vus.has(g)) continue;
+    vus.add(g);
+    const n = g.membres.length, tombes = g.membres.filter(hors).length;
+    if (n >= 2 && tombes >= Math.ceil(n / 2) && tombes < n) {
+      g.brise = true;
+      const reste = g.membres.filter((q) => !hors(q) && !q.boss && !q.jamaisFuir);
+      reste.forEach(decrocher);
+      const q = reste[0];
+      if (q) bulle(q, ['On décroche ! On décroche !', 'Je suis pas payé pour ça !', 'Repli ! Repli, putain !', 'C\'est pas dans mon contrat !'][Math.floor(H() * 4)], 2.6);
+    }
+  }
+}
+export function rendre(p) {
+  if (p.rendu || p.mort || p.boss || p.cible || p.jamaisFuir) return;
+  p.rendu = true; p.arme = null; p.faction = 'neutre'; p.agenou = true; p.bouge = false;
+  p.ia = { mode: 'immobile', base: { x: p.x, y: p.y } };
+  bulle(p, ['Je me rends ! Je me rends !', 'C\'est bon ! J\'ai deux gosses !', 'Je suis intérimaire, monsieur !', 'Je lâche ! Regarde, je lâche !'][Math.floor(H() * 4)], 3);
+  if (!ETAT.renduExplique) { ETAT.renduExplique = true; notifier('Il se rend', 'À genoux, les mains vides. Tu peux le laisser là : il ne compte plus. Ou pas.', { duree: 6000 }); }
+}
+bus.on('blesse', ({ cible, source }) => {
+  if (!R.mission || !cible || !cible.mission || cible.mort || source !== M.joueur) return;
+  if ((cible.faction === 'ennemi' || cible.faction === 'cac40') && !cible.drone && cible.pv < cible.pvMax * 0.35 && H() < 0.5) rendre(cible);
+});
+bus.on('mort', ({ victime, tueur }) => {
+  if (!victime || tueur !== M.joueur || !(victime.rendu || victime.ko)) return;
+  ETAT.conscience.executions = (ETAT.conscience.executions || 0) + 1;
+  bus.emit('cote', { n: -12, motif: 'Exécution d\'un homme à terre' });
+  notifier(victime.rendu ? 'Il s\'était rendu' : 'Il était à terre', ['Il avait les mains vides.', 'Il ne se relevait plus. Tu as tiré quand même.', 'Personne ne te l\'avait demandé.'][Math.floor(H() * 3)], { duree: 5000 });
+});
 
 export function lancerMission(def) {
   if (R.mission) return;
@@ -563,6 +625,7 @@ export function lancerMission(def) {
   if (M.joueur) { ETAT.heure = M.heure; ETAT.arme = M.joueur.arme; ETAT.blindage = M.joueur.blindage || 0; }
   m.depart = JSON.parse(JSON.stringify(ETAT));
   R.mission = m;
+  M.enMission = true;
   ETAT.enCours = def.id;
   bus.emit('missionLancee', def);
   if (def.meteo) M.meteoForcee = def.meteo;
@@ -593,6 +656,7 @@ export function maj(dt) {
   majDialogue(dt);
   majReperes();
   majFil(dt);
+  if (R.mission) majMoral();
   majCompagnons(dt);
   majPhoto(dt);
   const m = R.mission;
@@ -619,7 +683,8 @@ function nettoyer(m) {
   }
   M.objets = M.objets.filter((o) => !o.mission);
   M.marqueurs = []; M.objectif = ''; M.minuteur = null; M.invite = null; M.alerteMission = false; M.discretion = false; M.panneForcee = false;
-  M.secoursDegats = 1; M.secoursPrecision = 1; M.treve = 0;
+  M.secoursDegats = 1; M.secoursPrecision = 1; M.treve = 0; M.flotteSansTir = false;
+  MENACE.max = 5; M.enMission = false;
   if (!M.aube) M.meteoForcee = null;
   MENACE.min = 0;
 }

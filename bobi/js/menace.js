@@ -26,14 +26,18 @@ export function ajouterMenace(n, raison) {
   if (MENACE.niveau > avant) { bus.emit('menaceMonte', { niveau: MENACE.niveau, raison }); MENACE.maxAtteint = Math.max(MENACE.maxAtteint, MENACE.niveau); }
 }
 export function fixerMenace(niveau, o = {}) {
+  // pendant une mission, le niveau fixé par le scénario devient aussi un plafond (un cran au-dessus) : abattre des
+  // agents ne déclenche plus une escalade jusqu'à 5, avec des renforts sans fin (remis à 5 à la fin de la mission)
+  if (M.enMission) MENACE.max = Math.min(5, o.min != null ? Math.max(niveau, 1) : Math.max(niveau + 1, 2));
   MENACE.valeur = Math.max(MENACE.valeur, niveau + 0.5);
   if (o.min != null) MENACE.min = o.min;
   MENACE.niveau = Math.max(MENACE.min, Math.floor(MENACE.valeur));
   MENACE.tCache = 0;
+  MENACE.maxAtteint = Math.max(MENACE.maxAtteint, MENACE.niveau);
   bus.emit('menaceMonte', { niveau: MENACE.niveau, raison: o.raison || 'mission' });
 }
 export function effacerMenace() {
-  MENACE.valeur = 0; MENACE.niveau = 0; MENACE.min = 0; MENACE.tCache = 0;
+  MENACE.valeur = 0; MENACE.niveau = 0; MENACE.min = 0; MENACE.tCache = 0; MENACE.envoiVoitures = 0; MENACE.envoiPietons = 0;
   for (const p of M.persos) if (p.faction === 'cac40' && !p.garde) p.retraite = true;
   for (const v of M.vehicules) if (v.mod.cac && !v.garde) { v.alerte = false; if (v.ia && v.conducteur) v.ia = { mode: 'fuite' }; v.retraite = true; }
   bus.emit('menaceZero');
@@ -84,9 +88,9 @@ const PLAN = [
   { voitures: 0, pietons: 0, drones: 0 },
   { voitures: 1, pietons: 0, drones: 0, types: ['conformite'], role: 'suivre' },
   { voitures: 2, pietons: 2, drones: 0, types: ['conformite', 'audit'], role: 'percuter', arrestation: 1 },
-  { voitures: 3, pietons: 4, drones: 0, types: ['conformite', 'opa', 'audit'], role: 'percuter', arme: 'dissuasif', barrages: 1 },
-  { voitures: 4, pietons: 5, drones: 2, types: ['opa', 'conformite', 'opa', 'audit'], role: 'percuter', arme: 'liquidite', lourds: 1, barrages: 1 },
-  { voitures: 6, pietons: 7, drones: 3, types: ['opa', 'opa', 'conformite', 'audit'], role: 'percuter', arme: 'liquidite', lourds: 2, barrages: 1 }
+  { voitures: 3, pietons: 2, drones: 0, types: ['conformite', 'opa', 'audit'], role: 'percuter', arme: 'dissuasif', barrages: 1 },
+  { voitures: 4, pietons: 3, drones: 1, types: ['opa', 'conformite', 'opa', 'audit'], role: 'percuter', arme: 'liquidite', lourds: 1, barrages: 1 },
+  { voitures: 5, pietons: 4, drones: 2, types: ['opa', 'opa', 'conformite', 'audit'], role: 'percuter', arme: 'liquidite', lourds: 1, barrages: 1 }
 ];
 let tForces = 0, tBarrage = 12, tVue = 0;
 // la piste est chaude tant qu'ils t'ont vu il y a moins de quatre secondes ; après, ils ne savent pas où tu es :
@@ -157,31 +161,36 @@ function forces(dt) {
     if (!v.ia || v.ia.mode !== 'poursuite') continue;
     v.alerte = MENACE.niveau >= 2;
     if (MENACE.niveau >= 2 && v.ia.role === 'suivre') v.ia.role = H() < 0.35 ? 'couper' : 'percuter';
-    v.ia.descendre = MENACE.niveau >= 2;
+    v.ia.descendre = MENACE.niveau >= 2 && !M.flotteSansTir;
   }
   // les renforts arrivent là où ils te savent : sur toi si la piste est chaude, sinon autour de ta dernière position
   const centre = pisteChaude() ? e : MENACE.derniere || e;
-  if (voitures.length < plan.voitures) {
+  // la Conformité compte ses pertes : un budget de renforts par poursuite, remis à zéro quand on l'a semée
+  const budget = 2 + MENACE.niveau * 2;
+  if (voitures.length < plan.voitures && (MENACE.envoiVoitures || 0) < 1 + MENACE.niveau) {
     const pt = surRoute(centre.x, centre.y, MENACE.niveau === 1 ? 300 : 340, MENACE.niveau === 1 ? 420 : 520);
     if (pt) {
       const type = plan.types[Math.floor(H() * plan.types.length)];
       const v = ajouterVehicule(type, pt[0], pt[1], Math.atan2(e.y - pt[1], e.x - pt[0]));
+      MENACE.envoiVoitures = (MENACE.envoiVoitures || 0) + 1;
       v.alerte = MENACE.niveau >= 2;
       if (MENACE.niveau === 1) bus.emit('filature', { v });
       const c = ajouterPerso({ faction: 'cac40', type: 'agent', look: LOOKS.agent, pv: 70, pvMax: 70, arme: plan.arme || null, precision: 0.5 + MENACE.niveau * 0.08 });
       if (plan.arme) c.armes[plan.arme] = { chargeur: 30, reserve: 999 };
       entrer(c, v);
-      v.ia = { mode: 'poursuite', role: plan.role === 'suivre' ? 'suivre' : H() < 0.35 ? 'couper' : 'percuter', hargne: 0.8 + MENACE.niveau * 0.05 + H() * 0.1, descendre: MENACE.niveau >= 2 };
-      v.equipage = MENACE.niveau >= 2 ? (type === 'audit' ? 3 : 1) : 0;
+      v.ia = { mode: 'poursuite', role: plan.role === 'suivre' ? 'suivre' : H() < 0.35 ? 'couper' : 'percuter', hargne: 0.8 + MENACE.niveau * 0.05 + H() * 0.1, descendre: MENACE.niveau >= 2 && !M.flotteSansTir };
+      // un équipage par voiture, deux pour un fourgon d'audit : ce sont eux qui descendent se battre
+      v.equipage = MENACE.niveau >= 2 ? (type === 'audit' ? 2 : 1) : 0;
     }
   }
   const pietons = M.persos.filter((p) => p.faction === 'cac40' && !p.drone && !p.vehicule && !p.mort && !p.retraite && !p.garde).length;
-  if (!j.vehicule && pietons < plan.pietons) {
+  if (!j.vehicule && !M.flotteSansTir && pietons < plan.pietons && (MENACE.envoiPietons || 0) < budget) {
+    MENACE.envoiPietons = (MENACE.envoiPietons || 0) + 1;
     const pt = aPied(centre.x, centre.y, 240, 380);
     if (pt) agent(pt[0], pt[1], plan);
   }
   const drones = M.persos.filter((p) => p.drone && !p.mort).length;
-  if (drones < plan.drones) {
+  if (drones < plan.drones && !M.flotteSansTir) {
     const a = H() * 6.3;
     const d = ajouterPerso({ x: centre.x + Math.cos(a) * 300, y: centre.y + Math.sin(a) * 300, faction: 'cac40', type: 'drone', drone: true, pv: 30, pvMax: 30, arme: MENACE.niveau >= 5 ? 'dissuasif' : null, r: 6 });
     if (d.arme) d.armes[d.arme] = { chargeur: 99, reserve: 999 };

@@ -4,7 +4,7 @@
 import { M, bus, lieux, sortir, entrer, tuer } from './monde.js';
 import { ETAT, relation, gagner, payer, choix } from './etat.js';
 import { creer, vehicule, R, fin, position, dire as parler, differer, pointLibre, parlerArchiQg } from './histoire.js';
-import { fixerMenace, MENACE } from './menace.js';
+import { fixerMenace, effacerMenace, MENACE } from './menace.js';
 import { notifier } from './hud.js';
 import { H } from './util.js';
 
@@ -412,7 +412,7 @@ export const CAMPAGNE = [
       code(() => notifier('L\'Architecte', 'Code de service : 1503. Ne me demande pas comment je le connais. Avance.', { de: 'L\'Architecte', duree: 6000 })),
       { type: 'infiltrer', texte: 'Pose les trois micros sans te faire voir : E pour poser. Courir (Maj) fait du bruit.', action: 'poser le micro', actionFaite: 'Micro posé',
         gardes: [{ qui: 'garde', t: [141, 169], regarde: { t: [146, 169] }, vue: 90 }, { qui: 'garde', t: [150, 175], ronde: [{ t: [150, 175] }, { t: [142, 175] }], vue: 85 }, { qui: 'gardeLourd', t: [148, 170], regarde: { t: [141, 177] }, vue: 80 }],
-        points: [{ t: [140, 172] }, { t: [151, 168] }, { t: [146, 178] }], menaceSiRepere: 3, cleRepere: 'assembleeRepere' },
+        points: [{ t: [140, 172] }, { t: [151, 168] }, { t: [146, 178] }], menaceSiRepere: 1, cleRepere: 'assembleeRepere' },
       // sans alerte, on a le temps de fouiller le bureau du secrétaire général
       code(() => { if (!C().assembleeRepere) { choix('cielCouvert', true); notifier('Une chemise grise', 'Sur le bureau du secrétaire général : « Programme Ciel Couvert. Reconduction. » Tu la glisses sous ta veste.', { duree: 7000 }); } else notifier('Pas le temps', 'L\'alarme sonne. Pas question de fouiller les bureaux.', { duree: 4000 }); }),
       dialogue([
@@ -554,13 +554,15 @@ export const CAMPAGNE = [
         ['comptable', "Ta mère ?"],
         ['mercure', "Elle est vivante."],
         ['comptable', "Bon."],
-        ['comptable', "Autre chose. Ils sortent la flotte pour toi ce soir. Berlines, OPA, tout le parc. Tiens soixante-dix secondes : à 1 h 10, ils changent d'équipe. Convention collective."],
+        ['comptable', "Autre chose. Ils sortent la flotte pour toi ce soir. Berlines, OPA, tout le parc. Pas de fusils : la direction veut des constats, pas des cadavres. Ils vont te rentrer dedans. Tiens quarante-cinq secondes : à 1 h 10, ils changent d'équipe. Convention collective."],
         ['comptable', "Après, tu disparais. Et chaque carrosserie que tu cabosses, c'est sur ta note. Pas sur la mienne."]
       ]),
+      // une poursuite en voiture se joue en voiture : la flotte n'arrive qu'une fois Mercure au volant
+      { type: 'voiture', texte: 'Prends une voiture, n\'importe laquelle (F) : la flotte arrive dès que tu es au volant.' },
       code(() => { const v = vehicule({ type: 'opa', ou: 'gare', dx: -300, dy: -40, ang: 0 }); const l = creer({ qui: 'liquidateur', x: v.x, y: v.y, invulnerable: true }); entrer(l, v); v.invulnerable = true; /* il revient dans trois missions : ce soir, il ne peut pas mourir */ v.alerte = true; v.ia = { mode: 'poursuite', role: 'percuter', hargne: 1.05 }; R.mission.liqV = v; notifier('Le Liquidateur', "L'OPA de tête n'a pas de chauffeur : c'est lui qui conduit. D'habitude, il envoie quelqu'un."); }),
-      { type: 'survivre', duree: 70, menace: 4, texte: 'Tiens 70 secondes. Toute la flotte noire du CAC 40 est sur toi.' },
-      code(() => { const v = R.mission.liqV; if (v) { v.ia = { mode: 'fuite' }; v.alerte = false; } notifier('Au passage', "L'OPA du Liquidateur décroche et te double sans tirer. À son rétroviseur pend un bracelet d'hôpital. Un bracelet d'enfant.", { duree: 6500 }); }),
-      { type: 'semer', texte: 'Maintenant, disparais. Ruelles, parkings, refuges.' }
+      { type: 'survivre', duree: 45, menace: 3, sansTir: true, texte: 'Tiens 45 secondes. Ils ne tirent pas, ils percutent : roule, coupe par les ruelles, ou terre-toi dans un parking.' },
+      code(() => { const v = R.mission.liqV; if (v) { v.ia = { mode: 'fuite' }; v.alerte = false; } notifier('Au passage', "L'OPA du Liquidateur décroche et te double sans tirer. À son rétroviseur pend un bracelet d'hôpital. Un bracelet d'enfant.", { duree: 6500 }); /* 1 h 10 : la relève. La flotte rentre au dépôt, il ne reste qu'une berline avec ton signalement */ effacerMenace(); fixerMenace(1); differer(1.5, () => notifier('1 h 10', 'Relève de la Conformité. La flotte rentre au dépôt. Il reste une berline de la nouvelle équipe, avec ton signalement.', { duree: 6000 })); }),
+      { type: 'semer', texte: 'Sème la berline de la relève : une ruelle, un parking, et elle te perd.' }
     ],
     recompense: { argent: 3000 },
     morale: 'Toute une flotte pour un seul homme. Quelque part, quelqu\'un a signé la note de carburant.'
@@ -623,10 +625,13 @@ export const CAMPAGNE = [
         ['radio', "Prime de deux cent cinquante mille euros, versée à la livraison de l'actif, en l'état. La Conformité rappelle que la prime est imposable."],
         ['radio', "Le titre Mercure perd quarante pour cent à l'ouverture. Tout de suite, la météo, offerte par Indice : pluie."],
         ['comptable', "Ancien président de l'association. Ils auraient pu dire « individu dangereux ». Ils ont choisi ça."],
-        ['comptable', "Ils veulent que les gens se posent la question. À Rabelais, ils se la posent déjà. Roule."]
+        ['comptable', "Ils veulent que les gens se posent la question. À Rabelais, ils se la posent déjà."],
+        ['comptable', "« En l'état », ça veut dire vivant. Un actif abîmé se revend moins bien. Ils tireront pas : ils vont te rentrer dedans jusqu'à ce que tu sortes de ta caisse. Alors tu sors pas. L'offre expire dans une minute. Roule."]
       ], { sansBandes: true, enRoulant: true, distance: true }),
-      { type: 'survivre', duree: 90, menace: 5, texte: 'Ta tête vaut 250 000 €. Survis 90 secondes.' },
-      { type: 'semer', texte: 'L\'offre expire. Sème-les avant qu\'ils la reconduisent.' }
+      { type: 'voiture', texte: 'Prends une voiture (F) : ils te veulent vivant, ils vont te percuter.' },
+      { type: 'survivre', duree: 60, menace: 3, sansTir: true, texte: 'Ta tête vaut 250 000 €, vivante. Ils percutent sans tirer : tiens 60 secondes, ne sors pas de ta voiture.' },
+      code(() => { effacerMenace(); fixerMenace(1); differer(1.2, () => notifier('Radio Dividende', 'L\'offre sur l\'actif Mercure expire sans livraison. Une seule berline garde le dossier ouvert.', { de: 'Radio Dividende', duree: 6000 })); }),
+      { type: 'semer', texte: 'L\'offre a expiré. Sème la dernière berline : une ruelle, un parking.' }
     ],
     recompense: { argent: 6000 },
     apres: () => notifier('Radio Dividende', "Tours Performance retire son offre sur l'actif Mercure, faute de livraison. L'actif reste sous surveillance. Prochain point à 4 h 15.", { de: 'Radio Dividende', duree: 8000 }),
@@ -838,9 +843,10 @@ export const CAMPAGNE = [
         { t: 'L\'Architecte, à l\'Entrepôt Bertin.', v: 'architecte' },
         C().secondeCible === 'odile' ? { t: 'Ta mère, cité Rabelais.', v: 'odile' } : { t: 'Ivanka, aux Prébendes.', v: 'ivanka' }
       ] }], { si: () => !!C().secondeCible }),
-      code(() => { if (!C().secondeCible) choix('sauve', 'architecte'); fixerMenace(3, { min: 3 }); }),
+      // le trajet se joue contre la montre, une berline dans le rétroviseur : pas d'armée, pas d'arrestation
+      code(() => { if (!C().secondeCible) choix('sauve', 'architecte'); fixerMenace(1, { min: 1 }); }),
       { type: 'minuteur', duree: 150, echec: 'Trop tard. Ils ont fini. Ils sont toujours à l\'heure.' },
-      { type: 'aller', cible: 'entrepot', texte: 'L\'Entrepôt Bertin, rive nord. Fonce. Toute la ville te cherche.', rayon: 60, si: () => C().sauve === 'architecte' },
+      { type: 'aller', cible: 'entrepot', texte: 'L\'Entrepôt Bertin, rive nord. Fonce. Une berline te colle : ignore-la, l\'heure compte plus.', rayon: 60, si: () => C().sauve === 'architecte' },
       { type: 'aller', cible: 'appartPorte', texte: 'Les Prébendes, chez Ivanka. Fonce.', rayon: 50, si: () => C().sauve === 'ivanka' },
       { type: 'aller', cible: 'cite', texte: 'Cité Rabelais, tour 4, chez ta mère. Fonce.', rayon: 80, si: () => C().sauve === 'odile' },
       { type: 'stopMinuteur' },
@@ -1086,7 +1092,8 @@ export const CAMPAGNE = [
           if (architecteVivant()) { const p = creer({ qui: 'architecte', ou: 'esplanade', dx: -20 }); p.ia = { mode: 'compagnon' }; R.compagnons.architecte = p; R.mission.entites = R.mission.entites.filter((x) => x !== p); }
           if (C().allie === 'liquidateur') { const p = creer({ qui: 'liquidateur', ou: 'esplanade', dx: 20, faction: 'allie', compagnon: true, pv: 400 }); p.ia = { mode: 'compagnon' }; R.compagnons.allie = p; R.mission.entites = R.mission.entites.filter((x) => x !== p); }
         }
-        fixerMenace(5, { min: 4 });
+        // la dernière nuit : tendue, pas une guerre totale (la bataille, c'est le hall de la Tour)
+        fixerMenace(3, { min: 3 });
       }),
       { type: 'aller', cible: 'tourIndice', texte: 'Entre dans la Tour Indice, à pied.', rayon: 40, aPied: true },
       { type: 'vagues', texte: 'Le hall de la Tour. Tout le CAC 40 est là.', vagues: [

@@ -91,17 +91,45 @@ export function bouger(n, motif, o = {}) {
 bus.on('cote', (c) => bouger(c.n, c.motif, c));
 
 /* ---------- Ce que le Marché voit (hors mission) ---------- */
-bus.on('mort', ({ victime, tueur }) => {
+bus.on('mort', ({ victime, tueur, type }) => {
   if (!horsMission || !victime || victime === M.joueur || tueur !== M.joueur || victime.mission) return;
-  if (victime.faction === 'cac40') bouger(-20, 'Atteinte à un agent de conformité');
+  if (victime.faction === 'cac40') bouger(-12, 'Atteinte à un agent de conformité');
   else if (victime.faction === 'civil') {
     const c = coteDe(victime);
-    // le Marché pleure moins certains morts que d'autres : c'est écrit dans le barème
-    if (c < 300) bouger(-4, 'Dommage sur un actif déprécié');
-    else bouger(-15, 'Atteinte à la valeur d\'autrui (' + c + ')');
+    // le Marché pleure moins certains morts que d'autres : c'est écrit dans le barème. Un accident pèse moins
+    // qu'une balle, mais il pèse
+    const accident = type === 'ecrase';
+    if (c < 300) bouger(accident ? -2 : -3, accident ? 'Accident avec un actif déprécié' : 'Dommage sur un actif déprécié');
+    else bouger(accident ? -5 : -10, (accident ? 'Accident de la circulation avec victime (' : 'Atteinte à la valeur d\'autrui (') + c + ')');
   }
 });
 bus.on('carjacking', () => { if (horsMission) bouger(-5, 'Appropriation de véhicule'); });
+
+/* ---------- Chaque mort a un nom ----------
+   Quand Mercure tue quelqu'un qui n'était pas sa cible, le Registre clôture un compte, et le dit. Les premières
+   fois une par une ; quand ça s'enchaîne, un seul message qui fait le compte. Les cibles des contrats et des
+   missions ont déjà leur histoire. */
+const PRENOMS = ['Karim', 'Julien', 'Sandrine', 'Moussa', 'Kevin', 'Nadia', 'Thierry', 'Sofiane', 'Laura', 'Patrick', 'Yanis', 'Céline', 'Mehdi', 'Bruno', 'Aïcha', 'Damien', 'Fabrice', 'Inès', 'Grégory', 'Samir'];
+const INITIALES = 'BCDFGHLMNPRST';
+const METIERS = {
+  civil: ['livreur', 'aide-soignante', 'étudiant', 'caissière', 'chauffeur VTC', 'retraité', 'vigile de nuit', 'serveuse', 'plombier', 'intérimaire'],
+  cac40: ['agent de conformité', 'auditeur de terrain', 'chauffeur de la Conformité', 'agent de recouvrement'],
+  ennemi: ['agent de sécurité privée', 'garde du corps', 'intérimaire en sécurité', 'ancien militaire, agent de sécurité']
+};
+const DETAILS = ['Deux enfants.', 'Il finissait à 6 h.', 'Elle avait repris le travail lundi.', 'Un crédit sur vingt-cinq ans.', 'Sa mère l\'attendait pour le petit-déjeuner.', 'Il voulait passer chef d\'équipe.', 'Trois mois de CDD restants.', 'Un chien, chez sa sœur.', 'Il avait voté contre le Marché.', 'Elle envoyait de l\'argent au pays.'];
+let tNecro = -99, enAttente = 0;
+const pioche = (l) => l[Math.floor(H() * l.length)];
+bus.on('mort', ({ victime, tueur }) => {
+  if (!victime || tueur !== M.joueur || victime === M.joueur || victime.drone || victime.cible || victime.boss || victime.type === 'liquidateur') return;
+  const metier = METIERS[victime.faction] || METIERS.civil;
+  ETAT.morts = (ETAT.morts || 0) + 1;
+  if (M.t - tNecro < 7) { enAttente++; return; }
+  tNecro = M.t;
+  const nom = pioche(PRENOMS) + ' ' + pioche(INITIALES.split('')) + '., ' + (22 + Math.floor(H() * 38)) + ' ans, ' + pioche(metier) + '. ' + pioche(DETAILS);
+  const plus = enAttente ? ' Et ' + enAttente + (enAttente > 1 ? ' autres comptes clôturés depuis.' : ' autre compte clôturé depuis.') : '';
+  enAttente = 0;
+  notifier('Compte clôturé', nom + plus, { duree: 6500, de: 'Registre de solvabilité citoyenne' });
+});
 bus.on('menaceMonte', ({ raison }) => { if (horsMission && raison !== 'mission') bouger(-4, 'Signalement de comportement'); });
 
 /* ---------- Le relevé de 4 h 15 ---------- */

@@ -53,6 +53,7 @@ function demarrer() {
     isoler('evenements', () => majEvenements(dt, mis));
     isoler('quartier', () => majQuartier(dt, mis));
     isoler('cote', () => majCote(dt, mis));
+    M.enMission = !!mis;
     isoler('lieux', () => majLieux(dt, mis));
     isoler('courses', () => majCourse(dt));
     isoler('progression', () => majProgression(dt, mis));

@@ -345,8 +345,25 @@ function combat(p, dt) {
   if (arme.melee) { if (d < 14 && p.cadence <= 0) { p.cadence = arme.cadence * 1.6; p.coup = 0.15; blesser(c, arme.degats * (p.force || 1), p, 'coup'); } else if (d >= 14) marcherVers(p, c.x, c.y, p.vitesse * 1.3, dt); return; }
   tirerSur(p, c, dt);
 }
+// trop de monde qui tire en même temps, c'est illisible et injouable : à chaque instant, seuls les trois tireurs
+// à pied les plus proches (et les chefs) ont le droit de viser Mercure ; les autres se placent et attendent leur tour
+const MAX_TIREURS = 3;
+let tJetons = -1, jetons = new Set();
+function aLeJeton(p) {
+  if (p.boss || p.faction === 'allie') return true;
+  if (M.t - tJetons > 0.5 || M.t < tJetons) {
+    tJetons = M.t;
+    const e = joueurEntite();
+    const l = [];
+    for (const q of M.persos) if (!q.mort && !q.drone && !q.vehicule && q.arme && q.ia && q.ia.mode === 'combat' && q.faction !== 'allie' && q.faction !== 'civil') l.push([Math.hypot(q.x - e.x, q.y - e.y), q]);
+    l.sort((a, b) => a[0] - b[0]);
+    jetons = new Set(l.slice(0, MAX_TIREURS).map((x) => x[1]));
+  }
+  return jetons.has(p);
+}
 function tirerSur(p, c, dt) {
   const ia = p.ia;
+  if ((c === M.joueur || c.conducteur === M.joueur) && !aLeJeton(p)) return;
   // après une reprise, un répit : personne ne tire sur Mercure le temps qu'il se mette à couvert
   if ((M.treve || 0) > M.t && (c === M.joueur || c.conducteur === M.joueur || c.compagnon)) return;
   ia.reaction = (ia.reaction == null ? 0.7 + H() * 0.8 : ia.reaction) - dt;
@@ -479,7 +496,7 @@ function drone(p, dt) {
   p.x += (tx - p.x) * k; p.y += (ty - p.y) * k;
   p.ang = Math.atan2(e.y - p.y, e.x - p.x);
   p.cadence = Math.max(0, (p.cadence || 0) - dt);
-  if (p.arme && p.cadence <= 0 && pisteChaude() && (M.treve || 0) <= M.t && H() < dt * 3) {
+  if (p.arme && !M.flotteSansTir && p.cadence <= 0 && pisteChaude() && (M.treve || 0) <= M.t && H() < dt * 3) {
     const r = tirer(M, p, p.ang, { precision: 0.55 });
     if (r) bus.emit('tir', { tireur: p, x: r.x, y: r.y, arme: p.arme });
     p.cadence = 1.1;
@@ -731,7 +748,7 @@ function poursuivre(v, dt) {
   let tx, ty, voulue = v.mod.vmax * (ia.hargne || 0.9);
   // à partir du niveau 3, on tire depuis la voiture
   const cond = v.conducteur;
-  if (MENACE.niveau >= 3 && vue && d < 200 && cond && cond.arme && (M.treve || 0) <= M.t) {
+  if (MENACE.niveau >= 4 && !M.flotteSansTir && vue && d < 200 && cond && cond.arme && (M.treve || 0) <= M.t) {
     cond.cadence = (cond.cadence || 0) - dt;
     if (cond.cadence <= 0) {
       cond.x = v.x; cond.y = v.y;

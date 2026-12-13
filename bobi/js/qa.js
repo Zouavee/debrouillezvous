@@ -2,11 +2,11 @@
    - F9 : calque de débogage (itinéraires des véhicules, chemins et états des PNJ, déclencheurs, objectifs,
      journal des garde-fous).
    - Dans la console : BOBI.qa.accessibilite(), BOBI.qa.etapes(), BOBI.qa.journal(). */
-import { M } from './monde.js';
+import { M, bus } from './monde.js';
 import { TS, OX, OY, lieux, batiments, L, HT, props } from './carte.js';
 import { ecran, versEcran } from './rendu.js';
 import { cheminRoute } from './ia.js';
-import { accessible } from './acces.js';
+import { accessible, pointAccessible } from './acces.js';
 import * as histoire from './histoire.js';
 import { CAMPAGNE, CONTRATS, IVANKA } from './campagne.js';
 import { ETAT } from './etat.js';
@@ -181,7 +181,18 @@ function cheminCases(ax, ay, bx, by, voiture, marge = voiture, evite = null, str
   const libre = (x, y) => x >= 0 && y >= 0 && x < L && y < HT && !solideCase(x, y) && (!voiture || roulable(tuile(x, y))) && ((!enc[y * L + x] && !(evite && evite.has(y * L + x))) || (x === sx && y === sy) || (x === tx && y === ty));
   // une voiture fait presque deux cases de long : on lui laisse une case de marge avec les murs
   const ok = (x, y) => libre(x, y) && (!marge || (x === sx && y === sy) || (x === tx && y === ty) || [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].every(([dx, dy]) => !solideCase(x + dx, y + dy)));
-  if (!ok(sx, sy)) return null;
+  if (!ok(sx, sy)) {
+    // départ dans un bâtiment (un refuge, des halles) : on repart de la case praticable la plus proche
+    for (let r = 1; r <= 4; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !ok(sx + dx, sy + dy)) continue;
+      const c = cheminCases((sx + dx + 0.5) * TS, (sy + dy + 0.5) * TS, bx, by, voiture, marge, evite, strict, leger);
+      if (c) { c.pts.unshift([(sx + dx + 0.5) * TS, (sy + dy + 0.5) * TS]); return c; }
+    }
+    // plus loin (le fond d'un grand bâtiment) : le point praticable le plus proche selon le jeu lui-même
+    const p = pointAccessible({ x: ax, y: ay }, voiture);
+    if (p && (Math.floor(p.x / TS) !== sx || Math.floor(p.y / TS) !== sy)) { const c = cheminCases(p.x, p.y, bx, by, voiture, marge, evite, strict, leger); if (c) { c.pts.unshift([p.x, p.y]); return c; } }
+    return null;
+  }
   const venu = new Int32Array(L * HT).fill(-1), k0 = sy * L + sx;
   venu[k0] = k0;
   const f = [k0]; let i = 0, fin = -1, meilleur = k0, md = 1e9;
@@ -281,13 +292,17 @@ export async function jouer(id, o = {}) {
     if (M.joueur.vehicule) sortir(M.joueur);
     M.joueur.x = p.x; M.joueur.y = p.y; M.camera.x = p.x; M.camera.y = p.y; pas(20);
     const t0 = M.t;
+    // on rend la main au navigateur tous les 30 tours quoi qu'il arrive, et on abandonne si l'horloge du jeu est figée
+    // (générique, pause) : sinon la page se fige pour de bon
+    let tours0 = 0, tFige = M.t, nFige = 0;
     while (!H.R.mission && M.t - t0 < 300) {
+      if (++tours0 % 30 === 0) await attendre(0);
+      if (M.t === tFige) { if (++nFige > 600) break; } else { tFige = M.t; nFige = 0; }
       // encore recherché : le jeu ne lance pas de mission tant qu'on n'a pas semé le CAC 40 ; on file au refuge
       const MEN = B().MENACE;
       if (MEN && MEN.niveau > 0) {
         const j = M.joueur, refs = [lieux.qg, lieux.parkingHalles, lieux.parkingGare].filter(Boolean).sort((a, b) => Math.hypot(a.x - j.x, a.y - j.y) - Math.hypot(b.x - j.x, b.y - j.y));
         viser(bot, refs[0].x, refs[0].y, false); avancer(bot, 1 / 60); pas(1);
-        if ((M.t * 60 | 0) % 30 === 0) await attendre(0);
         continue;
       }
       viser(bot, l.x, l.y, false); avancer(bot, 1 / 60); pas(1);
@@ -314,7 +329,7 @@ export async function jouer(id, o = {}) {
     const brule = !M.joueur.vehicule && M.vehicules.find((v) => v.feu > 0 && !v.detruit && Math.hypot(v.x - M.joueur.x, v.y - M.joueur.y) < 85);
     if (brule) { const a = Math.atan2(M.joueur.y - brule.y, M.joueur.x - brule.x); viser(bot, M.joueur.x + Math.cos(a) * 150, M.joueur.y + Math.sin(a) * 150, false); avancer(bot, dt); bot.note('s\'écarte d\'une voiture en feu'); }
     else if (e) await piloter(bot, e, m, dt);
-    if (!o.sansTir && (e && ['eliminer', 'vagues', 'proteger', 'pirater', 'detruire', 'survivre', 'code', 'semer'].includes(e.type) || m.etat && m.etat.alerte)) tirer(bot, dt);
+    if (!o.sansTir && (e && ['eliminer', 'vagues', 'proteger', 'pirater', 'detruire', 'code'].includes(e.type) || legitimeDefense() || m.etat && m.etat.alerte)) tirer(bot, dt);
     pas(1);
     if (tours % 20 === 0) await attendre(0);
   }
@@ -337,6 +352,11 @@ export async function jouer(id, o = {}) {
   void j0;
   return rapport;
 }
+// en fuite, on ne tire que pour se défendre : un tireur armé, en combat, tout près
+function legitimeDefense() {
+  const j = M.joueur;
+  return M.persos.some((p) => !p.mort && p.arme && p.ia && p.ia.mode === 'combat' && (p.faction === 'ennemi' || p.faction === 'cac40') && !p.vehicule && Math.hypot(p.x - j.x, p.y - j.y) < 140);
+}
 async function piloter(bot, e, m, dt) {
   const j = M.joueur, s = m.etat || {};
   const voitureProche = () => M.vehicules.filter((v) => !v.detruit && !v.mod.cac && !v.verrouille && v !== s.v).sort((a, b) => Math.hypot(a.x - j.x, a.y - j.y) - Math.hypot(b.x - j.x, b.y - j.y))[0];
@@ -349,7 +369,13 @@ async function piloter(bot, e, m, dt) {
       if (e.aPied && j.vehicule) { sortir(j); bot.chemin = null; return; }
       viser(bot, c.x, c.y, !!j.vehicule); avancer(bot, dt); return;
     }
-    case 'voiture': if (!j.vehicule) prendreVoiture(); return;
+    case 'voiture': {
+      // la voiture demandée, si l'étape en demande une : on y va, même si une autre est plus proche
+      if (j.vehicule && e.modele && j.vehicule.type !== e.modele) { sortir(j); return; }
+      const voulue = e.modele && M.vehicules.find((v) => v.type === e.modele && !v.detruit);
+      if (!j.vehicule && voulue) { if (Math.hypot(voulue.x - j.x, voulue.y - j.y) > 30) { viser(bot, voulue.x, voulue.y, false); avancer(bot, dt); } else { if (voulue.conducteur) sortir(voulue.conducteur); entrer(j, voulue); bot.chemin = null; } return; }
+      if (!j.vehicule) prendreVoiture(); return;
+    }
     case 'ramasser': { const o = s.objet; if (o) { if (j.vehicule) sortir(j); viser(bot, o.x, o.y, false); avancer(bot, dt); } return; }
     case 'filer': {
       const v = s.v; if (!v) return;
@@ -378,7 +404,8 @@ async function piloter(bot, e, m, dt) {
       if (Math.hypot(ec.x - (j.vehicule || j).x, ec.y - (j.vehicule || j).y) > 150 || !voit(j.x, j.y, ec.x, ec.y)) { viser(bot, ec.x, ec.y, !!j.vehicule); avancer(bot, dt); }
       return;
     }
-    case 'survivre': case 'proteger': case 'pirater': case 'attendre': case 'minuteur': return;
+    case 'proteger': case 'pirater': case 'attendre': case 'minuteur': return;
+    case 'survivre': if (!B().MENACE.niveau || bot.o.survieSurPlace) return; // sinon, comme un joueur : vers un refuge
     case 'semer': {
       // vers le refuge le plus proche : le Garage 15 ou un parking
       const refs = [lieux.qg, lieux.parkingHalles, lieux.parkingGare].filter(Boolean).sort((a, b) => Math.hypot(a.x - j.x, a.y - j.y) - Math.hypot(b.x - j.x, b.y - j.y));
@@ -438,5 +465,33 @@ export async function jouerTout(o = {}) {
   }
   return res;
 }
-Object.assign(qa, { jouer, jouerTout, cheminCases });
+// la difficulté réelle : chaque mission jouée par un joueur automatique qui PEUT mourir. On compte ses morts,
+// les dégâts qu'il encaisse et les tirs ennemis. Une mission ratée en mode mortel est rejouée en mode normal pour
+// que la campagne continue, et l'échec reste noté.
+export async function mesurerTout(o = {}) {
+  const ordre = ['arrivee', 'odile', 'dividende', 'horsbilan', 'canape', 'depanneuse', 'mainInvisible', 'rdv1', 'liquidation', 'cOffshore', 'rdv2', 'assemblee', 'quinze', 'cHuissier', 'cBaron', 'tooBig', 'cKevin', 'deuxCerveaux', 'contreMarche', 'conseil', 'rdv3', 'chambre15', 'trahison', 'liquidateur', 'personne', 'ennemi', 'blackMonday', 'retournement', 'derniereCotation'];
+  const res = [];
+  let cpt = null;
+  const H = histoire;
+  const surMission = () => cpt && H.R.mission && H.R.mission.def.id === cpt.id;
+  bus.on('mort', ({ victime }) => { if (surMission() && victime === M.joueur) cpt.morts++; });
+  bus.on('blesse', ({ cible, n }) => { if (surMission() && cible === M.joueur) cpt.degats += n; });
+  bus.on('tir', ({ tireur }) => { if (surMission() && tireur && tireur !== M.joueur) cpt.tirs++; });
+  ETAT.relations.ivanka = Math.max(ETAT.relations.ivanka, 40);
+  for (const id of o.seulement || ordre) {
+    if (ETAT.missions.includes(id)) continue;
+    cpt = { id, morts: 0, degats: 0, tirs: 0 };
+    const r = await jouer(id, { ...o, mortel: true });
+    const ligne = { id, ok: r.ok, morts: cpt.morts, degats: Math.round(cpt.degats), tirs: cpt.tirs, duree: r.duree, etapes: r.etapes.map((x) => x[0] + ' ' + x[1] + (x[2] ? ' ' + x[2] : '')).join(', ') };
+    cpt = null;
+    if (!r.ok) { const r2 = await jouer(id, { ...o, mortel: false }); ligne.rattrapage = r2.ok; }
+    res.push(ligne);
+    window.__mesuresMissions = res;
+    window.__qaProgres = res.map((x) => x.id + ' ' + (x.ok ? 'ok' : 'KO') + ' ' + x.morts + 'm').join(', ');
+    if (!ETAT.missions.includes(id) && !o.continuer) break;
+    pas(30); await attendre(10);
+  }
+  return res;
+}
+Object.assign(qa, { jouer, jouerTout, cheminCases, mesurerTout });
 if (window.BOBI) window.BOBI.qa = qa;

@@ -111,12 +111,21 @@ export function blesser(cible, n, source, type = 'balle') {
     return;
   }
   if (cible.mort || cible.invulnerable) return;
+  // les poings de Mercure assomment, ils ne tuent pas : il reste par terre, désarmé, hors du combat
+  if (type === 'coup' && source === M.joueur && cible !== M.joueur && !cible.drone && !cible.cible && !cible.boss && cible.pv - n <= 0) {
+    cible.pv = 1; cible.ko = true; cible.allonge = true; cible.arme = null; cible.bouge = false;
+    if (cible.faction !== 'civil') cible.faction = 'neutre';
+    cible.ia = { mode: 'immobile', base: { x: cible.x, y: cible.y } };
+    bus.emit('ko', { p: cible });
+    return;
+  }
   if (cible === M.joueur && M.scene) return;
   // les secondes qui suivent une reprise : Mercure ne peut pas retomber avant d'avoir bougé
   if (cible === M.joueur && (cible.protege || 0) > M.t) return;
   // les compagnons de l'histoire encaissent comme Mercure, et un pare-chocs les bouscule sans les tuer : leur mort
   // fait échouer la mission, elle ne doit pas tenir à une patrouille qui passe
   if (cible.compagnon && source !== M.joueur) { n *= type === 'ecrase' ? 0 : 0.4; if (type === 'ecrase') n = Math.min(cible.pv - 1, 18); }
+  if (cible === M.joueur && type === 'ecrase' && M.flotteSansTir) n = Math.min(n, 30);
   // le joueur encaisse mieux que les figurants : c'est un jeu, pas une statistique
   if (cible === M.joueur && source !== M.joueur) {
     n *= (type === 'explosion' ? 0.55 : 0.38) * (M.secoursDegats || 1);
@@ -425,7 +434,11 @@ function pietonsEtVoitures(dt) {
         if (vit > 50 && !p.mort) {
           const dg = (vit - 30) * 0.5;
           p.vx = v.vx * 0.9 + (dx / d) * 80; p.vy = v.vy * 0.9 + (dy / d) * 80; p.renverse = 0.6;
-          blesser(p, dg, v.conducteur || v.dernierConducteur || null, 'ecrase');
+          // un choc, pas un broyage : une voiture qui pousse un piéton devant elle ne le blesse qu'une fois par seconde
+          // les voitures de la Conformité bousculent les passants sans les tuer : une poursuite n'est pas un carnage
+          const auVolant = v.conducteur || v.dernierConducteur || null;
+          const bouscule = auVolant && auVolant.faction === 'cac40' && p.faction === 'civil';
+          if (!(M.t - (p.tEcrase || -9) < 1)) { p.tEcrase = M.t; blesser(p, bouscule ? Math.min(dg, p.pv - 1, 12) : dg, auVolant, 'ecrase'); }
           v.vx *= 0.93; v.vy *= 0.93;
           bus.emit('renverse', { p, v, force: vit });
         }
