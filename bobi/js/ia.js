@@ -150,7 +150,22 @@ function allonge(p, dt) {
   const j = M.joueur, e = joueurEntite();
   if (!j.vehicule && Math.hypot(e.x - p.x, e.y - p.y) < 26 && H() < dt * 0.8) dire(p, p.type === 'clodo' ? 'clodo' : 'crack');
 }
-function immobile(p, dt) { p.bouge = false; reagir(p, dt); if (p.ia.regarde) p.ang = Math.atan2(p.ia.regarde.y - p.y, p.ia.regarde.x - p.x); }
+bus.on('tir', ({ x, y }) => { M.dernierBruit = { x, y, t: M.t }; });
+function immobile(p, dt) {
+  p.bouge = false; reagir(p, dt);
+  if (p.ia.regarde) p.ang = Math.atan2(p.ia.regarde.y - p.y, p.ia.regarde.x - p.x);
+  // une sentinelle : elle fume, elle regarde ailleurs, et elle s'allume si on s'approche ou si on la touche
+  if (p.ia.sentinelle) {
+    const j = M.joueur;
+    if (!p.ia.regarde && H() < dt * 0.4) p.ia.angBut = H() * 6.283;
+    if (p.ia.angBut != null) p.ang += angleDiff(p.ang, p.ia.angBut) * Math.min(1, dt * 2);
+    const d = Math.hypot(j.x - p.x, j.y - p.y);
+    const b = M.dernierBruit, entendu = b && M.t - b.t < 0.6 && Math.hypot(b.x - p.x, b.y - p.y) < 260;
+    const devant = Math.abs(angleDiff(p.ang, Math.atan2(j.y - p.y, j.x - p.x))) < 0.85;
+    const court = Math.hypot(j.vx || 0, j.vy || 0) > 70 && d < p.ia.sentinelle * 1.3;
+    if (p.pv < p.pvMax || d < 22 || court || (d < p.ia.sentinelle && devant && voit(p.x, p.y, j.x, j.y)) || M.alerteMission || entendu) { p.ia = { mode: 'combat', t: 0, reaction: 0.9 }; dire(p, 'agentTir'); }
+  }
+}
 function fuir(p, dt) {
   const ia = p.ia;
   ia.t -= dt;
@@ -177,12 +192,14 @@ function reagir(p, dt) {
   const j = M.joueur, e = joueurEntite();
   const d = Math.hypot(e.x - p.x, e.y - p.y);
   if (d > 160) return;
+  // les gens d'une scène de rue ont leur texte ; les agents ne fuient pas une arme, ils y répondent
+  if (p.evenement) return;
   if (!j.vehicule && j.arme && j.arme !== 'poing' && d < 70 && j.vise && H() < dt * 2) {
     if (p.type === 'costard' && H() < 0.3) { dire(p, 'costard'); M.flashs.push({ x: p.x, y: p.y, r: 30, c: 'blanc', i: 1, vie: 0.08, max: 0.08 }); return; }
     p.ia = { mode: 'fuit', t: 4 + H() * 3, danger: { x: e.x, y: e.y }, base: p.ia.base };
     return;
   }
-  if (d < 30 && !j.vehicule && H() < dt * 0.25) {
+  if (d < 30 && !j.vehicule && H() < dt * 0.25 && !p.evenement) {
     if (p.type === 'tapin') dire(p, 'tapin');
     else if (p.type === 'crack' && H() < 0.5) { p.ia = { mode: 'quemande', t: 12, base: p.ia.base }; dire(p, 'crack', true); }
     else if (p.type === 'fetard') dire(p, 'fetard');
@@ -221,6 +238,8 @@ function ennemiDe(p) {
 }
 function combat(p, dt) {
   const ia = p.ia;
+  // on ne tire pas sur un mort : on baisse l'arme, on regarde
+  if (M.joueur.mort && p.faction !== 'allie') { p.bouge = false; return; }
   const c = ennemiDe(p);
   if (!c) { if (p.faction === 'allie') return; ia.mode = 'flane'; return; }
   const d = Math.hypot(c.x - p.x, c.y - p.y);
@@ -267,7 +286,7 @@ function combat(p, dt) {
 }
 function tirerSur(p, c, dt) {
   const ia = p.ia;
-  ia.reaction = (ia.reaction == null ? 0.35 + H() * 0.5 : ia.reaction) - dt;
+  ia.reaction = (ia.reaction == null ? 0.7 + H() * 0.8 : ia.reaction) - dt;
   if (ia.reaction > 0 || p.cadence > 0 || p.rechargement > 0) { if (p.rechargement > 0) { p.rechargement -= dt; if (p.rechargement <= 0) remplir(p); } return; }
   const arme = ARMES[p.arme];
   const m = p.armes[p.arme] || (p.armes[p.arme] = { chargeur: arme.chargeur, reserve: 999 });
@@ -275,10 +294,14 @@ function tirerSur(p, c, dt) {
   // on vise là où la cible va être
   const tvol = Math.hypot(c.x - p.x, c.y - p.y) / (arme.vitesse || 600);
   const ax = c.x + (c.vx || 0) * tvol, ay = c.y + (c.vy || 0) * tvol;
-  const precision = (p.precision || 0.7) * (c.vehicule || c.mod ? 0.9 : 1);
+  const surJoueur = c === M.joueur || (c.conducteur && c.conducteur === M.joueur);
+  // contre le joueur, on vise moins bien quand il bouge, et le premier tir rate souvent
+  const bouge = Math.hypot(c.vx || 0, c.vy || 0) > 20;
+  const precision = (p.precision || 0.7) * (c.vehicule || c.mod ? 0.9 : 1) * (surJoueur ? (bouge ? 0.42 : 0.6) * (ia.premier ? 1 : 0.6) : 1);
+  ia.premier = true;
   const r = tirer(M, p, Math.atan2(ay - p.y, ax - p.x), { precision });
   if (r && r.bruit) bus.emit('tir', { tireur: p, x: r.x, y: r.y, arme: p.arme });
-  p.cadence = arme.cadence * (p.boss ? 1.1 : 1.6) * (0.8 + H() * 0.5);
+  p.cadence = arme.cadence * (p.boss ? 1.5 : surJoueur ? 2.5 : 1.6) * (0.8 + H() * 0.5);
   if (H() < 0.05) dire(p, p.faction === 'allie' ? 'compagnonCombat' : 'agentTir');
 }
 function remplir(p) { const a = ARMES[p.arme]; if (p.armes[p.arme]) p.armes[p.arme].chargeur = a.chargeur; }
@@ -435,20 +458,31 @@ function circuler(v, dt) {
   void ox; void oy;
   // la sortie de la ville : la voiture file dans le noir et disparaît
   if (e.b.bord && prog > l - 70) { v.supprimer = true; if (v.conducteur) v.conducteur.supprimer = true; return; }
-  if (prog > l - 6) {
-    // au carrefour : une autre rue, jamais demi-tour sauf impasse
+  // on choisit la rue suivante avant d'arriver au carrefour : le clignotant, c'est dans la tête
+  if (ia.suivante && ia.suivante.a !== e.b) ia.suivante = null;
+  if (!ia.suivante && prog > l - 90) {
     const n = e.b;
     let choix = n.sorties.filter((s) => s.b !== e.a);
     if (!choix.length) choix = n.sorties;
     const tout = choix.filter((s) => Math.abs(angleDiff(Math.atan2(uy, ux), Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x))) < 0.4);
-    ia.arete = (tout.length && H() < 0.55 ? tout : choix)[Math.floor(H() * (tout.length && H() < 0.55 ? tout.length : choix.length))] || choix[0];
-    return;
+    const pris = tout.length && H() < 0.55 ? tout : choix;
+    ia.suivante = pris[Math.floor(H() * pris.length)] || choix[0];
   }
+  if (prog > l - 6) { ia.arete = ia.suivante || e; ia.suivante = null; return; }
   const avance = Math.min(l, prog + 26 + Math.min(40, vitesse(v) * 0.2));
   let tx = pax + ux * avance, ty = pay + uy * avance;
   // dans le dernier bout, on vise déjà l'entrée de la rue suivante pour tourner rond
+  const s2 = ia.suivante;
+  let tourne = 0;
+  if (s2) {
+    const sx = s2.b.x - s2.a.x, sy = s2.b.y - s2.a.y, sl = Math.hypot(sx, sy) || 1;
+    tourne = Math.abs(angleDiff(Math.atan2(uy, ux), Math.atan2(sy, sx)));
+    if (l - prog < 30 && tourne > 0.3) { const k = Math.min(sl, 20); tx = s2.a.x - (sy / sl) * s2.decal + (sx / sl) * k; ty = s2.a.y + (sx / sl) * s2.decal + (sy / sl) * k; }
+  }
   let voulue = Math.min(e.vit, v.mod.vmax * 0.6) * (ia.panique > 0 ? 1.5 : 1);
-  if (l - prog < 40 && !e.anneau) voulue = Math.min(voulue, 70);
+  // on ralentit avant de tourner, d'autant plus que le virage est serré
+  if (l - prog < 75 && !e.anneau && tourne > 0.3) voulue = Math.min(voulue, tourne > 1.2 ? 46 : 62);
+  else if (l - prog < 40 && !e.anneau) voulue = Math.min(voulue, 70);
   // feux
   const n = e.b;
   if (n.feu && ia.panique <= 0) {
@@ -514,10 +548,10 @@ function poursuivre(v, dt) {
     cond.cadence = (cond.cadence || 0) - dt;
     if (cond.cadence <= 0) {
       cond.x = v.x; cond.y = v.y;
-      const r = tirer(M, cond, Math.atan2(c.y + (c.vy || 0) * 0.2 - v.y, c.x + (c.vx || 0) * 0.2 - v.x), { precision: 0.35 + MENACE.niveau * 0.05 });
+      const r = tirer(M, cond, Math.atan2(c.y + (c.vy || 0) * 0.2 - v.y, c.x + (c.vx || 0) * 0.2 - v.x), { precision: 0.22 + MENACE.niveau * 0.04 });
       if (cond.armes[cond.arme]) cond.armes[cond.arme].chargeur = 30;
       if (r && r.bruit) bus.emit('tir', { tireur: cond, x: r.x, y: r.y, arme: cond.arme });
-      cond.cadence = 0.7 + H() * 0.6;
+      cond.cadence = 1.1 + H() * 0.8;
     }
   }
   // niveau 2 : toi à l'arrêt, ou presque, à côté d'eux : ils descendent te sortir de là

@@ -25,6 +25,9 @@ export const MODELES = {
   velo: { nom: 'Vélo de livraison', L: 14, l: 5, vmax: 150, acc: 130, grip: 11, braq: 4, masse: 0.3, pv: 25, couleurs: ['#45474c', '#74767b', '#17181b'], prix: 0, forme: 'velo', velo: 1 },
   limousine: { nom: 'Présidentielle', L: 42, l: 15, vmax: 250, acc: 170, grip: 8, braq: 2.1, masse: 2.2, pv: 400, couleurs: ['#d6d2c8'], prix: 0, forme: 'limousine', blinde: 1 }
 };
+// un cran moins vite, un cran plus lourd : on sent la masse, la route ne pardonne pas tout
+for (const m of Object.values(MODELES)) { m.vmax = Math.round(m.vmax * 0.8); m.acc = Math.round(m.acc * 0.74); m.braq = +(m.braq * 0.9).toFixed(2); }
+
 export const CIRCULATION = ['pigeon', 'pigeon', 'notable', 'notable', 'depot', 'taf', 'taxi', 'croissance', 'pigeon', 'notable', 'depot', 'benne', 'corbillard', 'goldenboy'];
 
 /* ---------- Dessin ---------- */
@@ -115,20 +118,20 @@ export function majPhysique(v, dt, obstacles) {
   const vmax = m.vmax * sol * usure;
   v.frein = false;
   if (cmd.gaz > 0) {
-    if (vf < -8) { vf = approche(vf, 0, 420 * dt); v.frein = true; }
+    if (vf < -8) { vf = approche(vf, 0, 300 * dt); v.frein = true; }
     else vf += m.acc * cmd.gaz * dt * Math.max(0, 1 - Math.max(0, vf) / vmax);
   } else if (cmd.gaz < 0) {
-    if (vf > 8) { vf = approche(vf, 0, 420 * dt); v.frein = true; }
+    if (vf > 8) { vf = approche(vf, 0, 300 * dt / Math.sqrt(m.masse)); v.frein = true; }
     else vf -= m.acc * 0.55 * dt * Math.max(0, 1 + vf / (vmax * 0.33));
   } else vf = approche(vf, 0, (30 + Math.abs(vf) * 0.3) * dt);
   let grip = m.grip * sol;
-  if (cmd.frein) { grip *= 0.16; vf = approche(vf, 0, 70 * dt); v.frein = true; }
+  if (cmd.frein) { grip *= 0.3; vf = approche(vf, 0, 95 * dt); v.frein = true; }
   vl *= Math.exp(-grip * dt);
   v.glisse = Math.abs(vl);
   const rapide = Math.abs(vf);
-  const tenue = clamp(rapide / 60, 0, 1) * (1 - 0.4 * clamp(rapide / m.vmax, 0, 1));
+  const tenue = clamp(rapide / 50, 0, 1) * (1 - 0.4 * clamp(rapide / m.vmax, 0, 1));
   const cible = cmd.dir * m.braq * tenue * (vf < -1 ? -1 : 1) * (cmd.frein ? 1.45 : 1);
-  v.w = approche(v.w, cible, 16 * dt);
+  v.w = approche(v.w, cible, 8.5 * dt / Math.sqrt(m.masse));
   v.ang += v.w * dt;
   const c2 = Math.cos(v.ang), s2 = Math.sin(v.ang);
   v.vx = c2 * vf - s2 * vl; v.vy = s2 * vf + c2 * vl;

@@ -16,7 +16,7 @@ let imageCarte = null;
 const ref = { solde: null, vie: null, menace: -1, arme: '', mun: '', rue: '', objectif: null, heure: '' };
 
 export function initHud() {
-  for (const k of ['hSolde', 'hDette', 'hHeure', 'hJour', 'hMeteo', 'hMenace', 'hMenaceNom', 'hFuiteBarre', 'hObjectif', 'hMinuteur', 'hNotifs', 'hCarte', 'hRue', 'hVie', 'hBlindage', 'hVitesse', 'hRadio', 'hArme', 'hMun', 'hAction', 'bulles', 'hCentre']) el[k] = $(k);
+  for (const k of ['hSolde', 'hDette', 'hHeure', 'hJour', 'hMeteo', 'hMenace', 'hMenaceNom', 'hFuiteBarre', 'hObjectif', 'hMinuteur', 'hNotifs', 'hCarte', 'hRue', 'hVie', 'hBlindage', 'hVitesse', 'hRadio', 'hArme', 'hMun', 'hAction', 'bulles', 'hCentre', 'hImpact', 'hImpactDir']) el[k] = $(k);
   el.segments = [...document.querySelectorAll('.indice i')];
   el.carte = el.hCarte.getContext('2d');
   imageCarte = dessinerPlan();
@@ -61,6 +61,18 @@ export function majHud(dt) {
   el.hMenace.classList.toggle('vu', MENACE.vu && MENACE.niveau > 0);
   const delai = 7 + MENACE.niveau * 2.6;
   el.hFuiteBarre.style.transform = `scaleX(${MENACE.niveau && !MENACE.vu ? Math.min(1, MENACE.tCache / delai).toFixed(3) : 0})`;
+  // l'impact : le bord de l'écran pâlit, une flèche montre d'où ça tire
+  const im = j.impact, age = im ? M.t - im.t : 9;
+  const fort = age < 1.1 ? 1 - age / 1.1 : 0;
+  if (fort > 0 || ref.impact) {
+    ref.impact = fort > 0;
+    el.hImpact.style.opacity = fort.toFixed(2);
+    if (im) {
+      const a = Math.atan2(im.y - j.y, im.x - j.x);
+      const r = Math.min(innerWidth, innerHeight) * 0.3;
+      el.hImpactDir.style.transform = `translate(${(Math.cos(a) * r - 13).toFixed(0)}px, ${(Math.sin(a) * r - 10).toFixed(0)}px) rotate(${(a + Math.PI / 2).toFixed(3)}rad)`;
+    }
+  }
   // vie
   const vie = Math.max(0, j.pv / j.pvMax);
   el.hVie.style.transform = `scaleX(${vie.toFixed(3)})`;

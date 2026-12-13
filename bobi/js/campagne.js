@@ -2,7 +2,7 @@
    Les choix s'écrivent dans ETAT.choix ; les fins les relisent. */
 import { M, bus, lieux, sortir, entrer, bulle, tuer } from './monde.js';
 import { ETAT, relation, gagner, payer, choix } from './etat.js';
-import { creer, vehicule, R, echouer, fin, position, placerJoueur, dire as parler } from './histoire.js';
+import { creer, vehicule, R, echouer, fin, position, placerJoueur, dire as parler, differer } from './histoire.js';
 import { fixerMenace, MENACE } from './menace.js';
 import { notifier } from './hud.js';
 import { H } from './util.js';
@@ -61,13 +61,19 @@ export const CAMPAGNE = [
         ['mercure', 'Et il est où, lui ?'],
         ['architecte', 'Dans la Loire, depuis une heure. Il flotte mieux que ses fonds de pension. Le dossier, lui, est encore là. Pour deux minutes et demie.']
       ]),
-      { type: 'minuteur', duree: 160, echec: 'La Cote a récupéré le dossier. Le comptable est mort pour rien. Comme d\'habitude.' },
-      { type: 'aller', cible: 'halles', texte: 'Les Halles. Vite.', rayon: 60 },
-      code(() => { for (const [dx, dy] of [[-20, -10], [24, 8], [0, 30]]) creer({ qui: 'garde', ou: 'halles', dx, dy, ia: { mode: 'combat', t: 0 } }); }),
-      { type: 'ramasser', ou: { lieu: 'halles', dx: 30, dy: -20 }, texte: 'Le dossier, sous l\'étal. Les costards sont déjà là.', nom: 'Dossier « Dépréciation »' },
+      { type: 'minuteur', duree: 210, echec: 'La Cote a récupéré le dossier. Le comptable est mort pour rien. Comme d\'habitude.' },
+      { type: 'aller', cible: 'halles', texte: 'Les Halles. Vite.', rayon: 70 },
+      code(() => {
+        M.alerteMission = false;
+        // deux costards qui fument devant l'étal ; ils ne savent pas encore que tu es là
+        for (const [dx, dy] of [[-26, -4], [44, 14]]) creer({ qui: 'garde', ou: 'halles', dx, dy, precision: 0.45, ia: { mode: 'immobile', sentinelle: 62 } });
+        notifier('L\'Architecte', 'Deux costards devant l\'étal. Ils fument, ils ne regardent rien. Passe derrière, ou sors le Glock : touche 2, clic pour tirer.', { duree: 6500, de: 'L\'Architecte' });
+      }),
+      { type: 'ramasser', ou: { lieu: 'halles', dx: 30, dy: -20 }, texte: 'Le dossier, sous l\'étal. Sans te faire voir, si possible.', nom: 'Dossier « Dépréciation »' },
+      code(() => { M.alerteMission = true; }),
       { type: 'stopMinuteur' },
-      { type: 'menace', niveau: 2 },
-      appel('architecte', [['architecte', 'Ils t\'ont vu. Rentre, mais pas tout droit. Jamais tout droit.']]),
+      { type: 'menace', niveau: 1 },
+      appel('architecte', [['architecte', 'Une berline noire vient de se garer en face des Halles. Ils ne tirent pas : ils notent. Rentre, mais pas tout droit. Jamais tout droit.']]),
       { type: 'semer', texte: 'Sème le CAC 40. Les parkings et le garage sont des refuges.' },
       { type: 'aller', cible: 'qg', texte: 'Rapporte le dossier au Garage 15.', rayon: 34 },
       dialogue([
@@ -98,7 +104,7 @@ export const CAMPAGNE = [
       ]),
       { type: 'voiture', texte: 'Prends une voiture. La mallette n\'aime pas marcher.' },
       { type: 'minuteur', duree: 210, echec: 'Trop tard. La consigne a fermé. Le Courtier ne paie pas les retards, il les facture.' },
-      code(() => { setTimeout(() => { if (R.mission && R.mission.def.id === 'horsbilan') { fixerMenace(1); notifier('Quelqu\'un a parlé', 'Une berline noire te suit. Pas trop près. Pour l\'instant.'); } }, 15000); }),
+      code(() => { differer(15, () => { if (R.mission && R.mission.def.id === 'horsbilan') { fixerMenace(1); notifier('Quelqu\'un a parlé', 'Une berline noire te suit. Pas trop près. Pour l\'instant.'); } }); }),
       { type: 'livrer', vers: 'parvis', texte: 'Porte la mallette au parvis de la gare. Doucement.', fragile: 70, vehicule: true, echecFragile: 'La mallette s\'est ouverte. Des papiers partout dans l\'habitacle. Et maintenant, ils savent.' },
       { type: 'stopMinuteur' },
       code(() => { R.mission.compta = creer({ qui: 'comptable', ou: 'parvis', dx: 16, ia: { mode: 'immobile' } }); }),
@@ -195,7 +201,7 @@ export const CAMPAGNE = [
       })
     ],
     recompense: () => ({ argent: ETAT.choix.sablier === 'paye' ? 20000 : 6000, relations: { courtier: ETAT.choix.sablier === 'paye' ? -15 : 10 } }),
-    apres: () => { if (ETAT.choix.sablier !== 'paye') { ETAT.conscience.cibles++; choix('sablier', 'tue'); } setTimeout(() => notifier('Le Courtier', 'Le commanditaire a disparu. Son numéro n\'existe plus. Le virement, lui, est arrivé. Je déteste quand l\'argent arrive sans personne derrière.', { de: 'Le Courtier', duree: 9000 }), 3000); },
+    apres: () => { if (ETAT.choix.sablier !== 'paye') { ETAT.conscience.cibles++; choix('sablier', 'tue'); } differer(3, () => notifier('Le Courtier', 'Le commanditaire a disparu. Son numéro n\'existe plus. Le virement, lui, est arrivé. Je déteste quand l\'argent arrive sans personne derrière.', { de: 'Le Courtier', duree: 9000 })); },
     morale: () => ETAT.choix.sablier === 'paye' ? 'Il a racheté sa vie. Il rachètera la tienne aussi, un jour, pour la revendre.' : 'Un banquier de moins. La banque, elle, a ouvert le lendemain à 9 h.'
   },
   {
@@ -271,7 +277,7 @@ export const CAMPAGNE = [
         vagues: [[{ qui: 'garde', ou: 'entrepot', dx: -200, dy: 40 }, { qui: 'garde', ou: 'entrepot', dx: 200, dy: 40 }], [{ qui: 'gardeLourd', ou: 'entrepot', dx: -180, dy: 60 }, { qui: 'garde', ou: 'entrepot', dx: 150, dy: 50 }, { qui: 'garde', ou: 'entrepot', dx: 0, dy: 90 }], [{ qui: 'garde', ou: 'entrepot', dx: -120, dy: 70 }, { qui: 'garde', ou: 'entrepot', dx: 120, dy: 70 }, { qui: 'gardeLourd', ou: 'entrepot', dx: 0, dy: 110 }]] },
       code(() => { const l = creer({ qui: 'liquidateur', ou: 'entrepot', dx: 120, dy: 50, invulnerable: true }); R.mission.liq = l; l.ia = { mode: 'combat', t: 0, cibleForcee: R.compagnons.architecte }; }),
       dialogue([['liquidateur', 'Bonsoir, messieurs. Je ne tue pas les gens. Je solde des positions. Ne le prenez pas personnellement : personne ne le prend personnellement, au bout du compte.'], ['?', 'Une détonation. L\'Architecte tombe.'], ['liquidateur', 'Celle-ci est soldée. On se reverra, Mercure. Quand tu vaudras plus cher.']], { sansBandes: false }),
-      code(() => { const l = R.mission.liq; if (l) { l.ia = { mode: 'aller', cible: { x: l.x + 400, y: l.y } }; l.invisible = false; setTimeout(() => { if (l) l.invisible = true; }, 2500); } }),
+      code(() => { const l = R.mission.liq; if (l) { l.ia = { mode: 'aller', cible: { x: l.x + 400, y: l.y } }; l.invisible = false; differer(2.5, () => { if (l) l.invisible = true; }); } }),
       { type: 'reveiller', qui: 'architecte', duree: 35, texte: 'L\'Architecte saigne. Relève-le (E).', echec: 'L\'Architecte est mort sur le quai, la clé USB dans la main.' },
       { type: 'aller', cible: 'clinique', texte: 'Emmène-le à la Clinique du Rebond. Vite, et pas de bosses.', vehicule: true, rayon: 40 },
       dialogue([
@@ -557,7 +563,7 @@ export const CAMPAGNE = [
         let f = plan === 'seul' ? 'liquide' : plan === 'racheter' ? 'rachat' : plan === 'bruler' ? 'krach' : 'article15';
         // personne ne suit un tueur : la vérité ne passe pas si tu as trop de sang de passants sur les mains
         if (f === 'article15' && ETAT.conscience.civils > 25) f = 'krachSang';
-        setTimeout(() => fin(f), 1500);
+        differer(1.5, () => fin(f));
       })
     ],
     recompense: { argent: 0 },

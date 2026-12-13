@@ -25,6 +25,7 @@ export function majJoueur(dt) {
     if (j.rechargement <= 0) finirRecharge(j);
   }
   if (j.agrippe > 0) j.agrippe = Math.max(0, j.agrippe - dt * 0.5);
+  if (M.t - (j.tBlesse == null ? -99 : j.tBlesse) > 4.5 && j.pv < 70) j.pv = Math.min(70, j.pv + dt * 7);
   if (!ctrl.actif) { if (j.vehicule && j.vehicule.conducteur === j) j.vehicule.cmd = { gaz: 0, dir: 0, frein: true }; j.bouge = false; return; }
   const [mx, my] = versMonde(souris.x / ecran.echelle, souris.y / ecran.echelle);
   j.mire = { x: mx, y: my };
@@ -35,7 +36,7 @@ export function majJoueur(dt) {
   let dy = (E.tient('bas') ? 1 : 0) - (E.tient('haut') ? 1 : 0);
   const n = Math.hypot(dx, dy) || 1;
   const court = E.tient('courir');
-  const v = (court ? 96 : 60) * (j.blesse ? 0.8 : 1);
+  const v = (court ? 84 : 54) * (j.blesse ? 0.8 : 1);
   if (j.renverse > 0) { dx = dy = 0; }
   deplacer(j, (dx / n) * v, (dy / n) * v, dt, obstacles);
   j.vx = (dx / n) * v; j.vy = (dy / n) * v;

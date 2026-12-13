@@ -50,7 +50,7 @@ bus.on('mort', ({ victime, tueur }) => {
 bus.on('blesse', ({ cible, source }) => {
   if (source !== M.joueur || cible.mort) return;
   if (cible.faction === 'cac40') ajouterMenace(0.3, 'agent blessé');
-  else if (cible.faction === 'civil' && temoin(cible.x, cible.y)) ajouterMenace(0.12, 'agression');
+  else if (cible.faction === 'civil' && !cible.voleur && temoin(cible.x, cible.y)) ajouterMenace(0.12, 'agression');
 });
 bus.on('tir', ({ tireur, x, y }) => {
   if (tireur !== M.joueur) { alerter(x, y, 200); return; }

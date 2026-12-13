@@ -16,6 +16,7 @@ import { H } from './util.js';
 import * as audio from './audio.js';
 import * as histoire from './histoire.js';
 import { majVie, brancher as brancherVie } from './vie.js';
+import { majEvenements } from './evenements.js';
 
 const $ = (s) => document.getElementById(s);
 const toile = $('ecran');
@@ -34,7 +35,7 @@ function demarrer() {
   systemes.conduite = majConduite;
   systemes.menace = majMenace;
   systemes.missions = (dt) => histoire.maj(dt);
-  systemes.vie = majVie;
+  systemes.vie = (dt) => { majVie(dt); majEvenements(dt, !!histoire.R.mission); };
   brancherVie({ parler: histoire.dire });
   histoire.init({ JEU, ouvrirEcran, fermerEcrans, retourTitre });
   // le joueur existe dès l'écran titre : la ville tourne derrière le titre
@@ -185,7 +186,14 @@ export function boucle(t) {
   dernier = t;
   etape(dt);
 }
+// ce qui doit arriver dans un moment (en temps de jeu réel, pas en temps du navigateur : un onglet caché ne fausse rien)
+const differes = [];
+export function differer(sec, f) { differes.push({ t: sec, f }); }
+function majDifferes(dt) {
+  for (let i = 0; i < differes.length; i++) { const d = differes[i]; d.t -= dt; if (d.t <= 0) { differes.splice(i--, 1); d.f(); } }
+}
 export function etape(dt) {
+  if (!M.pause) majDifferes(dt);
   // touches hors simulation
   if (JEU.etat === 'jeu') {
     if (E.vient('pause') && !histoire.enDialogue()) { if (JEU.ecran) fermerEcrans(); else ouvrirEcran('pause'); }
@@ -253,49 +261,69 @@ export function donnerArme(arme, mun) {
 
 /* ---------- Mourir, se faire saisir ---------- */
 bus.on('mort', ({ victime }) => {
-  if (victime !== M.joueur) return;
+  const j = M.joueur;
+  if (victime !== j || j.tombe) return;
+  j.tombe = true;
   ctrl.actif = false;
   M.ralenti = 0.35;
   audio.son('mort');
-  histoire.echec('mort');
-  setTimeout(() => {
+  ETAT.conscience.morts++;
+  const enMission = histoire.gelerMission();
+  differer(1.2, () => {
+    if (M.joueur !== j || JEU.etat !== 'jeu') return;
     $('mTitre').textContent = 'Liquidé';
-    const facture = Math.max(150, Math.round(ETAT.argent * 0.12));
-    $('mTexte').textContent = 'Clinique du Rebond. Réveil à 4 h 12. Facture : ' + facture + ' €. Mutuelle : non.';
+    $('mTexte').textContent = enMission
+      ? MORT.mission[Math.floor(H() * MORT.mission.length)]
+      : MORT.libre[Math.floor(H() * MORT.libre.length)];
     $('ecranMort').hidden = false;
-    setTimeout(() => {
-      payer(facture);
-      ETAT.conscience.morts++;
-      renaitre(lieux.clinique.x, lieux.clinique.y);
+    differer(2.6, () => {
+      if (M.joueur !== j) return;
       $('ecranMort').hidden = true;
-      notifier('Clinique du Rebond', 'Facture de ' + facture + ' € débitée. Sortie par la porte de derrière, merci.');
-    }, 3600);
-  }, 1300);
+      histoire.revenir();
+    });
+  });
 });
+const MORT = {
+  mission: [
+    'On rembobine. Armes, argent, munitions : tout est comme avant. Toi aussi, à peu près.',
+    'Le Marché ne croit pas aux fantômes. Il a tort. Retour au dernier point.',
+    'Mort, mais pas encore rentable pour eux. On reprend où ça a dérapé.'
+  ],
+  libre: [
+    'Tu te réveilles un peu plus tôt dans la nuit. Personne n\'a rien vu. Personne ne regarde jamais.',
+    'La ville t\'a recraché. Elle ne digère pas les pauvres, elle les rumine.',
+    'Retour en arrière. Ton portefeuille n\'a rien remarqué. Ton dos, si.'
+  ]
+};
 bus.on('arrete', () => {
+  const j = M.joueur;
+  if (j.mort || j.tombe) return;
+  j.tombe = true;
   ctrl.actif = false;
   audio.son('arrete');
-  histoire.echec('arrete');
+  const enMission = histoire.gelerMission();
+  const amende = enMission ? 0 : Math.max(200, Math.round(ETAT.argent * 0.15));
   $('mTitre').textContent = 'Saisi';
-  const amende = Math.max(200, Math.round(ETAT.argent * 0.2));
-  $('mTexte').textContent = 'Mise en examen pour trouble à l\'ordre financier. Amende : ' + amende + ' €. Armes confisquées. Le juge a rigolé.';
+  $('mTexte').textContent = enMission
+    ? 'Garde à vue, quarante minutes. L\'avocat de l\'Architecte a trouvé un vice de forme. On reprend au dernier point.'
+    : 'Mise en examen pour trouble à l\'ordre financier. Amende : ' + amende + ' €. Le juge a rigolé. Tes armes, on te les rend : elles sont déclarées au nom d\'une société écran.';
   $('ecranMort').hidden = false;
-  setTimeout(() => {
+  differer(3.2, () => {
+    if (M.joueur !== j) return;
+    $('ecranMort').hidden = true;
+    if (enMission) { histoire.revenir(); return; }
     payer(amende);
     ETAT.conscience.arrestations++;
-    for (const k of Object.keys(ETAT.armes)) if (k !== 'poing') delete ETAT.armes[k];
-    ETAT.arme = 'poing';
     renaitre(lieux.palais.x, lieux.palais.y);
-    $('ecranMort').hidden = true;
-  }, 3400);
+  });
 });
 function renaitre(x, y) {
   const ancien = M.joueur;
   if (ancien.vehicule) sortir(ancien);
-  M.persos = M.persos.filter((p) => p.faction !== 'cac40' && (!p.mort || p === ancien) && p !== ancien);
-  M.vehicules = M.vehicules.filter((v) => !v.mod.cac);
+  M.persos = M.persos.filter((p) => p !== ancien && (p.mission || (p.faction !== 'cac40' && !p.mort)));
+  M.vehicules = M.vehicules.filter((v) => v.garde || !v.mod.cac);
   effacerMenace();
-  ETAT.pv = 100;
+  ETAT.pv = Math.max(60, ancien.pv);
   creerJoueur(x, y);
   M.camera.x = x; M.camera.y = y;
   M.ralenti = 1;

@@ -107,7 +107,11 @@ export function son(nom, o = {}) {
     case 'menace': bip(t, 110, 0.6, 0.35, 'sawtooth', sfx, 55); bip(t + 0.15, 164, 0.5, 0.25, 'sawtooth', sfx, 82); break;
     case 'mission': [392, 523, 659, 784].forEach((f, i) => bip(t + i * 0.12, f, 0.35, 0.12, 'triangle')); break;
     case 'echec': [392, 370, 349, 262].forEach((f, i) => bip(t + i * 0.18, f, 0.4, 0.13, 'triangle')); break;
-    case 'porte': bruit(t, 0.25, 300, 1, 0.4, 'lowpass'); break;
+    case 'porte': bruit(t, 0.25, 300, 1, 0.4, 'lowpass'); bruit(t + 0.18, 0.05, 1800, 3, 0.12); break;
+    case 'portiere': bruit(t, 0.1, 800, 1.4, 0.38, 'lowpass'); bip(t, 120, 0.07, 0.18, 'square', sfx, 70); bruit(t + 0.06, 0.03, 3200, 4, 0.14); break;
+    case 'pas': { const mouille = o.mouille || 0; bruit(t, 0.045, 900 + mouille * 900, 1.6, (o.vol || 0.05), 'bandpass'); if (mouille > 0.2) bruit(t + 0.01, 0.07, 3000, 1.1, (o.vol || 0.05) * mouille * 0.8, 'bandpass'); break; }
+    case 'blesseJoueur': bruit(t, 0.14, 260, 1, 0.55, 'lowpass', sfx, 0.4); bip(t, 95, 0.12, 0.22, 'sine', sfx, 48); break;
+    case 'toucheCible': bip(t, 2300, 0.022, 0.05, 'square'); break;
     case 'telephone': for (let i = 0; i < 2; i++) { bip(t + i * 0.5, 1400, 0.2, 0.08, 'sine'); bip(t + i * 0.5 + 0.02, 1700, 0.18, 0.06, 'sine'); } break;
     case 'texte': bip(t, 2200 + Math.random() * 400, 0.015, 0.025, 'square'); break;
   }
@@ -139,9 +143,19 @@ export function maj(dt) {
   sireneProche += (proche - sireneProche) * Math.min(1, dt * 3);
   lent.sirene.sg.gain.setTargetAtTime(sireneProche * 0.06, t, 0.1);
   lent.sirene.so.frequency.setTargetAtTime(Math.floor(M.t * 2.4) % 2 ? 740 : 988, t, 0.02);
+  // les pas de Mercure, mouillés quand il pleut, étouffés à l'intérieur ; la porte quand on entre
+  if (j && !j.vehicule && !j.mort) {
+    const vit = Math.hypot(j.vx || 0, j.vy || 0);
+    if (vit > 10) {
+      pasDist += vit * dt;
+      if (pasDist > (vit > 70 ? 26 : 21)) { pasDist = 0; son('pas', { vol: M.dedans ? 0.03 : vit > 70 ? 0.07 : 0.05, mouille: M.dedans ? 0 : m.pluie }); }
+    }
+  }
+  if (M.dedans !== dedansAvant) { if (j && !j.vehicule) son('porte'); dedansAvant = M.dedans; }
   majMusique();
   majRadio();
 }
+let pasDist = 0, dedansAvant = null;
 
 /* ---------- Les sons branchés sur les événements du monde ---------- */
 bus.on('tir', ({ tireur, x, y, arme }) => son(arme, { x, y, portee: 700 }));
@@ -157,6 +171,15 @@ bus.on('alarme', ({ v }) => son('alarme', { x: v.x, y: v.y }));
 bus.on('eclair', () => setTimeout(() => son('tonnerre'), 400 + Math.random() * 1500));
 bus.on('menaceMonte', () => son('menace'));
 bus.on('impulsion', (i) => { if (i.r < 10) son('brouilleur'); });
+// la portière, le coup qu'on prend, le petit déclic quand on touche
+bus.on('entre', () => son('portiere'));
+bus.on('sort', () => son('portiere'));
+let tBlesse = 0;
+bus.on('blesse', ({ cible, source }) => {
+  if (!M.joueur) return;
+  if (cible === M.joueur && source !== M.joueur && M.t - tBlesse > 0.12) { tBlesse = M.t; son('blesseJoueur'); }
+  else if (source === M.joueur && !cible.mod && cible !== M.joueur) son('toucheCible');
+});
 
 /* ---------- La musique : une boucle qui monte avec la menace ---------- */
 const GAMME = [0, 1, 3, 5, 7, 8, 10]; // phrygien : la nuit, la pluie, l'angoisse

@@ -110,6 +110,12 @@ export function blesser(cible, n, source, type = 'balle') {
     return;
   }
   if (cible.mort || cible.invulnerable) return;
+  // le joueur encaisse mieux que les figurants : c'est un jeu, pas une statistique
+  if (cible === M.joueur && source !== M.joueur) {
+    n *= type === 'explosion' ? 0.55 : 0.38;
+    cible.tBlesse = M.t;
+    if (source && source.x != null) cible.impact = { x: source.x, y: source.y, t: M.t };
+  }
   if (cible.blindage > 0 && type !== 'chute') { const a = Math.min(cible.blindage, n * 0.6); cible.blindage -= a; n -= a; }
   cible.pv -= n;
   cible.touche = 0.15;
@@ -182,6 +188,11 @@ function pointHorsEcran(jx, jy, dmin, dmax, ok) {
   return null;
 }
 let tPeuple = 0;
+function distSegment(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+  const u = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2));
+  return Math.hypot(px - ax - dx * u, py - ay - dy * u);
+}
 function peupler(dt) {
   tPeuple -= dt;
   if (tPeuple > 0 || !M.peuplement) return;
@@ -212,12 +223,14 @@ function peupler(dt) {
   }
   const circulation = M.vehicules.filter((v) => v.ia && v.ia.mode === 'circule').length;
   if (circulation < QUOTA_VOITURES * (M.densite || 1) && aretes.length) {
+    // les rues du coin : c'est là que la circulation naît, pas à l'autre bout de la ville
+    const proches = aretes.filter((a) => !a.b.bord && distSegment(jx, jy, a.a.x, a.a.y, a.b.x, a.b.y) < 640);
+    const entrees = aretes.filter((a) => a.a.bord && Math.hypot(a.a.x - jx, a.a.y - jy) < 950);
     for (let essai = 0; essai < 6; essai++) {
-      // une fois sur trois, la voiture arrive de l'extérieur de la ville, par une sortie
-      const entrees = aretes.filter((a) => a.a.bord);
-      const deDehors = entrees.length && H() < 0.35;
-      const e = deDehors ? entrees[Math.floor(H() * entrees.length)] : aretes[Math.floor(H() * aretes.length)];
-      if (e.b.bord && !deDehors) continue;
+      // de temps en temps, la voiture arrive de l'extérieur de la ville, par une sortie
+      const deDehors = entrees.length && H() < 0.3;
+      if (!deDehors && !proches.length) break;
+      const e = deDehors ? entrees[Math.floor(H() * entrees.length)] : proches[Math.floor(H() * proches.length)];
       const u = deDehors ? 0.04 : 0.2 + H() * 0.6;
       const nx = e.b.x - e.a.x, ny = e.b.y - e.a.y, l = Math.hypot(nx, ny) || 1;
       const x = e.a.x + nx * u - (ny / l) * e.decal * -1, y = e.a.y + ny * u + (nx / l) * e.decal * 1;

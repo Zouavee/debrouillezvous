@@ -17,6 +17,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* ---------- HUD ---------- */
 .hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 0 #000, 0 0 6px rgba(0,0,0,.9); }
+.hud-impact { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 82%, rgba(235,232,225,.22) 100%); }
+.hud-impact i { position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-left: 13px solid transparent; border-right: 13px solid transparent; border-bottom: 20px solid var(--os); filter: drop-shadow(2px 2px 0 #000); }
 .hud-haut { position: absolute; top: 14px; left: 18px; right: 18px; display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
 .hud-solde { display: grid; gap: 0; }
 .hud-solde .lib { font-size: 10px; color: var(--gris); }
@@ -48,6 +50,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @keyframes arrive { from { opacity: 0; transform: translateX(30px) rotate(-.6deg); } }
 @keyframes part { to { opacity: 0; transform: translateX(30px); } }
 .hud-bas { position: absolute; left: 18px; right: 18px; bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; }
+.hud-bas, .hud-objectif { transition: transform .45s cubic-bezier(.2,.7,.2,1), opacity .35s; }
+body.cinema .hud-bas { transform: translateY(130%); opacity: 0; }
+body.cinema .hud-objectif { opacity: 0; }
 .hud-carte { position: relative; }
 .hud-carte canvas { display: block; width: 148px; height: 148px; border: 1px solid var(--g2); background: #000; image-rendering: pixelated; clip-path: circle(50%); }
 .hud-carte .rue { position: absolute; left: 0; bottom: calc(100% + 6px); white-space: nowrap; font: 900 15px/1 var(--pochoir); text-transform: uppercase; }
@@ -85,6 +90,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .replique p { margin: 0; font: 500 18px/1.55 var(--mono); color: var(--os); min-height: 1.55em; letter-spacing: .01em; text-shadow: 2px 2px 0 #000; }
 .replique .suite { position: absolute; right: 12px; bottom: 6px; font: 500 11px var(--mono); color: var(--vert); animation: clignote 1s steps(2) infinite; }
 .replique .suite::before { content: "■ "; }
+#dialogue.roulant .replique { top: 104px; bottom: auto; width: min(640px, 70vw); padding: 14px 16px 12px; box-shadow: 4px 4px 0 #000; }
+#dialogue.roulant .replique p { font-size: 15px; }
+#dialogue.roulant .replique b { font-size: 14px; top: -13px; }
 .choix { display: grid; gap: 6px; margin-top: 12px; }
 .choix button { text-align: left; padding: 9px 12px; border: 2px solid var(--g2); font: 500 15px/1.4 var(--mono); transition: border-color .1s, background .1s; }
 .choix button:hover, .choix button:focus-visible, .choix button.sel { border-color: var(--vert); background: var(--vert); color: #000; outline: none; }
