@@ -8,6 +8,7 @@ import { notifier } from './hud.js';
 import { H } from './util.js';
 import { MENACE } from './menace.js';
 import { accueil, PATRONS } from './quartier.js';
+import { facteurPrix, cote } from './cote.js';
 import { optionsLieu, TEXTES_ROLES, PAROLES_ROLES, NOMS_ROLES } from './lieux.js';
 
 let dire = () => {}; // parler(), branché par main (évite une dépendance circulaire avec l'histoire)
@@ -24,8 +25,8 @@ const PAROLES = {
   get barman() {
     return plus([
       "Qu'est-ce que je te sers ? Et me dis pas « un truc fort », tout le monde dit ça.",
-      "La pinte a pris un euro. Le fournisseur dit que c'est la cote du quartier. Moi je dis que c'est le fournisseur.",
-      "Ici on parle pas de cote. Y a un pot sur le comptoir : un euro chaque fois que quelqu'un en parle. Le pot est plein.",
+      "Les cacahuètes sont gratuites. Elles sont salées pour que tu reprennes à boire. Je te le dis, comme ça t'es prévenu.",
+      "On me demande de noter mes clients, maintenant. Sur une tablette. Je mets cinq à tout le monde. Même à ceux qui vomissent.",
       "T'es pas d'ici. Si, t'es d'ici, mais t'étais parti. Ça se voit, ces choses-là.",
       "Il pleut, alors j'ai du monde. Il pleut tout le temps, alors j'ai du monde tout le temps. Je me plains quand même.",
       "Vouvray, chinon, bière, ou l'eau du robinet. L'eau, elle est gratuite, mais je te regarde de travers.",
@@ -79,7 +80,7 @@ const PAROLES = {
     return plus([
       "Pharmacie de garde. La garde, c'est moi, et j'ai pas dormi depuis jeudi.",
       "Montrez. Non, me racontez pas comment c'est arrivé. Je préfère pas savoir, ça m'évite d'avoir un avis.",
-      "Les urgences ferment la nuit, alors les urgences, c'est moi. J'ai un diplôme et une boîte de compresses.",
+      "Ils ont fermé les urgences, alors les urgences, c'est moi. J'ai un diplôme et une boîte de compresses.",
       "Je soigne ce que je peux. Le reste, je l'envoie à la Clinique du Rebond, qui l'envoie vers la sortie.",
       "Pas d'ordonnance ? Tant pis. Ici on soigne d'abord. Les questions, je les pose jamais, j'ai pas le temps.",
       "Asseyez-vous sur le tabouret. Il est pas confortable, c'est voulu, sinon les gens restent."
@@ -320,26 +321,26 @@ function parolesProphete() {
 // la Duchesse : lucide, cash, tendre avec les filles, impitoyable avec les clients ; elle tient une liste
 function parolesDuchesse() {
   const c = CH(), l = [
-    "Si une berline noire reste dans ton rétro trois rues de suite, c'est pas une coïncidence, c'est un abonnement. Tu changes de rue. Tu changes de tenue. Tu changes de tête.",
+    "Si une berline noire reste dans ton rétro trois rues de suite, c'est pas une coïncidence, c'est un abonnement. Tu changes de rue. Et de tête, si t'en as une autre.",
     "Un homme qui donne une pièce à quelqu'un qui dort dehors, ça m'en dit plus que son relevé de banque. J'en ai lu, des relevés. Sur des tables de nuit.",
     "Ici tout le monde vend quelque chose. Les plus dangereux, c'est ceux qui disent qu'ils vendent rien. Eux, ils vendent les autres.",
     "Mes filles rentrent toutes avant cinq heures. Celle qui rentre pas, je vais la chercher. J'ai jamais perdu une fille. Des clients, j'en ai perdu, ça oui.",
-    "J'ai une liste. Tous ceux qui me doivent quelque chose. Elle est plus longue que celle du Conseil, et moi, je relance.",
+    "J'ai une liste. Tous ceux qui me doivent quelque chose, avec la date et le montant. Elle tient dans mon sac à main. Le Marché, il lui faut une tour entière.",
     "Le Marché m'a mise à 190. Pour lui je gagne rien, je possède rien, je sers à rien. Il a jamais vu mes carnets.",
     "La Laverie Offshore efface tout. Les taches, les plaques, l'argent. Pas ce que t'as fait. Ça, tu le gardes.",
     "Rue de la Fuye, il y a trente ans, c'était la rue des filles. Maintenant c'est les filles et les livreurs. On s'entend bien. Même métier : tout le monde nous note.",
     "Le fils d'Odile. Tu te tiens comme ta mère : comme si on allait te demander de partir.",
-    "Tu me regardes dans les yeux. Ici, les hommes regardent jamais les yeux. Soit t'es poli, soit tu cherches quelqu'un. J'ai pas encore décidé."
+    "Tu me regardes dans les yeux. Les clients regardent ailleurs, les flics regardent mon sac. Toi, je sais pas encore où te ranger."
   ];
-  if (accompli('horsbilan')) l.push("Lucien, ton Courtier, il me paie toujours le double. Je sais pas ce qu'il achète avec la moitié en trop. Je lui ai jamais demandé. Ça le gênerait.");
+  if (accompli('horsbilan')) l.push("Lucien, ton Courtier, il m'a toujours payée le double. Je sais pas ce qu'il achetait avec la moitié en trop. Je lui ai jamais demandé. Ça l'aurait gêné.");
   if (accompli('quinze')) {
     if (c.odile === 'cachee') l.push("Ta mère est chez la grand-mère bulgare. Je sais. Je sais tout, et je le dis à personne. C'est pour ça que je sais tout.");
     else if (c.odile === 'rachetee') l.push(c.sablier === 'tue' ? "Ta mère a racheté sa cote juste après qu'on a retrouvé un banquier mort. Toute la rue sait compter jusqu'à deux. Moi aussi. Je dis rien. Elle non plus, je parie." : "Ta mère a racheté sa cote. Douze mille. La rue se demande d'où ils sortent. Moi je demande jamais d'où vient l'argent. Je regarde qui le porte.");
-    else if (c.odile === 'combat') l.push("Le 15, t'as tiré sur des huissiers devant ta mère. Les filles disent que t'as du cœur. Moi je dis que t'as un flingue. C'est pas pareil, et ça se voit de loin.");
+    else if (c.odile === 'combat') l.push("Le 15, t'as tiré sur les agents de l'huissier, devant ta mère. Les filles disent que t'as du cœur. Moi je dis que t'as un flingue. C'est pas pareil, et ça se voit de loin.");
     else if (c.odile === 'foyer') l.push("Ta mère est au foyer. Je lui ai fait porter un châle. Lui dis pas que c'est moi. Elle le rendrait. Elle a de l'orgueil, ta mère. C'est de famille.");
   }
   if (accompli('trahison')) {
-    if (c.duchesse === 'paye') l.push("Tes cinq cents euros, je les ai donnés à Nina pour son loyer. T'es plus sur ma liste. T'es le seul qui en est sorti par la bonne porte.");
+    if (c.duchesse === 'paye') l.push("Tes cinq cents euros, les filles ont mangé chaud toute la semaine, et Nina a payé son loyer avec le reste. T'es pas sur ma liste, toi. Ça arrive à presque personne.");
     else if (c.duchesse === 'dette') l.push("T'es toujours sur ma liste, mon grand. Juste en dessous d'un adjoint au maire. Je relance toujours. Demande-lui.");
     if (c.sacha === 'tue') l.push("Le mardi, Sacha venait parler. Juste parler. Le mardi est vide, maintenant. Je le laisse vide.");
     else if (c.sacha === 'parti') l.push("Sacha m'a envoyé une carte postale. De la mer, du soleil, et au dos : « merci pour les mardis ». Les mardis, il payait pour parler. Je vais le garder, ce mot-là.");
@@ -389,7 +390,8 @@ function commerce(p, b) {
   if (a && a.refus) { if (dire) dire([{ qui: 'mercure', question: nom + ' : ' + phrase, options: [{ t: 'Je m\'en vais.', effet: () => {} }] }], { sansBandes: true }); return; }
   if (a && a.soin) j.pv = Math.min(j.pvMax, j.pv + a.soin);
   const remise = a && a.offert ? 1 : a && a.remise || 0;
-  const acheter = (prix0, fait) => () => { const prix = Math.round(prix0 * (1 - remise)); if (ETAT.argent < prix) { bulle(p, piocher(['Reviens avec des sous. Ou un flingue, mais je préfère les sous.', 'Il te manque des sous. Ici on fait pas crédit, on fait la gueule.', 'T\'as pas assez. Ça arrive. Ça arrive à tout le monde, ici.'])); return; } if (prix > 0) payer(prix); fait(); };
+  const kCote = facteurPrix(b);
+  const acheter = (prix0, fait) => () => { const prix = Math.round(prix0 * (1 - remise) * kCote); if (ETAT.argent < prix) { bulle(p, piocher(['Reviens avec des sous. Ou un flingue, mais je préfère les sous.', 'Il te manque des sous. Ici on fait pas crédit, on fait la gueule.', 'T\'as pas assez. Ça arrive. Ça arrive à tout le monde, ici.'])); return; } if (prix > 0) payer(prix); fait(); };
   const soin = (n) => () => { j.pv = Math.min(j.pvMax, j.pv + n); };
   const options = [];
   if (role === 'cuisto') options.push({ t: 'Un kebab complet (8 €, +30 de vie)', effet: acheter(8, soin(30)) }, { t: 'Des frites (3 €, +10)', effet: acheter(3, soin(10)) });
@@ -397,7 +399,7 @@ function commerce(p, b) {
   if (role === 'pharmacien') options.push({ t: 'Soins complets (45 €)', effet: acheter(45, () => { j.pv = j.pvMax; }) });
   if (role === 'barman') options.push({ t: 'Un verre (6 €, une rumeur)', effet: acheter(6, () => { soin(5)(); setTimeout(() => bulle(p, piocher(rumeurs()), 7), 200); }) });
   // Jeanine vend aussi des rachats de cote au détail : légal, inutile, et ça se vend
-  if (role === 'buraliste' && b.nomme === 'jeanine') options.push({ t: 'Un rachat de cote au détail (40 €)', effet: acheter(40, () => { ETAT.rachatsDetail = (ETAT.rachatsDetail || 0) + 1; notifier('Tabac de la Place', ETAT.rachatsDetail >= 3 ? 'Plus dix points. Tu en as déjà acheté deux fois, ils repartent toujours à 4 h 15. Jeanine te rend la monnaie sans te regarder.' : 'Plus dix points sur ta cote. Jeanine tamponne un reçu. Ils seront recalculés à 4 h 15. Mais tu les as eus.', { duree: 6000 }); }) });
+  if (role === 'buraliste' && b.nomme === 'jeanine') options.push({ t: 'Un rachat de cote au détail (40 €)', effet: acheter(40, () => { ETAT.rachatsDetail = (ETAT.rachatsDetail || 0) + 1; notifier('Tabac de la Place', ETAT.rachatsDetail >= 3 ? 'Plus dix points. La moitié repartira au recalcul de 4 h 15, c\'est écrit en petit au dos. Jeanine te rend la monnaie sans te regarder.' : 'Plus dix points sur ta cote. Jeanine tamponne un reçu. Ils seront recalculés à 4 h 15. Mais tu les as eus.', { duree: 6000 }); }) });
   if (role === 'buraliste') options.push({ t: 'Un ticket à gratter (2 €)', effet: acheter(2, () => { const r = H(); const gain = r < 0.001 ? 500 : r < 0.03 ? 20 : r < 0.15 ? 4 : 0; if (gain) { gagner(gain); notifier('Gagné', gain + ' €. ' + piocher(['Derrière le comptoir, on te regarde comme un traître.', 'Un habitué au fond soupire. Il gratte depuis six heures du soir.', 'On te paie en pièces de deux euros, une par une, lentement.'])); } else bulle(p, piocher(['Perdu. Comme d\'habitude.', 'Perdu. T\'en reprends un ? Tout le monde en reprend un.', 'Rien. Le prochain, c\'est le bon. Je dis ça à tout le monde.'])); }) });
   if (role === 'veilleur') options.push({ t: 'Une chambre pour la nuit (60 €, sauvegarde)', effet: acheter(60, () => { j.pv = j.pvMax; bus.emit('dormir'); notifier('Hôtel', piocher(['Un matelas qui sent la cigarette, un radiateur qui claque. Tu dors quand même. Partie sauvegardée.', 'Dans la chambre d\'à côté, quelqu\'un pleure doucement, puis s\'endort. Toi aussi. Partie sauvegardée.'])); }) });
   if (role === 'guichetier') options.push({ t: 'Retirer de l\'argent (frais : 4 €)', effet: acheter(4, () => bulle(p, piocher(['Votre solde est consultable. Il est insuffisant.', 'Opération effectuée. Merci de votre fidélité, elle est enregistrée.']))) });
@@ -411,7 +413,13 @@ function commerce(p, b) {
   const autres = optionsLieu(role, b, p, { acheter, soin });
   if (autres) options.push(...autres);
   options.push({ t: 'Rien.', effet: () => {} });
-  if (dire) dire([{ qui: 'mercure', question: nom + ' : ' + phrase, options }], { sansBandes: true });
+  // la cote se lit sur le ticket : les prix affichés sont ceux que Mercure paiera vraiment
+  let suffixe = '';
+  if (kCote !== 1) {
+    for (const o of options) if (o.t) o.t = o.t.replace(/\((\d+) €/, (m, n) => '(' + Math.round(+n * (1 - remise) * kCote) + ' €');
+    suffixe = kCote > 1 ? ' (Ta cote est à ' + cote() + ' : majoration de risque de ' + Math.round((kCote - 1) * 100) + ' %.)' : ' (Ta cote est à ' + cote() + ' : remise de ' + Math.round((1 - kCote) * 100) + ' %.)';
+  }
+  if (dire) dire([{ qui: 'mercure', question: nom + ' : ' + phrase + suffixe, options }], { sansBandes: true });
 }
 // ce qu'on entend au comptoir quand on paie un verre : la ville raconte ce qu'elle croit savoir
 function rumeurs() {
@@ -428,8 +436,8 @@ function rumeurs() {
     "Y a une cabine sur le quai qui sonne la nuit. Personne décroche. Ma mère dit que c'est les morts. Ma mère dit beaucoup de choses.",
     "Une fille de la fourrière fait disparaître des voitures la nuit. Personne sait où elles vont. Moi je sais. Je dis rien."
   ];
-  if (!accompli('tooBig')) l.push("Le kebab de Jean-Jaurès, sa cote dépend des notes de ses livreurs. Quand il pleut, ils notent mal. Fais le calcul.");
-  if (accompli('horsbilan') && c.traitre !== 'courtier') l.push("Le monsieur qui boit au Terminus, il a pas de compte en banque. Pas de compte, pas de cote. Pour le Marché, il existe pas. Il paie tout en liquide.");
+  if (!accompli('tooBig')) l.push("Le Byzance, en bas de la rue Nationale, la cote du patron dépend des notes de ses livreurs. Quand il pleut, ils notent mal. Fais le calcul.");
+  if (accompli('horsbilan') && c.traitre !== 'courtier' && !(accompli('ennemi') && c.allie === 'courtier')) l.push("Le monsieur qui boit au Terminus, il a pas de compte en banque. Pas de compte, pas de cote. Pour le Marché, il existe pas. Il paie tout en liquide.");
   if (accompli('quinze')) l.push("Le 15, ils ont vidé une cage d'escalier entière à Rabelais. L'huissier a fait une photo pour son rapport. Il souriait sur la photo.");
   if (accompli('assemblee')) l.push("Ciel Couvert, ça s'appelle. Voté au Conseil. Quatre millions la pluie, paraît. Mon cousin dit que c'est des conneries. Mon cousin vote pour eux.");
   if (accompli('tooBig')) l.push("Momo fait des kebabs chez lui pour les gens de l'escalier, sans note. Si la Conformité l'apprend, il est fini. Administrativement.");

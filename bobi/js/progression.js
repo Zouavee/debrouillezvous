@@ -3,6 +3,7 @@
 import { M } from './monde.js';
 import { ETAT } from './etat.js';
 import { notifier } from './hud.js';
+import { SEUILS, cote } from './cote.js';
 import { DEBLOCAGES } from './deblocages.js';
 import { garageVoiture } from './histoire.js';
 
@@ -29,13 +30,16 @@ function annonces(enMission) {
   const d = DEBLOCAGES.find((x) => ETAT.missions.includes(x.requis) && !ouverts.includes(x.cle));
   if (!d) return;
   ouverts.push(d.cle);
-  notifier('Nouveau : ' + d.titre, d.texte, { vert: true, duree: 8000 });
+  // un lieu à portique : on dit tout de suite quelle cote il faut, et si on l'a
+  const seuil = Math.max(0, ...(d.sortes || []).map((x) => SEUILS[x] || 0));
+  const portique = seuil ? ' Portique à l\'entrée : cote de ' + seuil + ' minimum' + (cote() >= seuil ? '. Tu passes.' : ', tu en as ' + cote() + '.') : '';
+  notifier('Nouveau : ' + d.titre, d.texte + portique, { vert: true, duree: 8000 });
   tProg = 4; // un déblocage à la fois, pour qu'on ait le temps de lire
 }
 
 /* ---------- La voiture de Mercure, après l'épave ----------
    Une épave reste une épave tant qu'on est à côté. Quand on s'en éloigne (ou après un moment), Dédé la ramasse
-   pour la casse et Bastien ressort la même du fond du garage : elle attend au Garage 15. Pas pendant une mission :
+   pour la casse et l'Architecte ressort la même du fond du garage : elle attend au Garage 15. Pas pendant une mission :
    les missions gèrent leurs propres voitures. */
 function voitureDetruite(j, enMission) {
   const v = M.vehicules.find((x) => x.mienne && x.detruit);
@@ -48,5 +52,5 @@ function voitureDetruite(j, enMission) {
   v.mienne = false; v.garde = false;
   epave = null;
   const neuve = garageVoiture();
-  if (neuve) notifier('Garage 15', 'Dédé a ramassé l\'épave pour la casse. Bastien a ressorti la même du fond du garage, en moins brillant. Elle t\'attend au Garage 15.', { duree: 7000 });
+  if (neuve) notifier('Garage 15', 'Dédé a ramassé l\'épave pour la casse. L\'Architecte a ressorti la même du fond du garage, en moins brillant. Elle t\'attend au Garage 15.', { duree: 7000 });
 }

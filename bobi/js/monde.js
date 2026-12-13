@@ -112,9 +112,14 @@ export function blesser(cible, n, source, type = 'balle') {
   }
   if (cible.mort || cible.invulnerable) return;
   if (cible === M.joueur && M.scene) return;
+  // les secondes qui suivent une reprise : Mercure ne peut pas retomber avant d'avoir bougé
+  if (cible === M.joueur && (cible.protege || 0) > M.t) return;
+  // les compagnons de l'histoire encaissent comme Mercure, et un pare-chocs les bouscule sans les tuer : leur mort
+  // fait échouer la mission, elle ne doit pas tenir à une patrouille qui passe
+  if (cible.compagnon && source !== M.joueur) { n *= type === 'ecrase' ? 0 : 0.4; if (type === 'ecrase') n = Math.min(cible.pv - 1, 18); }
   // le joueur encaisse mieux que les figurants : c'est un jeu, pas une statistique
   if (cible === M.joueur && source !== M.joueur) {
-    n *= type === 'explosion' ? 0.55 : 0.38;
+    n *= (type === 'explosion' ? 0.55 : 0.38) * (M.secoursDegats || 1);
     cible.tBlesse = M.t;
     if (source && source.x != null) cible.impact = { x: source.x, y: source.y, t: M.t };
   }

@@ -85,22 +85,22 @@ Agents en berline noire (le service Conformité), fourgons Audit, OPA blindées,
 
 ## 4. Chronologie
 
-**Il y a 11 ans.** Bastien Roy et Hélène Garnier, ingénieurs, quittent la banque où ils écrivaient des modèles de risque. Ils s'installent dans le local de l'association **Débrouillez-vous** (DBV), cité Rabelais. Mercure a 17 ans, il anime l'atelier rap du jeudi. Sacha conduit le camion de l'asso.
+**Il y a 11 ans.** L'Architecte et Hélène Garnier, ingénieurs, quittent la banque où ils écrivaient des modèles de risque. Ils s'installent dans le local de l'association **Débrouillez-vous** (DBV), cité Rabelais. Mercure a 17 ans, il anime l'atelier rap du jeudi. Sacha conduit le camion de l'asso.
 
-**Il y a 9 ans.** Bastien et Hélène lancent **le Registre** : un système de prêt entre voisins, sans banque, où la confiance remplace la garantie. On se prête 200 € pour un loyer, 80 € pour une paire de lunettes. La cote mesure ce qu'on a rendu, ce qu'on a donné, le temps passé pour les autres. Mercure en écrit l'hymne, *Article 15* (« débrouillez-vous pour survivre »). Ça marche : dans la cité, plus personne ne va chez les usuriers.
+**Il y a 9 ans.** L'Architecte et Hélène lancent **le Registre** : un système de prêt entre voisins, sans banque, où la confiance remplace la garantie. On se prête 200 € pour un loyer, 80 € pour une paire de lunettes. La cote mesure ce qu'on a rendu, ce qu'on a donné, le temps passé pour les autres. Mercure en écrit l'hymne, *Article 15* (« débrouillez-vous pour survivre »). Ça marche : dans la cité, plus personne ne va chez les usuriers.
 
-**Il y a 6 ans.** Des fraudeurs vident la caisse commune. Bastien écrit le module **Garde-fou** : un emprunteur qui ne rend jamais perd l'accès aux prêts. Il l'appelle « dépréciation », en riant, parce que c'est le mot des banquiers. Hélène vote contre. Elle perd.
+**Il y a 6 ans.** Des fraudeurs vident la caisse commune. L'Architecte écrit le module **Garde-fou** : un emprunteur qui ne rend jamais perd l'accès aux prêts. Il l'appelle « dépréciation », en riant, parce que c'est le mot des banquiers. Hélène vote contre. Elle perd.
 
-**Il y a 4 ans.** La mairie est en faillite. Le Courtier, Lucien Mabire, qui place des assurances et rend des services, présente la Banque du Sablier à l'association : elle veut « financer le passage à l'échelle de la ville ». Bastien est tenté. Hélène refuse. L'association, propriétaire légale du code, a un président de façade pour les papiers et les subventions : Mercure, 23 ans.
+**Il y a 4 ans.** La mairie est en faillite. Le Courtier, Lucien Mabire, qui place des assurances et rend des services, présente la Banque du Sablier à l'association : elle veut « financer le passage à l'échelle de la ville ». L'Architecte est tenté. Hélène refuse. L'association, propriétaire légale du code, a un président de façade pour les papiers et les subventions : Mercure, 23 ans.
 
 **Il y a 3 ans, la nuit du 14 au 15 mars.** Le Courtier obtient la signature de Mercure sur l'acte de cession du code à la Banque, qui le transmet le lendemain au Conseil. Prix : 60 000 € et l'effacement de la dette d'Odile, avec une **garantie de cote de 36 mois**. Mercure se dit qu'il signe un partenariat. Il sait que ce n'en est pas un. Pour que la signature d'un président de 23 ans tienne, le Courtier fait passer le transfert technique par les accès d'Hélène, qui apparaît comme celle qui a livré les clés.
 Le lendemain, à 4 h 15, le Conseil change une seule ligne : le poids de la solidarité passe de 0,6 à 0, celui de la solvabilité de 0,4 à 1. Le Registre devient le Marché. Le matin même, les drones de Ciel Couvert font leur premier vol. Mercure prend le train de 6 h 02 pour Lille. Il ne dit au revoir à personne. **Il ne pleut pas cette nuit-là. C'est la dernière nuit sèche dont tout le monde se souvient.**
 
-**Il y a 3 ans, les semaines suivantes.** Hélène tente d'alerter la presse. Sa cote est mise à 0 : décès administratif. Elle disparaît dans les caves du tuffeau, sur la rive nord, d'où elle appelle depuis des cabines publiques (elle n'a plus d'abonnement possible). La ville la croit morte ; la Loire a rendu un corps que personne n'a identifié. Bastien, persuadé qu'Hélène a vendu le code, accepte un contrat de consultant du Conseil pour « corriger de l'intérieur » : 9 000 € par mois, pendant un an. Il n'a rien corrigé. Il a appris comment la machine marche. Il démissionne, ouvre le Garage 15, et se met à préparer quelque chose.
+**Il y a 3 ans, les semaines suivantes.** Hélène tente d'alerter la presse. Sa cote est mise à 0 : décès administratif. Elle disparaît dans les caves du tuffeau, sur la rive nord, d'où elle appelle depuis des cabines publiques (elle n'a plus d'abonnement possible). La ville la croit morte ; la Loire a rendu un corps que personne n'a identifié. L'Architecte, persuadé qu'Hélène a vendu le code, accepte un contrat de consultant du Conseil pour « corriger de l'intérieur » : 9 000 € par mois, pendant un an. Il n'a rien corrigé. Il a appris comment la machine marche. Il démissionne, ouvre le Garage 15, et se met à préparer quelque chose.
 
 **Les trois ans de Mercure.** À Lille, il travaille pour Créances du Nord, une agence de recouvrement. Il frappe aux portes et récupère des dettes. Il a arrêté le rap. Il a appris à faire peur poliment. Il envoie de l'argent à sa mère, qui le renvoie.
 
-**Il y a deux semaines.** La garantie de 36 mois expire. La cote d'Odile tombe à 212. L'avis d'expulsion est daté du 15. Elle écrit une lettre à son fils, à la main, parce que son compte est fermé : « Ils viennent le 15. Ne viens pas. » Elle donne aussi la lettre à lire à Bastien, qui passe réparer sa radio. Bastien appelle Mercure.
+**Il y a deux semaines.** La garantie de 36 mois expire. La cote d'Odile tombe à 212. L'avis d'expulsion est daté du 15. Elle écrit une lettre à son fils, à la main, parce que son compte est fermé : « Ils viennent le 15. Ne viens pas. » Elle donne aussi la lettre à lire à l'Architecte, qui passe réparer sa radio. L'Architecte appelle Mercure.
 
 **Nuit 1.** Mercure descend du train de 23 h 15. Il pleut.
 
@@ -117,7 +117,8 @@ Rappeur, 26 ans. A grandi cité Rabelais. Drôle par réflexe, silencieux quand 
 - **Ses habitudes :** il ne s'assoit jamais dos à une porte ; il frappe trois coups, comme les recouvreurs ; il fredonne le deuxième couplet d'*Article 15* faux, toujours au même endroit.
 - **Sa voix :** phrases courtes, présent, jamais de mot d'adulte quand un mot de la cité fait l'affaire. Quand il est touché, il pose une question pratique.
 
-### Bastien Roy, l'Architecte
+### L'Architecte
+**Il n'a pas de nom.** Ni prénom ni nom, nulle part dans le jeu : ni dans un dialogue, ni sur un document, ni dans un communiqué. Avant de quitter le Conseil, il a effacé sa propre ligne du Registre (la seule correction qu'il ait faite de l'intérieur) : sur les tableaux, il est le compte n° 0001, titulaire non renseigné. Le quartier l'appelait déjà « l'Architecte » à l'époque de l'association ; Mercure dit « Archi » quand il a peur pour lui. Sur la Charte du Registre, l'article 9 est signé « Rédacteur : l'Architecte ». Sur la fiche de paie du Conseil : « Nom : effacé à la demande de l'intéressé. Fonction : architecte. »
 55 ans. Ancien ingénieur de banque. Casquette, la même cigarette qu'il rallume et n'achève pas. Le Garage 15 est son atelier et son remords.
 - **Ce qu'il veut :** reprendre le Marché, pas le détruire. Le remettre comme il était.
 - **Ce qu'il cache :** l'année de consultant pour le Conseil, payée 9 000 € par mois. Et qu'il a écrit le Garde-fou, la fonction qui déprécie.
@@ -145,7 +146,7 @@ Rappeur, 26 ans. A grandi cité Rabelais. Drôle par réflexe, silencieux quand 
 ### Hélène Garnier, le Fantôme
 54 ans. Co-autrice du Registre, la sécurité. Décès administratif depuis trois ans. Vit dans une cave du tuffeau, rive nord, entourée d'écrans récupérés.
 - **Ce qu'elle veut :** que le code devienne public. Ni détruit, ni repris : ouvert, lisible par tous, propriété de personne.
-- **Ce qu'elle sait :** tout. Qui a signé. Comment le Courtier l'a fait passer pour la coupable. Que Bastien a travaillé pour eux.
+- **Ce qu'elle sait :** tout. Qui a signé. Comment le Courtier l'a fait passer pour la coupable. Que l'Architecte a travaillé pour eux.
 - **Sa contradiction :** elle manipule Mercure pour le mener là où elle veut, avec la même froideur que le Marché.
 - **Comment elle parle :** par cabines, en coupant avant la fin. Elle cite les paroles d'*Article 15*, que seule une personne du local pourrait connaître (premier indice de son identité).
 
@@ -175,7 +176,7 @@ Rappeur, 26 ans. A grandi cité Rabelais. Drôle par réflexe, silencieux quand 
 ### Sacha
 27 ans. Ami d'enfance de Mercure, du même palier. Conduisait le camion de l'asso. Aujourd'hui chauffeur VTC, puis, au chapitre II, chauffeur du Président.
 - **Ce qu'il a fait :** sa mère, Malika, voisine d'Odile, est passée sous 300. Le Conseil lui a proposé de racheter sa cote contre des noms. Il a donné ceux des gens qui préparaient quelque chose au Garage 15. Il a fait exactement ce que Mercure a fait trois ans plus tôt, pour la même raison.
-- **Ses indices :** il prête à Bastien le badge du parking du Siège ; il pose des questions sur l'assemblée générale ; il a une voiture neuve ; il ne regarde plus Mercure dans les yeux en parlant de sa mère.
+- **Ses indices :** il prête à l'Architecte le badge du parking du Siège ; il pose des questions sur l'assemblée générale ; il a une voiture neuve ; il ne regarde plus Mercure dans les yeux en parlant de sa mère.
 - **Sa voix :** chaleureuse, souvenirs d'enfance (« le toboggan de Rabelais », « la pince à démarrer »), il dit « la daronne ».
 
 ### La ville : les habitants récurrents
@@ -196,12 +197,12 @@ Rappeur, 26 ans. A grandi cité Rabelais. Drôle par réflexe, silencieux quand 
 **Les intrigues parallèles, qui se rejoignent :**
 1. **La mère.** Racheter la cote d'Odile avant le 15. Pour ça, il faut de l'argent. Pour l'argent, il y a les contrats. Et le rachat rend Odile visible à nouveau, donc vulnérable.
 2. **La signature.** Qui a vendu le code ? Le jeu laisse le joueur le deviner avant que Mercure ne le dise. Tout le monde finit par l'apprendre : de sa bouche, de celle du Président, ou à la radio.
-3. **Hélène.** La voix des cabines est une morte. Bastien la croit coupable. Elle est la seule innocente.
+3. **Hélène.** La voix des cabines est une morte. L'Architecte la croit coupable. Elle est la seule innocente.
 4. **Sacha.** Un ami qui fait la même chose que Mercure, trois ans plus tard, pour la même raison. Le juger, c'est se juger.
 5. **Le Liquidateur.** Un tueur qui a une fille malade, remplacé par un abonnement. Il devient un allié possible, ou un ennemi qui n'a plus rien à perdre.
 6. **Ivanka.** Une femme qui a sa propre guerre, que Mercure croise, rejoint, ou abîme.
 
-**Le nœud :** toutes ces lignes passent par la même nuit, il y a trois ans, et par la même signature. Mercure a vendu le Registre pour sauver sa mère. Sacha vend ses amis pour sauver la sienne. Le Liquidateur tue pour sauver sa fille. Le Président applique pour garder sa place. Bastien a travaillé pour eux pour ne pas voir son œuvre mourir. Tout le monde a mis un prix sur quelqu'un pour protéger quelqu'un d'autre. C'est ça, le Marché.
+**Le nœud :** toutes ces lignes passent par la même nuit, il y a trois ans, et par la même signature. Mercure a vendu le Registre pour sauver sa mère. Sacha vend ses amis pour sauver la sienne. Le Liquidateur tue pour sauver sa fille. Le Président applique pour garder sa place. L'Architecte a travaillé pour eux pour ne pas voir son œuvre mourir. Tout le monde a mis un prix sur quelqu'un pour protéger quelqu'un d'autre. C'est ça, le Marché.
 
 ---
 
@@ -210,12 +211,12 @@ Rappeur, 26 ans. A grandi cité Rabelais. Drôle par réflexe, silencieux quand 
 | Révélation | Indice 1 (en passant) | Indice 2 (décor ou document) | Révélée |
 |---|---|---|---|
 | La pluie est commandée | « À Joué, il fait beau » (passants, chap. I) | Note « Ciel Couvert » au Siège (chap. II), météo « offerte par Indice » à la radio | Assemblée (indice fort), cave d'Hélène (chap. V) |
-| La première pluie date du départ de Mercure | Bastien : « La nuit où t'es parti, il a fait sec. La dernière. » (chap. I) | La lettre d'Odile, datée du 15 | Hélène (chap. V) |
+| La première pluie date du départ de Mercure | L'Architecte : « La nuit où t'es parti, il a fait sec. La dernière. » (chap. I) | La lettre d'Odile, datée du 15 | Hélène (chap. V) |
 | Mercure a signé la cession | Le Courtier : « On a déjà fait affaire » (chap. I) ; « 36 mois », Mercure se tait (chap. I) | Sablier : « Le garçon de la signature » (chap. II) ; la radio : « ancien président de l'association DBV » (chap. III) | Par Mercure s'il avoue ; sinon par le Président (chap. III), et par Hélène (chap. V) |
 | Le Fantôme est Hélène | Elle cite *Article 15*, deuxième couplet (chap. II) | Odile : « La petite Hélène réparait ma radio. Elle est morte, enfin c'est ce qu'ils ont écrit » (chap. I) | Cave (chap. V) |
-| Bastien a travaillé pour le Conseil | Il connaît le code des portes du Siège (chap. II) | Fiche de paie dans le tiroir de l'établi (décor, chap. I) | Le Président (chap. III), puis la chambre 15 |
-| Bastien a écrit la dépréciation | Il dit « dépréciation » avec une drôle de voix | La Charte du Registre, article 9, « Garde-fou » | Entrepôt (chap. III) |
-| Sacha est l'informateur | Il pose des questions sur l'assemblée (chap. I, chez Odile) | Le badge de parking prêté à Bastien (chap. II) ; voiture neuve | Clé du Marché (chap. IV) |
+| L'Architecte a travaillé pour le Conseil | Il connaît le code des portes du Siège (chap. II) | Fiche de paie dans le tiroir de l'établi (décor, chap. I) | Le Président (chap. III), puis la chambre 15 |
+| L'Architecte a écrit la dépréciation | Il dit « dépréciation » avec une drôle de voix | La Charte du Registre, article 9, « Garde-fou » | Entrepôt (chap. III) |
+| Sacha est l'informateur | Il pose des questions sur l'assemblée (chap. I, chez Odile) | Le badge de parking prêté à l'Architecte (chap. II) ; voiture neuve | Clé du Marché (chap. IV) |
 | Le Liquidateur a une fille malade | Il regarde sa montre à 22 h 30 (chap. I) | Bracelet d'hôpital d'enfant au rétroviseur (chap. III) | Parking des Halles (chap. IV) |
 | Le Président est noté lui aussi | « Nous sommes tous notés, Mercure. Moi aussi. » (chap. III) | Sa cote sur l'écran du dernier étage : 341 | Tour Indice (chap. V) |
 
@@ -226,11 +227,11 @@ Rappeur, 26 ans. A grandi cité Rabelais. Drôle par réflexe, silencieux quand 
 Chaque chapitre finit par une **respiration** : une scène sans combat où l'on parle, et où se joue souvent l'essentiel.
 
 ### Chapitre I : Il pleut depuis que tu es parti
-1. **Bienvenue à Tours.** La gare, la lettre d'Odile dans la poche, l'appel de Bastien, la première voiture volée, le Garage 15. Sur le mur, l'affiche jaunie du Registre.
+1. **Bienvenue à Tours.** La gare, la lettre d'Odile dans la poche, l'appel de l'Architecte, la première voiture volée, le Garage 15. Sur le mur, l'affiche jaunie du Registre.
 2. **Troisième étage, sans ascenseur.** Odile, l'appartement aux bougies (électricité coupée), l'avis d'expulsion du 15, le rachat à 12 000 €. Sacha passe chez sa mère, sur le palier. Ils rient comme avant.
 3. **Le dernier dividende.** Un dossier aux Halles : la liste des dépréciations du 15. Le nom d'Odile y est. Un homme en manteau regarde, et regarde sa montre.
 4. **Opération hors bilan.** Le Courtier, la mallette, le Comptable. « On a déjà fait affaire, toi et moi. »
-5. *Respiration :* **Le canapé du Garage 15.** Une cigarette, la même. « La nuit où t'es parti, il a fait sec. » Bastien demande pourquoi il est parti. Premier choix d'aveu.
+5. *Respiration :* **Le canapé du Garage 15.** Une cigarette, la même. « La nuit où t'es parti, il a fait sec. » l'Architecte demande pourquoi il est parti. Premier choix d'aveu.
 
 ### Chapitre II : Les hommes de l'ombre
 6. **La dépanneuse.** Ivanka, en pleine fourrière des pauvres : elle planque la Clio d'une famille quand Mercure arrive.
@@ -241,15 +242,15 @@ Chaque chapitre finit par une **respiration** : une scène sans combat où l'on 
 
 ### Chapitre III : La guerre des intérêts
 11. **Too Big to Fail.** Les micros découverts. « Qui savait ? »
-12. **Les deux cerveaux.** L'Entrepôt, la copie, la balle du Liquidateur, qui vise pour blesser. Bastien avoue avoir écrit le moteur et le Garde-fou. Pas le reste.
+12. **Les deux cerveaux.** L'Entrepôt, la copie, la balle du Liquidateur, qui vise pour blesser. L'Architecte avoue avoir écrit le moteur et le Garde-fou. Pas le reste.
 13. **Mercure contre le marché.** Une OPA sur sa tête. La radio dit « ancien président de l'association DBV ».
-14. **Le conseil d'administration.** Le Président, ses vrais arguments, la fiche de paie de Bastien, et sa proposition : « Venez travailler avec nous. »
+14. **Le conseil d'administration.** Le Président, ses vrais arguments, la fiche de paie de l'Architecte, et sa proposition : « Venez travailler avec nous. »
 15. *Respiration :* **Chambre 15.** La clinique, la perfusion, les deux secrets sur la table.
 
 ### Chapitre IV : La trahison
 16. **Le prix de la trahison.** La Duchesse, Sacha, sa mère.
 17. **Le Liquidateur.** Le parking, le bracelet, Lison.
-18. **Personne ne quitte le marché.** Bastien enlevé ; une deuxième personne menacée en même temps, qui dépend de vos choix. D'autres que Mercure peuvent agir.
+18. **Personne ne quitte le marché.** L'Architecte enlevé ; une deuxième personne menacée en même temps, qui dépend de vos choix. D'autres que Mercure peuvent agir.
 19. **L'ennemi de mon ennemi.** L'alliance, le convoi, la clé, l'acte de cession.
 
 ### Chapitre V : La chute du marché
@@ -263,7 +264,7 @@ Chaque chapitre finit par une **respiration** : une scène sans combat où l'on 
 - **La voiture à l'arrêt** (le réseau, Baba Rada, et la question qu'elle pose : « Qu'est-ce que t'as fait, à Lille ? »). Deuxième choix d'aveu.
 
 ### Contrats du Courtier
-Quatre cibles, quatre visages du système. Chaque contrat paie, et chaque contrat est commenté par quelqu'un : Odile, Ivanka, Bastien, la radio.
+Quatre cibles, quatre visages du système. Chaque contrat paie, et chaque contrat est commenté par quelqu'un : Odile, Ivanka, l'Architecte, la radio.
 
 ---
 
@@ -271,7 +272,7 @@ Quatre cibles, quatre visages du système. Chaque contrat paie, et chaque contra
 
 | Choix | Ce qui s'oppose | Conséquence immédiate | Conséquence différée |
 |---|---|---|---|
-| **Aveu** (canapé, voiture à l'arrêt, chambre 15) | Dire la vérité et perdre quelqu'un, ou la taire et la garder | Bastien froid, puis plus proche ; Ivanka part une nuit, puis revient (ou non) | Condition de la fin secrète ; si Mercure se tait, le Président le dit à sa place |
+| **Aveu** (canapé, voiture à l'arrêt, chambre 15) | Dire la vérité et perdre quelqu'un, ou la taire et la garder | L'Architecte froid, puis plus proche ; Ivanka part une nuit, puis revient (ou non) | Condition de la fin secrète ; si Mercure se tait, le Président le dit à sa place |
 | **La fourrière** | Payer (honnête, cher), menacer (rapide, brise Ivanka), un café (la voir) | Ivanka fâchée, ou amie | Sans la menace, Ivanka peut cacher Odile au chapitre II |
 | **Sablier** | 20 000 € (le rachat d'Odile, presque) ou le contrat | Argent ou cible | Épargné, Sablier est déprécié par son propre Marché une semaine plus tard ; on le retrouve à la banque alimentaire. Tué, son successeur ferme la ligne de crédit de la cité |
 | **L'assemblée, discrétion** | Prendre son temps ou foncer | 5 000 € ou 2 500 € | Discret : la note Ciel Couvert (pièce 2 de la fin secrète) |
@@ -279,12 +280,12 @@ Quatre cibles, quatre visages du système. Chaque contrat paie, et chaque contra
 | **Le Président** | Écouter jusqu'au bout ou partir | Le Président propose un poste | Écouté : l'option « racheter » existe |
 | **Sacha** | Le tuer, l'épargner, lui payer de quoi partir avec sa mère | Mort, libre, parti | Épargné : il protège Odile au chapitre IV et ouvre la porte de service de la Tour. Parti : il n'est plus là pour personne |
 | **Le Liquidateur** | Le tuer, l'épargner, payer la dialyse de Lison | Mort, libre, lié | Épargné : il protège Ivanka au chapitre IV, sans qu'on le lui demande. Lié par la dialyse : il ne trahit pas, quoi qu'il arrive |
-| **La nuit des deux enlèvements** | Bastien, ou la deuxième personne (Odile si elle a été rachetée, sinon Ivanka) | L'un est sauvé par Mercure | L'autre peut être sauvé par ceux que Mercure a épargnés. Sinon : Bastien meurt (et laisse un enregistrement), Ivanka meurt, ou Odile est internée au Centre Article 12 |
+| **La nuit des deux enlèvements** | L'Architecte, ou la deuxième personne (Odile si elle a été rachetée, sinon Ivanka) | L'un est sauvé par Mercure | L'autre peut être sauvé par ceux que Mercure a épargnés. Sinon : L'Architecte meurt (et laisse un enregistrement), Ivanka meurt, ou Odile est internée au Centre Article 12 |
 | **L'alliance** | Donner sa parole, menacer, payer d'avance | Un allié, ou un traître | Le Courtier vend l'acte de cession, le donne si Mercure a tenu parole, ou on le prend sur son corps |
 | **Le plan** | Diffuser, brûler, racheter, y aller seul, et, si tout le parcours le permet, ouvrir | La dernière nuit | La fin |
 
 **Ce que les personnages retiennent et se disent :**
-- Bastien et Ivanka parlent de Mercure dans la voiture, au Garage, à la clinique : de Sablier, de Sacha, d'Odile, de la fourrière.
+- L'Architecte et Ivanka parlent de Mercure dans la voiture, au Garage, à la clinique : de Sablier, de Sacha, d'Odile, de la fourrière.
 - Odile sait d'où vient l'argent si on le lui dit, ou si elle le devine (le rachat payé juste après la mort d'un banquier aux infos).
 - La Duchesse se souvient des 500 €.
 - Ivanka se souvient de tout : de la menace, du café, des passants tués devant elle, du mensonge sur Lille.
@@ -296,7 +297,7 @@ Quatre cibles, quatre visages du système. Chaque contrat paie, et chaque contra
 Le plan se choisit au chapitre V. Mais les options disponibles, le ton de chaque fin et ses variantes dépendent de tout le parcours.
 
 **Options du plan :**
-- **Diffuser** la mémoire du Marché sur DBV Radio : il faut quelqu'un pour tenir l'émetteur. Bastien vivant, Odile dans le réseau, ou Ivanka encore à Tours.
+- **Diffuser** la mémoire du Marché sur DBV Radio : il faut quelqu'un pour tenir l'émetteur. L'Architecte vivant, Odile dans le réseau, ou Ivanka encore à Tours.
 - **Faire sauter** le Marché : toujours possible (Dédé vend de quoi).
 - **Racheter** la place du Président : il faut l'avoir écouté au conseil d'administration.
 - **Y aller seul** : toujours possible. S'il ne reste personne, c'est souvent la seule option qui reste avec « faire sauter ».
@@ -312,7 +313,7 @@ Le plan se choisit au chapitre V. Mais les options disponibles, le ton de chaque
 7. **Cote zéro** (fin secrète, ouvrir le Registre) : le code devient public, lisible par tous. Chaque cote, chaque calcul, chaque nom de ceux qui ont touché à la machine. En tête : la signature de Mercure. Le Marché fait la seule chose qu'il sait faire : il le note. 0. Décès administratif. Mercure devient un soldé, dans une ville qui, pour la première fois, peut lire comment on la juge. La pluie s'arrête à 4 h 15. *Rien. C'est pour ça qu'on ne la vend pas.*
 
 ### L'épilogue varie selon chaque personnage
-Odile (rachetée, cachée, au foyer, internée, fâchée), Ivanka (avec lui, partie à Plovdiv, morte, sur la place avec ses parapluies), Bastien (vivant, mort, et son enregistrement), Sacha (taxi gratuit pour la cité, ou un prénom repeint sur la tour), le Liquidateur (Lison à la clinique, ou un carnet retrouvé), le Courtier, Sablier, la Duchesse, le Prophète, et la pluie.
+Odile (rachetée, cachée, au foyer, internée, fâchée), Ivanka (avec lui, partie à Plovdiv, morte, sur la place avec ses parapluies), l'Architecte (vivant, mort, et son enregistrement), Sacha (taxi gratuit pour la cité, ou un prénom repeint sur la tour), le Liquidateur (Lison à la clinique, ou un carnet retrouvé), le Courtier, Sablier, la Duchesse, le Prophète, et la pluie.
 
 ---
 
@@ -372,7 +373,7 @@ On doit reconnaître qui parle sans lire le nom.
 **Mercure** (26 ans). Insolent, imprévisible, sarcastique, brutal quand on le coince. Il blague pour ne pas répondre. Phrases courtes, souvent une question à la place d'une réponse. Quand il a mal, il pose une question pratique. Il ne dit jamais ce qu'il ressent ; il le fait. Mots de la cité sans caricature (« frère », « laisse tomber », « c'est mort », « sérieux ? »).
 > « Douze mille. Ouais. Je les ai pas sur moi, là. » / « Tu me fais la morale ou tu me files le flingue ? » / « Elle a dit ne viens pas. Alors je suis venu. C'est elle qui m'a élevé, elle sait comment je marche. »
 
-**L'Architecte, Bastien Roy** (55 ans). Ancien ingénieur de banque. Intelligent, cultivé, froid, pince-sans-rire. Il parle en phrases complètes, avec des chiffres exacts. Son humour : il décrit l'absurde avec précision et un mépris tranquille pour les imbéciles. Il dit « gamin » quand il a peur. Il ne finit jamais ses phrases sur Hélène.
+**L'Architecte** (55 ans, sans nom). Ancien ingénieur de banque. Intelligent, cultivé, froid, pince-sans-rire. Il parle en phrases complètes, avec des chiffres exacts. Son humour : il décrit l'absurde avec précision et un mépris tranquille pour les imbéciles. Il dit « gamin » quand il a peur. Il ne finit jamais ses phrases sur Hélène.
 > « Douze mille quatre cents, exactement. Les quatre cents, c'est les frais de dossier. Ils facturent le formulaire qui te met à la rue. » / « Ne conduis pas comme ça devant moi. J'ai une hanche en titane et un sens esthétique. »
 
 **Ivanka** (31 ans). Spontanée, mordante, indépendante. Elle remet Mercure à sa place, ne marche pas dans son numéro de dur, jure en français et parfois en bulgare (« Да бе », « майна » à éviter dans le texte affiché : on écrit les jurons en français), cite des proverbes de Baba Rada qu'elle invente à moitié. Elle est drôle sans le chercher. Sa tendresse ne se dit pas, elle se fait.

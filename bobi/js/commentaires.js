@@ -1,6 +1,6 @@
 /* Les compagnons commentent ce que Mercure fait vraiment : sa conduite, son argent, sa violence, ses habitudes,
    les poursuites, les combats, les échecs, l'attente, les bars. Ivanka, l'Architecte, l'allié du chapitre IV
-   (le Liquidateur ou le Courtier), Bastien quand on rentre au Garage 15, et Mercure lui-même quand il est seul.
+   (le Liquidateur ou le Courtier), l'Architecte quand on rentre au Garage 15, et Mercure lui-même quand il est seul.
    Les règles :
    - jamais pendant une scène, un dialogue, un écran ; jamais un mort, un inconscient, un absent, quelqu'un de trop loin ;
    - au moins 12 secondes de jeu entre deux commentaires, un silence après toute réplique, et rien juste avant le
@@ -180,7 +180,7 @@ const LIGNES = {
       { n: 2, t: 'Hélène disait qu\'on juge un système à ce qu\'il fait de ceux qui passent. Elle disait aussi... Laisse.' },
       { n: 3, t: 'Je ne vais pas faire semblant de ne pas avoir vu. Je n\'ai jamais su faire ça.' },
       { n: 3, si: () => ETAT.conscience.civils >= 3, t: () => 'Ton téléphone affiche ' + L(ETAT.conscience.civils) + ' passants. Tu le regardes, parfois, ton téléphone ?' },
-      { n: 2, rappel: 'passant', t: (c) => (rueS(c.s) ? 'Comme ' + rueS(c.s) + ', ' + quand(c.s) + '. Ça devient une méthode.' : null) }],
+      { n: 2, rappel: 'passant', t: (c) => (rueS(c.s) ? 'Comme ' + rueS(c.s) + ', ' + quand(c.s) + '. Je pourrais en faire une carte.' : null) }],
     liquidateur: ['Ce n\'était sur aucune liste.', 'Je ne travaille pas comme ça. Vous non plus, d\'habitude.', { n: 2, t: 'Encore un hors liste. Vous n\'avez pas de méthode. Vous avez des réflexes.' },
       'Je tiens un carnet, pour les miens. Pour les vôtres, il en faudrait un autre.'],
     courtier: ['Ça, associé, c\'est un départ non anticipé. Et personne ne paie pour celui-là.', 'On tue pas gratuitement. C\'est mauvais pour les prix. Et pour le reste.',
@@ -199,7 +199,7 @@ const LIGNES = {
   reprise: {
     ivanka: ['On a raté. Ça arrive. Pas deux fois.', 'Baba Rada dit qu\'on rate toujours la première fournée. Elle dit ça de tout.', 'Allez. On y retourne. Mais réfléchis, cette fois.'],
     architecte: ['Échec. On reprend au dernier point. Cette fois, on réfléchit avant d\'appuyer.', 'Une erreur, ça se corrige. Deux, ça devient une méthode.',
-      { n: 2, t: 'Encore raté. Je commence à reconnaître le motif.' }],
+      { n: 2, t: 'Encore raté. Même endroit, même erreur. À la banque, on appelait ça une tendance.' }],
     liquidateur: ['Opération non soldée. On recommence.', 'Ça arrive. Recommencez proprement.'],
     courtier: ['Bon. On va dire que c\'était un tour de chauffe.', 'Personne a rien vu. On refait.'],
     mercure: ['Bon. Encore.', 'On la refait. Proprement.', 'Ça, c\'était raté.']
@@ -210,7 +210,7 @@ const LIGNES = {
     mercure: ['Laisse tomber. Pour ce soir.', 'Pas ce soir.']
   },
   explosee: {
-    ivanka: [(c) => 'Adieu ' + V(c.ev.modele) + '. Elle avait rien demandé, elle.', 'Dédé va pleurer. Il en aurait tiré des pièces.', 'Bon. On marche, maintenant.',
+    ivanka: [(c) => 'Adieu ' + V(c.ev.modele) + '. Paix à sa carrosserie.', 'Dédé va pleurer. Il en aurait tiré des pièces.', 'Bon. On marche, maintenant.',
       { rappel: 'cramee', t: (c) => 'Encore une. Après ' + V(c.s.d.modele) + ', ' + quand(c.s) + '.' }],
     architecte: [(c) => Mj(V(c.ev.modele)) + ' vient de devenir une ligne dans un rapport d\'assurance.', 'Une épave de plus. Je ne sais pas si tu es pressé ou désespéré.',
       { si: (c) => c.ev.modele === 'comete' && !c.mission, t: 'La Comète. Je vais encore devoir en ressortir une du fond du garage.' }],
@@ -267,7 +267,7 @@ const LIGNES = {
       { si: (c) => c.ev.prix >= 20000, t: (c) => Mj(L(c.ev.prix)) + ' euros pour une bagnole. Moi je dépanne des gens qui dorment dans la leur.' }],
     architecte: [{ si: (c) => fait('odile') && !fait('quinze') && c.ev.prix >= 5000, t: (c) => Mj(L(c.ev.prix)) + ' euros. Pour mémoire, ta mère en coûte douze mille.' },
       'Le Mauvais Coin. Des voitures sans questions. J\'en aurais eu une ou deux, moi, de questions.',
-      { si: (c) => (C().aveuBastien === 'dit' || C().aveuChambre === 'dit') && c.ev.prix >= 15000, t: 'Soixante mille, la signature. Tu en mets une bonne partie dans des voitures. Je ne dis rien. Je compte.' }],
+      { si: (c) => (C().aveuArchi === 'dit' || C().aveuChambre === 'dit') && c.ev.prix >= 15000, t: 'Soixante mille, la signature. Tu en mets une bonne partie dans des voitures. Je ne dis rien. J\'additionne.' }],
     liquidateur: ['Elle va se voir. Les voitures neuves se voient.'],
     courtier: ['Associé ! Enfin tu consommes ! La ville a besoin de gens comme toi.', 'Tu dépenses comme quelqu\'un qui a déjà vendu quelque chose de gros. Je dis ça. Je sais ça.'],
     mercure: ['Elle est à moi. Ça fait bizarre.', (c) => Mj(L(c.ev.prix)) + '. Bon. C\'est fait.']
@@ -336,7 +336,7 @@ const LIGNES = {
       { si: (c) => c.ev.mise > 0 && (c.ev.abandon || c.ev.place > 1), t: (c) => Mj(L(c.ev.mise)) + ' balles. Envolées.' }]
   },
   grosseDepense: {
-    ivanka: ['T\'as claqué combien, là ? Non, me dis pas.'],
+    ivanka: ['T\'as claqué combien, là ? Avec ça, Baba se chauffe jusqu\'en juin.'],
     architecte: [(c) => Mj(L(c.ev.prix)) + ' euros d\'un coup. Je ne demande pas. Je remarque.'],
     mercure: ['Ça part vite. Trop vite.']
   },
@@ -345,7 +345,7 @@ const LIGNES = {
     architecte: ['C\'est terminé. Je rallume ma cigarette, et on fait comme si c\'était normal.', 'Le silence. J\'aime bien quand ça s\'arrête. Ça ne dure jamais.'],
     liquidateur: ['Position nettoyée. On ne reste pas.', 'Fini. On part avant les renforts.'],
     courtier: ['C\'est fini ? J\'étais derrière la voiture. Stratégiquement.'],
-    mercure: ['C\'est bon. C\'est bon.', 'Respire.']
+    mercure: ['C\'est bon. C\'est bon.', 'Il me reste combien de balles ?']
   },
   contresens: {
     ivanka: ['Contresens ! T\'es à contresens, là !', 'Les phares, en face, c\'est pas de la déco !', { n: 3, t: 'Encore à contresens. Tu fais ça pour m\'entendre crier ?' }],
@@ -423,12 +423,12 @@ const LIGNES = {
       { si: est('modele', 'benne'), t: 'Une benne à ordures. La classe. Baba Rada serait fière.' },
       { si: est('modele', 'goldenboy'), t: 'Une Golden Boy. J\'en ai dépanné une, une fois. Le proprio m\'a tendu un billet de cinq comme on nourrit un chien.' },
       { si: est('modele', 'taxi'), t: 'Un taxi. Tu prends des clients, aussi ?' }, { si: est('alarme', true), t: 'L\'alarme ! Démarre, démarre !' },
-      (c) => 'Elle est à qui, ' + V(c.ev.modele) + ' ? Non, laisse. Je veux pas savoir.',
+      (c) => 'C\'est à qui, ' + V(c.ev.modele) + ' ? Non, laisse. Je veux pas savoir.',
       { n: 4, t: 'Moi je cache les voitures des gens. Toi tu les prends. On fait une drôle d\'équipe.' },
       { rappel: 'vol', t: (c) => (c.s.d.modele !== c.ev.modele ? 'T\'en changes comme de chaussettes. Avant, c\'était ' + V(c.s.d.modele) + '.' : null) }],
     architecte: [{ si: est('cac', true), t: 'Une voiture de la Conformité. Tu as de l\'humour. Eux, beaucoup moins.' }, { si: est('modele', 'corbillard'), t: 'Un corbillard. Au moins, si ça tourne mal, on aura gagné du temps.' },
       { si: est('modele', 'goldenboy'), t: 'Une Golden Boy. Quarante-huit mille euros. Son propriétaire va appeler son assureur, et son assureur va rire.' },
-      { si: est('alarme', true), t: 'Et l\'alarme. Évidemment, l\'alarme.' }, (c) => Mj(V(c.ev.modele)) + '. Elle n\'est pas à toi, mais elle roule.',
+      { si: est('alarme', true), t: 'Et l\'alarme. Évidemment, l\'alarme.' }, (c) => Mj(V(c.ev.modele)) + '. Pas à toi, mais ça roule.',
       { rappel: 'cramee', t: (c) => 'Essaie de ne pas la faire brûler. Comme ' + V(c.s.d.modele) + ', ' + quand(c.s) + '.' }],
     liquidateur: ['Véhicule non déclaré. Je ne note rien.', { si: est('cac', true), t: 'C\'était la voiture d\'un collègue. Ancien collègue.' }],
     courtier: ['Jolie. Dédé t\'en donnerait un bon prix. Je plaisante. Un peu.', { si: est('modele', 'goldenboy'), t: 'Une Golden Boy ! Associé, enfin des goûts de riche.' }],
@@ -488,9 +488,9 @@ const LIGNES = {
     mercure: ['Un verre. Et je rentre.', { si: (c) => c.ev.nomme === 'metro' && c.visites >= 3, t: 'Il me reconnaît, maintenant. Ça fait bizarre.' }, { si: est('sorte', 'boite'), t: 'Personne regarde personne. Parfait.' }]
   },
   garage: {
-    ivanka: ['Ton garage sent l\'huile et la clope froide. J\'aime bien.', { si: est('bastien', true), t: 'Bonsoir, Bastien. Oui, c\'est encore moi.' },
+    ivanka: ['Ton garage sent l\'huile et la clope froide. J\'aime bien.', { si: est('archi', true), t: 'Bonsoir, Monsieur l\'Architecte. Oui, c\'est encore moi.' },
       { si: () => fait('depanneuse'), t: 'On reste pas longtemps. J\'ai des voitures à cacher, moi.' }],
-    // Bastien au garage : il voit ce que Mercure ramène, pas ce qu'il a fait
+    // l'Architecte au garage : il voit ce que Mercure ramène, pas ce qu'il a fait
     architecteQg: ['Te voilà. La cafetière est chaude. Enfin, tiède.', 'Ferme la porte. La pluie rentre, et le reste aussi.',
       { si: (c) => c.ev.h >= 28.1 && c.ev.h < 28.6, t: 'Quatre heures et quart. Quelque part, le Marché recalcule ta cote. Assieds-toi.' },
       { si: (c) => c.ev.pv < 40, t: 'Tu saignes. Assieds-toi, et ne touche à rien.' },
@@ -504,9 +504,9 @@ const LIGNES = {
   pluie: {
     ivanka: ['Il pleut plus. T\'as vu ? Il pleut plus.', 'Baba Rada dit que quand la pluie s\'arrête, c\'est qu\'elle prépare un mauvais coup.',
       { si: () => !!C().cielCouvert || fait('retournement'), t: 'Ils ont coupé la pluie. Quelqu\'un, quelque part, a décidé qu\'on pouvait sortir ce soir.' }],
-    architecte: ['La pluie s\'arrête. Profite. Ça ne dure jamais.', { si: () => fait('canape') && C().aveuBastien === 'dit', t: 'Sec. Comme le soir du canapé. Tu m\'avais dit la vérité, ce soir-là. Je n\'en ai toujours rien fait.' },
-      { si: () => fait('canape') && C().aveuBastien === 'ment', t: 'Sec. Comme le soir du canapé. Tu m\'avais parlé d\'un label. Je n\'y ai jamais cru.' },
-      { si: () => fait('canape') && C().aveuBastien === 'tait', t: 'Sec. Comme le soir du canapé. Tu n\'avais rien dit, ce soir-là. Tu peux continuer, remarque.' },
+    architecte: ['La pluie s\'arrête. Profite. Ça ne dure jamais.', { si: () => fait('canape') && C().aveuArchi === 'dit', t: 'Sec. Comme le soir du canapé. Tu m\'avais dit la vérité, ce soir-là. Je n\'en ai toujours rien fait.' },
+      { si: () => fait('canape') && C().aveuArchi === 'ment', t: 'Sec. Comme le soir du canapé. Tu m\'avais parlé d\'un label. Je n\'y ai jamais cru.' },
+      { si: () => fait('canape') && C().aveuArchi === 'tait', t: 'Sec. Comme le soir du canapé. Tu n\'avais rien dit, ce soir-là. Tu peux continuer, remarque.' },
       { si: () => !!C().cielCouvert, t: 'Ils ont rappelé les drones. Cette nuit ne les inquiète pas. Moi, si.' }],
     liquidateur: ['Plus de pluie. Les drones voient mieux. Restez à couvert.'],
     courtier: ['Tiens, il fait sec. Quelqu\'un a dû payer.'],
@@ -603,7 +603,7 @@ function present(p, j) {
   const e = posDe(p), f = posDe(j);
   return Math.hypot(e.x - f.x, e.y - f.y) <= PORTEE;
 }
-function bastienAuGarage(j) {
+function archiAuGarage(j) {
   const a = (crochets.R() || {}).archiQg;
   return a && !a.mort && M.persos.includes(a) && Math.hypot(a.x - j.x, a.y - j.y) < 260 ? a : null;
 }
@@ -617,7 +617,7 @@ function temoinsDe(sit, x, y, o) {
     else ok = present(p, j);
     if (ok) l.push({ cle: cleDe(p), p, table: cleDe(p) });
   }
-  if (sit === 'garage' && !l.some((w) => w.cle === 'architecte')) { const a = bastienAuGarage(j); if (a) l.push({ cle: 'architecte', p: a, table: 'architecteQg' }); }
+  if (sit === 'garage' && !l.some((w) => w.cle === 'architecte')) { const a = archiAuGarage(j); if (a) l.push({ cle: 'architecte', p: a, table: 'architecteQg' }); }
   return l;
 }
 
@@ -1030,7 +1030,7 @@ function observer(j, dt, enMission) {
         signaler('garage', {
           vols: s.vols.slice(), cramees: s.cramees.slice(), passants: s.passants, agents: s.agents, poursuite: s.poursuite, morts: s.morts, duree: Math.round(S.t - s.debut),
           aPied: !j.vehicule, voitureDevant: dv && !dv.mienne && !dv.detruit && Math.hypot(dv.x - j.x, dv.y - j.y) < 220 ? dv.type : null,
-          pv: Math.round(j.pv / j.pvMax * 100), menace: MENACE.niveau, h: heureNuit(), bastien: !!bastienAuGarage(j)
+          pv: Math.round(j.pv / j.pvMax * 100), menace: MENACE.niveau, h: heureNuit(), archi: !!archiAuGarage(j)
         }, { apres: 1 });
         S.sortie = nouvelleSortie();
       }

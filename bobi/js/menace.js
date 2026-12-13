@@ -13,9 +13,13 @@ import { spriteVoiture, MODELES } from './vehicules.js';
 export const NIVEAUX = ['Calme plat', 'Sous surveillance', 'Audit hostile', 'OPA hostile', 'Crise systémique', 'Effondrement du marché'];
 export const MENACE = { valeur: 0, niveau: 0, vu: false, tCache: 0, min: 0, max: 5, gele: false, maxAtteint: 0 };
 
+// la cote de Mercure change la sévérité du CAC 40 (cote.js règle ce facteur : soldé plus vite, premium presque pas)
+let indulgence = () => 1;
+export function reglerIndulgence(f) { indulgence = f; }
 export function ajouterMenace(n, raison) {
   if (MENACE.gele) return;
   const avant = MENACE.niveau;
+  try { n *= indulgence(); } catch (e) {}
   MENACE.valeur = Math.min(MENACE.max + 0.99, MENACE.valeur + n);
   MENACE.niveau = Math.max(MENACE.min, Math.floor(MENACE.valeur));
   MENACE.tCache = 0;

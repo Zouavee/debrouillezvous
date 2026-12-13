@@ -160,17 +160,24 @@ const B = () => window.BOBI;
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 // un chemin de cases, du point a au point b, à pied ou en voiture (parcours en largeur, 4 directions)
 // les cases occupées par un objet solide du décor (lampadaire, poubelle, abribus, épave...) : un joueur les contourne
-let encombre = null;
-function encombrement() {
-  if (encombre) return encombre;
-  encombre = new Uint8Array(L * HT);
-  // les gros obstacles seulement : un lampadaire ou un pied de table se contournent dans la case
-  for (const p of props) if (p.solide && p.type !== 'bloc' && (p.r || 0) >= 4) { const x = Math.floor(p.x / TS), y = Math.floor(p.y / TS); if (x >= 0 && y >= 0 && x < L && y < HT) encombre[y * L + x] = 1; }
-  return encombre;
+let encombre = null, encombreLeger = null;
+function encombrement(leger) {
+  if (!encombre) {
+    encombre = new Uint8Array(L * HT); encombreLeger = new Uint8Array(L * HT);
+    // les gros obstacles seulement : un lampadaire se contourne dans la case. Les tables (rangées de blocs du
+    // mobilier, r >= 5) comptent aussi : le joueur automatique restait collé contre celle du Siège.
+    for (const p of props) {
+      if (!p.solide || (p.r || 0) < 4) continue;
+      const x = Math.floor(p.x / TS), y = Math.floor(p.y / TS);
+      if (x < 0 || y < 0 || x >= L || y >= HT) continue;
+      if (p.type !== 'bloc') { encombre[y * L + x] = 1; encombreLeger[y * L + x] = 1; } else if (p.r >= 5) encombre[y * L + x] = 1;
+    }
+  }
+  return leger ? encombreLeger : encombre;
 }
-function cheminCases(ax, ay, bx, by, voiture, marge = voiture, evite = null, strict = false) {
+function cheminCases(ax, ay, bx, by, voiture, marge = voiture, evite = null, strict = false, leger = false) {
   const sx = Math.floor(ax / TS), sy = Math.floor(ay / TS), tx = Math.floor(bx / TS), ty = Math.floor(by / TS);
-  const enc = encombrement();
+  const enc = encombrement(leger);
   const libre = (x, y) => x >= 0 && y >= 0 && x < L && y < HT && !solideCase(x, y) && (!voiture || roulable(tuile(x, y))) && ((!enc[y * L + x] && !(evite && evite.has(y * L + x))) || (x === sx && y === sy) || (x === tx && y === ty));
   // une voiture fait presque deux cases de long : on lui laisse une case de marge avec les murs
   const ok = (x, y) => libre(x, y) && (!marge || (x === sx && y === sy) || (x === tx && y === ty) || [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].every(([dx, dy]) => !solideCase(x + dx, y + dy)));
@@ -189,8 +196,10 @@ function cheminCases(ax, ay, bx, by, voiture, marge = voiture, evite = null, str
       venu[nk] = k; f.push(nk);
     }
   }
-  if (fin < 0 && marge) return cheminCases(ax, ay, bx, by, voiture, false, evite);
-  if (fin < 0 && evite && evite.size && !strict) return cheminCases(ax, ay, bx, by, voiture, marge, null);
+  if (fin < 0 && marge) return cheminCases(ax, ay, bx, by, voiture, false, evite, strict, leger);
+  if (fin < 0 && evite && evite.size && !strict) return cheminCases(ax, ay, bx, by, voiture, marge, null, strict, leger);
+  // pas de chemin en contournant les tables : on retente en ne contournant que les gros obstacles
+  if (fin < 0 && !leger) return cheminCases(ax, ay, bx, by, voiture, marge, evite, strict, true);
   if (fin < 0) fin = meilleur; // pas atteignable : on va au plus près, et c'est noté
   const pts = [];
   for (let k = fin; k !== k0; k = venu[k]) pts.push([(k % L + 0.5) * TS, (((k / L) | 0) + 0.5) * TS]);
@@ -237,7 +246,9 @@ async function repondre(bot) {
   // une ligne de dialogue : Entrée ; un choix : l'option demandée
   const boutons = [...document.querySelectorAll('#dChoix button')];
   if (boutons.length) {
-    const i = bot.o.choix === 'dernier' ? boutons.length - 1 : bot.o.choix === 'hasard' ? Math.floor(Math.random() * boutons.length) : 0;
+    // choix : 'premier', 'dernier', 'hasard', ou une liste d'expressions : la première qui correspond à une option l'emporte
+    let i = bot.o.choix === 'dernier' ? boutons.length - 1 : bot.o.choix === 'hasard' ? Math.floor(Math.random() * boutons.length) : 0;
+    if (Array.isArray(bot.o.preferer)) for (const re of bot.o.preferer) { const k = boutons.findIndex((b) => new RegExp(re, 'i').test(b.textContent)); if (k >= 0) { i = k; break; } }
     bot.choix.push(boutons[i].textContent.slice(1, 50));
     boutons[i].click();
     return;
@@ -293,13 +304,17 @@ export async function jouer(id, o = {}) {
     if (e !== etape) { if (etape) rapport.etapes.push([etape.type, Math.round(M.t - tEtape)]); etape = e; tEtape = M.t; bot.chemin = null; bot.dest = null; if (M.joueur) M.joueur.allonge = false; }
     if (e && M.t - tEtape > (DELAIS[e.type] || 120)) { rapport.raison = 'étape bloquée : ' + e.type + ' (' + Math.round(M.t - tEtape) + ' s)'; rapport.etapes.push([e.type, Math.round(M.t - tEtape), 'BLOQUÉE']); break; }
     if (!document.getElementById('finMission').hidden) break;
+    if (window.__qaStop || (o.arreterA && e && e.type === o.arreterA)) { rapport.raison = 'arrêté à la demande'; break; }
     if (!document.getElementById('dialogue').hidden) { await repondre(bot); pas(3); if (tours % 8 === 0) await attendre(0); continue; }
     if (!M.joueur || M.joueur.mort) { pas(10); continue; }
-    M.joueur.pv = Math.max(M.joueur.pv, 60); // le bot ne meurt pas : on teste les missions, pas ses réflexes
+    if (!o.mortel) M.joueur.pv = Math.max(M.joueur.pv, 60); // le bot ne meurt pas : on teste les missions, pas ses réflexes
     if (o.sansPoursuite && B().MENACE.niveau > 0) { B().MENACE.min = 0; B().MENACE.valeur = 0; B().MENACE.niveau = 0; }
     const dt = 1 / 60;
-    if (e) await piloter(bot, e, m, dt);
-    if (e && ['eliminer', 'vagues', 'proteger', 'pirater', 'detruire', 'survivre', 'code', 'semer'].includes(e.type) || m.etat && m.etat.alerte) tirer(bot, dt);
+    // comme un joueur : une voiture qui brûle va exploser, on s'en écarte avant de reprendre l'objectif
+    const brule = !M.joueur.vehicule && M.vehicules.find((v) => v.feu > 0 && !v.detruit && Math.hypot(v.x - M.joueur.x, v.y - M.joueur.y) < 85);
+    if (brule) { const a = Math.atan2(M.joueur.y - brule.y, M.joueur.x - brule.x); viser(bot, M.joueur.x + Math.cos(a) * 150, M.joueur.y + Math.sin(a) * 150, false); avancer(bot, dt); bot.note('s\'écarte d\'une voiture en feu'); }
+    else if (e) await piloter(bot, e, m, dt);
+    if (!o.sansTir && (e && ['eliminer', 'vagues', 'proteger', 'pirater', 'detruire', 'survivre', 'code', 'semer'].includes(e.type) || m.etat && m.etat.alerte)) tirer(bot, dt);
     pas(1);
     if (tours % 20 === 0) await attendre(0);
   }
@@ -312,11 +327,11 @@ export async function jouer(id, o = {}) {
     const boutons = [...fin.querySelectorAll('#fMenu button')];
     if (rapport.ok) boutons[0] && boutons[0].click();
     else {
-      const reprise = boutons.find((b) => /point/i.test(b.textContent));
+      const reprise = boutons.find((b) => /point|reprendre ici/i.test(b.textContent));
       if (reprise && !o.dejaRepris) { reprise.click(); pas(10); rapport.reprise = await jouer(id, { ...o, surPlace: 'reprise', dejaRepris: true }); rapport.ok = ETAT.missions.includes(id); }
       else { const lt = boutons.find((b) => /tomber/i.test(b.textContent)) || boutons[boutons.length - 1]; if (lt) lt.click(); }
     }
-  } else if (!rapport.ok && H.R.mission === m) { H.secours('abandon'); }
+  } else if (!rapport.ok && H.R.mission === m && rapport.raison !== 'arrêté à la demande') { H.secours('abandon'); }
   rapport.qa = H.QA.slice(qa0).map((q) => q.msg);
   rapport.duree = Math.round(rapport.etapes.reduce((s, x) => s + x[1], 0));
   void j0;

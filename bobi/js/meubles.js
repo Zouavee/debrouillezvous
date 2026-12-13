@@ -351,6 +351,15 @@ export function dessinerRue(bx, ex, p, t) {
       }
       ex.fillStyle = 'rgba(255,236,200,.55)';
       ex.fillRect(Math.round(x - (ay ? 6 : 1)), Math.round(y - (ax ? 6 : 1)), ay ? 12 : 2, ax ? 12 : 2);
+      if (p.portique) {
+        // deux bornes qui lisent les poignets : vertes, rouges quand elles refusent
+        const rouge = p.portiqueRouge && p.portiqueRouge > t;
+        for (const s of [-1, 1]) {
+          const bx0 = Math.round(x + (ay ? s * 9 : ax * 3)), by0 = Math.round(y + (ax ? s * 9 : ay * 3));
+          bx.fillStyle = '#2b2d31'; bx.fillRect(bx0 - 1, by0 - 1, 3, 3);
+          ex.fillStyle = rouge ? 'rgba(220,40,40,.95)' : 'rgba(61,255,107,.85)'; ex.fillRect(bx0, by0, 1, 1);
+        }
+      }
       bx.fillStyle = 'rgba(255,236,200,.08)'; bx.fillRect(Math.round(x - 7), Math.round(y - 7), 14, 14);
       break;
     }

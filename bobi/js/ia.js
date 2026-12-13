@@ -73,7 +73,11 @@ export function pente(ch, x, y, pas = 3, sens = 1) {
 }
 
 /* ---------- Paroles ---------- */
+// les personnages de l'histoire ont leurs propres mots : ils ne crient pas « Maman ! » comme un passant, et Sacha
+// ne récite pas le règlement des agents
+const NOMMES = new Set(['architecte', 'ivanka', 'sacha', 'courtier', 'odile', 'liquidateur', 'comptable', 'fantome', 'president', 'huissier', 'duchesse', 'prophete', 'sablier', 'awa']);
 export function dire(p, cat, force) {
+  if (!cat.startsWith('compagnon') && (NOMMES.has(p.type) || p.nomme || (p.nom && p.faction !== 'cac40'))) return;
   if (!force && p.tParole && M.t - p.tParole < 7) return;
   const l = REPLIQUES[cat];
   if (!l || !l.length) return;
@@ -269,9 +273,11 @@ function ennemiDe(p) {
   if (p.faction === 'allie') {
     // en infiltration, un compagnon ne tire pas le premier
     if (M.discretion) return null;
-    // un compagnon vise ceux qui visent le joueur
+    // un compagnon vise ceux qui visent le joueur : pas une patrouille au calme, pas un garde qui fume. Sinon
+    // l'Architecte, à la sortie du Siège, ouvrait le feu sur des agents qui ne lui demandaient rien, et mourait.
     let meilleur = null, md = 220;
-    for (const q of autour(p.x, p.y, 220, (e) => !estVehicule(e) && !e.mort && (e.faction === 'cac40' || e.faction === 'ennemi') && !e.invisible)) {
+    const hostile = (e) => (e.ia && (e.ia.mode === 'combat' || e.ia.alerte)) || (e.faction === 'cac40' && MENACE.niveau > 0 && !e.mission) || e.ia && e.ia.cibleForcee === p;
+    for (const q of autour(p.x, p.y, 220, (e) => !estVehicule(e) && !e.mort && (e.faction === 'cac40' || e.faction === 'ennemi') && !e.invisible && hostile(e))) {
       const d = Math.hypot(q.x - p.x, q.y - p.y);
       if (d < md && voit(p.x, p.y, q.x, q.y)) { md = d; meilleur = q; }
     }
@@ -341,6 +347,8 @@ function combat(p, dt) {
 }
 function tirerSur(p, c, dt) {
   const ia = p.ia;
+  // après une reprise, un répit : personne ne tire sur Mercure le temps qu'il se mette à couvert
+  if ((M.treve || 0) > M.t && (c === M.joueur || c.conducteur === M.joueur || c.compagnon)) return;
   ia.reaction = (ia.reaction == null ? 0.7 + H() * 0.8 : ia.reaction) - dt;
   if (ia.reaction > 0 || p.cadence > 0 || p.rechargement > 0) { if (p.rechargement > 0) { p.rechargement -= dt; if (p.rechargement <= 0) remplir(p); } return; }
   const arme = ARMES[p.arme];
@@ -352,7 +360,7 @@ function tirerSur(p, c, dt) {
   const surJoueur = c === M.joueur || (c.conducteur && c.conducteur === M.joueur);
   // contre le joueur, on vise moins bien quand il bouge, et le premier tir rate souvent
   const bouge = Math.hypot(c.vx || 0, c.vy || 0) > 20;
-  const precision = (p.precision || 0.7) * (c.vehicule || c.mod ? 0.9 : 1) * (surJoueur ? (bouge ? 0.42 : 0.6) * (ia.premier ? 1 : 0.6) : 1);
+  const precision = (p.precision || 0.7) * (c.vehicule || c.mod ? 0.9 : 1) * (surJoueur ? (bouge ? 0.42 : 0.6) * (ia.premier ? 1 : 0.6) * (M.secoursPrecision || 1) : 1);
   ia.premier = true;
   const r = tirer(M, p, Math.atan2(ay - p.y, ax - p.x), { precision });
   if (r && r.bruit) bus.emit('tir', { tireur: p, x: r.x, y: r.y, arme: p.arme });
@@ -471,7 +479,7 @@ function drone(p, dt) {
   p.x += (tx - p.x) * k; p.y += (ty - p.y) * k;
   p.ang = Math.atan2(e.y - p.y, e.x - p.x);
   p.cadence = Math.max(0, (p.cadence || 0) - dt);
-  if (p.arme && p.cadence <= 0 && pisteChaude() && H() < dt * 3) {
+  if (p.arme && p.cadence <= 0 && pisteChaude() && (M.treve || 0) <= M.t && H() < dt * 3) {
     const r = tirer(M, p, p.ang, { precision: 0.55 });
     if (r) bus.emit('tir', { tireur: p, x: r.x, y: r.y, arme: p.arme });
     p.cadence = 1.1;
@@ -723,7 +731,7 @@ function poursuivre(v, dt) {
   let tx, ty, voulue = v.mod.vmax * (ia.hargne || 0.9);
   // à partir du niveau 3, on tire depuis la voiture
   const cond = v.conducteur;
-  if (MENACE.niveau >= 3 && vue && d < 200 && cond && cond.arme) {
+  if (MENACE.niveau >= 3 && vue && d < 200 && cond && cond.arme && (M.treve || 0) <= M.t) {
     cond.cadence = (cond.cadence || 0) - dt;
     if (cond.cadence <= 0) {
       cond.x = v.x; cond.y = v.y;

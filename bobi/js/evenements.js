@@ -243,7 +243,7 @@ const SCENES = {
       s.t += dt; s.tParle -= dt;
       if (!s.vu && !loin(s.soeur, 210)) {
         s.vu = true;
-        notifier('Une veillée', 'Des bougies contre un mur, une photo, trois personnes. ' + s.nom + ', ' + s.age + ' ans. ' + (s.fusillade ? (s.elle ? 'Tuée' : 'Tué') + ' la semaine dernière, dans une fusillade.' : 'La clinique ne l\'a pas ' + (s.elle ? 'prise' : 'pris') + '.'), { duree: 6500 });
+        notifier('Une veillée', 'Des bougies contre un mur, une photo, trois personnes. ' + s.nom + ', ' + s.age + ' ans. ' + (s.fusillade ? (s.elle ? 'Tuée' : 'Tué') + ' l\'autre nuit, dans une fusillade.' : 'La clinique ne l\'a pas ' + (s.elle ? 'prise' : 'pris') + '.'), { duree: 6500 });
       }
       if (s.vu && s.tParle <= 0 && !loin(s.soeur, 180)) {
         s.tParle = 5;
@@ -252,9 +252,9 @@ const SCENES = {
         const L = s.fusillade ? {
           soeur: [il + ' rentrait du travail. Ils disent qu\'' + ilm + ' était au mauvais endroit. C\'était sa rue.', 'Un type en noir, une capuche. La police dit règlement de comptes. ' + il + ' réglait rien. ' + il + ' rentrait.', 'On a reçu un courrier. Sa cote a été soldée. Le courrier est arrivé avant le corps.'],
           vieux: ['On sait jamais qui tire, ici. On sait qui tombe.', 'Je prenais le café avec ' + lui + ' le dimanche. Je sais pas quoi faire du dimanche, maintenant.'],
-          jeune: ['Si je le trouve, le type en noir...', 'Personne a cherché. Une enquête, ça coûte plus cher qu\'' + lui + '.']
+          jeune: ['Si je le trouve, le type en noir...', 'Personne a cherché. Une enquête, ça coûte. Pour ' + lui + ', personne a voulu payer.']
         } : {
-          soeur: [il + ' avait 412. La clinique prend à partir de 450. Trente-huit points. Trente-huit.', 'Refus de prise en charge, ils ont dit. Moi j\'appelle ça autrement. Tout bas.', il + ' réparait les vélos des gamins de l\'escalier, pour rien. Ça comptait pas.'],
+          soeur: [il + ' avait 412. La réanimation, c\'est à partir de 450. Trente-huit points. Trente-huit.', 'Refus de prise en charge, ils ont dit. Moi j\'appelle ça autrement. Tout bas.', il + ' réparait les vélos des gamins de l\'escalier, pour rien. Ça comptait pas.'],
           vieux: ['Moi je suis à 380. Je viens voir comment ça se passe. Pour savoir.', 'On avait fait une collecte dans l\'immeuble. Quatre cents euros. Il en fallait onze mille.'],
           jeune: ['Allumez une bougie, si vous voulez. Les bougies, c\'est pas encore noté.', 'La clinique a envoyé la facture de l\'ambulance. Celle qui l\'a ramené' + e + ' chez ' + lui + '.']
         };
@@ -272,7 +272,7 @@ const SCENES = {
      en pleine rue, devant tout le monde. On peut regarder, ou l'abattre (et la Conformité le saura). */
   recalcul: {
     histoire: true,
-    possible: () => fait('liquidateur'),
+    possible: () => fait('liquidateur') && !fait('blackMonday') && !ETAT.fin,
     debut() {
       const pt = trottoir(200, 310); if (!pt) return null;
       const homme = personne({ x: pt.x, y: pt.y, faction: 'civil', type: 'livreur', look: lookCivil('livreur') });
@@ -337,7 +337,7 @@ const SCENES = {
      une cote peinte sur chaque toile. Ivanka en tête, ou Baba Rada si Ivanka est avec Mercure. */
   parapluies: {
     histoire: true,
-    possible: () => fait('trahison') && !ETAT.choix.mortivanka && !ETAT.choix.ivankaPartie,
+    possible: () => fait('trahison') && !ETAT.choix.mortivanka && !ETAT.choix.ivankaPartie && !ETAT.fin,
     debut() {
       const pt = trottoir(230, 330); if (!pt || !pt.mur) return null;
       const [mx, my] = pt.mur;

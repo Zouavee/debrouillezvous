@@ -30,7 +30,7 @@ const PASSANT = [
   "Ma sœur m'envoie des photos de Joué, il fait beau là-bas tous les soirs, je comprends pas.",
   "Regarde, encore une buse, elles volent la nuit, maintenant, les buses ?",
   "J'ai trois boulots et je sais même plus lequel me fatigue.",
-  "Ils ont fermé les urgences la nuit, alors je traverse aux passages piétons, voilà.",
+  "Ils ont fermé les urgences, alors je traverse aux passages piétons, voilà.",
   "Je cherche mon chat, un gris, il répond au nom de Pompon, enfin il répond pas.",
   "T'aurais pas du feu ? Non ? Bon.",
   "Moi je trouve que c'est mieux, hein, les rues sont propres, y a plus de crottes.",
@@ -250,7 +250,7 @@ const COSTARD = [
   "La pluie, honnêtement, c'est bon pour le chiffre, les gens restent chez eux et ils commandent.",
   "Ne me regardez pas comme ça, je suis un salarié, moi aussi, à un certain niveau."
 ];
-const COSTARD_BYZANCE = ["Le kebab de Jean-Jaurès, j'y vais en cachette, ça fait du bien de manger avec des gens."];
+const COSTARD_BYZANCE = ["Le Byzance, rue Nationale, j'y vais en cachette, ça fait du bien de manger avec des gens."];
 const COSTARD_CH5 = ["Ma cote a pris quarante pour cent dans la vue, je fais comment, moi, je suis cadre."];
 
 /* ---------- Au volant ---------- */
@@ -409,7 +409,7 @@ export const MERCURE = {
     "C'est une réquisition. Va te plaindre au Conseil."
   ],
   ecrase: ["Merde.", "Il sortait d'où, lui ?", "Pardon. Pardon...", "Putain, je l'avais pas vu.", "Lève-toi. Allez, lève-toi.", "Non, non, non.", "J'ai pas le temps. J'ai pas le temps."],
-  menace: ["Ils sortent les grosses voitures.", "Là, c'est chaud.", "Bon. On court.", "Tout le CAC 40 pour moi tout seul ?", "Ok. Respire.", "Ils lâchent rien, ces enfoirés."],
+  menace: ["Ils sortent les grosses voitures.", "Là, c'est chaud.", "Bon. On court.", "Tout le CAC 40 pour moi tout seul ?", "Ok. Tranquille. Tranquille.", "Ils lâchent rien, ces enfoirés."],
   perdu: ["Lâchés.", "C'est bon. Respire.", "Personne. Enfin.", "Plus rien dans le rétro.", "On rentre. Doucement."],
   degats: ["Putain.", "Aïe.", "Ah, l'enfoiré.", "Ça pique.", "C'est rien. C'est rien.", "Mon épaule, putain."]
 };

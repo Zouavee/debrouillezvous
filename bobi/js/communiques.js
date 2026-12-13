@@ -73,7 +73,7 @@ groupe(toujours, null, [
   ['Banque du Sablier', 'Épargne', 'Livret Sablier : votre argent travaille pendant que vous dormez. Rémunération : 0,1 % par an. Frais de tenue de compte : 0,3 % par an.'],
   ['Banque du Sablier', 'Conditions générales', 'Nos conditions générales évoluent. En continuant à respirer à Tours, vous les acceptez.'],
   ['Banque du Sablier', 'Sécurité', 'La Banque du Sablier ne vous demandera jamais votre code confidentiel. Elle l\'a déjà.'],
-  ['Clinique du Rebond', 'Prévention', 'L\'hiver arrive. Pensez au vaccin, disponible à partir de 650 de cote. En dessous, pensez à l\'hiver.'],
+  ['Clinique du Rebond', 'Prévention', 'Les nuits de mars restent froides. Pensez au vaccin, disponible à partir de 650 de cote. En dessous, pensez aux couvertures.'],
   ['Clinique du Rebond', 'Votre santé', 'Vos urgences sont importantes pour nous. Elles sont traitées dans l\'ordre de votre cote. Votre temps d\'attente estimé : non communiqué.'],
   ['Clinique du Rebond', 'Information patients', 'Les chambres individuelles sont facturées à l\'heure. Les chambres doubles aussi, mais par patient.'],
   ['Clinique du Rebond', 'Rappel de rendez-vous', 'Votre rendez-vous de mars a été reporté : votre cote ne permettait pas mars. Nous vous proposons novembre.'],
@@ -131,10 +131,10 @@ groupe(() => fait('odile'), 'odile', [
   ['Prébendes Patrimoine', 'Travaux', 'L\'ascenseur de la tour 4 sera réparé quand la cote de l\'immeuble le justifiera. Il est en panne depuis 2019. Nous suivons le dossier.']
 ], H1);
 groupe(() => fait('dividende'), 'dividende', [
-  ['Le Conseil', 'Démenti', 'Aucune liste de « positions à solder » n\'a été dérobée aux Halles. Le Conseil rappelle que cette liste n\'existe pas. Une plainte a été déposée.']
+  ['Le Conseil', 'Démenti', 'Aucune liste d\'« optimisations de l\'occupation » n\'a été dérobée aux Halles. Le Conseil rappelle que cette liste n\'existe pas. Une plainte a été déposée.']
 ], H1);
 groupe(() => fait('canape'), 'canape', [
-  ['Indice', 'Anomalie météo', 'La nuit sèche d\'hier était une anomalie. Les prévisions reprennent leur cours normal ce soir : pluie. Nous vous prions d\'excuser la gêne occasionnée.']
+  ['Indice', 'Anomalie météo', 'La nuit sèche que vous avez constatée était une anomalie. Les prévisions reprennent leur cours normal : pluie. Nous vous prions d\'excuser la gêne occasionnée.']
 ], H1);
 groupe(() => fait('depanneuse'), 'depanneuse', [
   ['Fourrière Privée Indice', 'Avis', 'Des véhicules ont quitté le dépôt sans bon de sortie. La direction évoque un phénomène météorologique et renforce la surveillance du parking.'],
@@ -144,7 +144,7 @@ groupe(() => fait('mainInvisible'), 'mainInvisible', [
   ['Tours Performance', 'Modernisation', 'Les dernières cabines publiques seront démontées : elles servent à moins de 0,2 % des habitants solvables. Les autres utilisateurs ne sont pas comptés.']
 ], H1);
 groupe(() => C().sablier === 'tue', 'liquidation', [
-  ['Banque du Sablier', 'Communiqué', 'La Banque du Sablier a la tristesse d\'annoncer le départ non anticipé de son directeur, M. Montaigu-Sablier. Les échéances de ses clients restent inchangées.'],
+  ['Banque du Sablier', 'Communiqué', 'La Banque du Sablier a la tristesse d\'annoncer le départ non anticipé de son président, M. Montaigu-Sablier. Les échéances de ses clients restent inchangées.'],
   ['Registre de solvabilité citoyenne', 'Mouvement', 'La cote de M. Montaigu-Sablier est maintenue à titre posthume. Elle reste supérieure à celle de la plupart des vivants.']
 ], H1);
 groupe(() => C().sablier === 'tue' && fait('assemblee'), null, [
@@ -154,13 +154,13 @@ groupe(() => fait('liquidation') && C().sablier !== 'tue', 'liquidation', [
   ['Banque du Sablier', 'Communiqué', 'M. Montaigu-Sablier quitte la direction pour raisons personnelles. La banque lui souhaite le meilleur, dans la limite de sa cote.']
 ], H1);
 groupe(() => C().sablier === 'paye' && fait('quinze'), null, [
-  ['Registre de solvabilité citoyenne', 'Mouvement', 'M. Montaigu-Sablier, ancien directeur de banque, passe sous le seuil de 300. Le Conseil salue un système qui ne fait pas d\'exception.']
+  ['Registre de solvabilité citoyenne', 'Mouvement', 'M. Montaigu-Sablier, ancien président de la Banque du Sablier, passe sous le seuil de 300. Le Conseil salue un système qui ne fait pas d\'exception.']
 ], H1);
 groupe(ciel, 'assemblee', [
-  ['Ciel Couvert', 'Programme reconduit', 'Le programme Ciel Couvert est reconduit pour trois ans. Il pleuvra donc, pour raisons climatiques.'],
+  ['Ciel Couvert', 'Programme reconduit', 'Le programme Ciel Couvert est reconduit pour un an. Il pleuvra donc, pour raisons climatiques.'],
   ['Ciel Couvert', 'Votre soirée', 'Ciel Couvert vous souhaite une bonne soirée chez vous. Une pluie fine est prévue de 22 h à 6 h, puis une pluie moins fine.'],
   ['Ciel Couvert', 'Questionnaire', 'Avez-vous renoncé à sortir ce soir à cause de la pluie ? Oui : merci. Non : merci de préciser votre adresse.'],
-  ['Ciel Couvert', 'Bilan', 'Depuis le lancement du programme : 23 % de rassemblements en moins, 11 % de consommation à domicile en plus. Les nuages ont atteint leurs objectifs.'],
+  ['Ciel Couvert', 'Bilan', 'Bilan de l\'année : 297 nuits de pluie sur l\'agglomération, aucune réclamation recevable. Les nuages ont atteint leurs objectifs.'],
   ['Ciel Couvert', 'Météo', 'Prévisions de la semaine : pluie, pluie, pluie, pluie, pluie, pluie, pluie. Une éclaircie est à l\'étude pour le jour de la fête des mères.']
 ], H1);
 groupe(() => ciel() && C().cielCouvert, 'assemblee', [
@@ -193,7 +193,7 @@ groupe(() => fait('deuxCerveaux'), 'deuxCerveaux', [
 groupe(() => fait('contreMarche'), 'contreMarche', [
   ['CAC 40', 'Avis au public', 'Une prime est attachée à l\'actif Mercure, ancien président de l\'association DBV. Tout signalement vérifié sera rémunéré. Ne pas tenter de négocier avec l\'actif.'],
   ['Le Marché', 'Cotation', 'L\'actif Mercure reste suspendu de cotation. Il est déconseillé de lui parler, de le transporter ou de lui louer une chambre.'],
-  ['Radio Dividende', 'Flash', 'L\'offre publique sur l\'actif Mercure a été retirée faute de preneur. Le titre est jugé difficile à saisir.']
+  ['Radio Dividende', 'Flash', 'Malgré une prime de deux cent cinquante mille euros, l\'actif Mercure n\'a pas été livré. Les analystes jugent le titre difficile à saisir.']
 ], H1);
 groupe(() => C().president === 'ecoute', 'conseil', [
   ['Service Conformité', 'Bureau 15', 'Le Bureau 15 de la Direction de la Conformité reste à pourvoir. Le candidat pressenti a pris la carte. Nous attendons son appel.']
@@ -216,7 +216,7 @@ groupe(() => C().sacha === 'tue', 'trahison', [
   ['Tours Performance', 'Recrutement', 'La présidence recrute un chauffeur. Cote minimale exigée : 600. Discrétion, ponctualité, aucune attache dans les quartiers.']
 ], H1);
 groupe(() => C().sacha === 'parti', 'trahison', [
-  ['Registre de solvabilité citoyenne', 'Mouvement', 'Deux habitants de la tour 4 ont quitté Tours sans préavis, avec des plantes vertes. Le Registre étudie s\'il s\'agit d\'une sortie d\'actifs.']
+  ['Registre de solvabilité citoyenne', 'Mouvement', 'Deux habitants de la tour 4 ont quitté Tours sans préavis, en laissant leurs plantes vertes sur le palier. Le Registre étudie s\'il s\'agit d\'une sortie d\'actifs.']
 ], H1);
 groupe(() => C().sacha === 'epargne', 'trahison', [
   ['Tours Performance', 'Information', 'Un chauffeur de la présidence a rendu les clés de sa voiture de fonction. Il roule désormais en voiture d\'occasion. Le Conseil respecte ce choix.']
@@ -235,13 +235,13 @@ groupe(() => C().liquidateur === 'dialyse', 'liquidateur', [
 ], H1);
 // les deuils restent des deuils : l'institution n'y met que sa froideur
 groupe(() => !!C().mortarchitecte, 'personne', [
-  ['Registre de solvabilité citoyenne', 'Clôture de compte', 'Le compte de M. Bastien Roy, 55 ans, est clôturé. Solde : 0. Cote : sans objet. Le Registre remercie M. Roy pour sa contribution.']
+  ['Registre de solvabilité citoyenne', 'Clôture de compte', 'Le compte n° 0001 est clôturé. Titulaire : non renseigné. Solde : 0. Cote : sans objet. Le Registre remercie le titulaire pour sa contribution à la conception du Registre.']
 ], H1);
 groupe(() => !!C().mortivanka, 'personne', [
   ['Fourrière Privée Indice', 'Information interne', 'Le poste de chauffeuse de nuit de Mme Petrova est à pourvoir. Ses heures supplémentaires seront versées à sa succession, après vérification.']
 ], H1);
 groupe(() => !!C().odileInternee, 'personne', [
-  ['Centre Article 12', 'Admission', 'Une nouvelle résidente a été admise pour fragilité administrative. Les visites sont possibles sur rendez-vous, pour les visiteurs dont la cote dépasse 500.']
+  ['Centre Article 12', 'Admission', 'Une nouvelle résidente a été admise pour fragilité administrative. Les visites ne sont pas prévues. Les familles peuvent écrire à l\'adresse dédiée : un accusé de réception leur est garanti.']
 ], H1);
 groupe(() => fait('ennemi'), 'ennemi', [
   ['Le Conseil', 'Démenti', 'Le convoi du Président a été attaqué avenue de Grammont. Le Conseil dément le vol d\'une clé : le Marché n\'a pas de clé, il est ouvert à tous.']
@@ -254,7 +254,7 @@ groupe(() => fait('blackMonday'), 'blackMonday', [
   ['Tours Performance', 'Phénomène', 'Des parapluies ont été ouverts sous un ciel sec, place Plumereau. L\'usage d\'un parapluie hors de la pluie peut être assimilé à un rassemblement.']
 ], H1);
 groupe(() => fait('retournement'), 'retournement', [
-  ['Indice', 'Fermeture exceptionnelle', 'La Tour Indice sera fermée au public cette nuit pour un exercice de sécurité. Les habitants sont invités à rester chez eux. Il pleuvra.']
+  ['Indice', 'Fermeture exceptionnelle', 'La Tour Indice est fermée au public jusqu\'à nouvel ordre pour un exercice de sécurité. Les habitants sont invités à rester chez eux. Il pleuvra.']
 ], H1);
 
 /* ---------- Ce que fait Mercure, vu d'en haut ---------- */
@@ -353,7 +353,7 @@ groupe(() => true, 'course', [
 ], { poids: 0.2 });
 // le bonsoir de la ville : seulement en début de nuit
 groupe(() => heureNuit() < 23.5, 'nuit', [
-  ['Tours Performance', 'Bonsoir', 'Il est 22 h. Tours Performance vous souhaite une nuit sereine et productive. Les commerces de nuit sont ouverts, profitez-en.'],
+  ['Tours Performance', 'Bonsoir', 'La nuit commence. Tours Performance vous souhaite une nuit sereine et productive. Les commerces de nuit sont ouverts, profitez-en.'],
   ['Le Marché', 'Nouvelle nuit', () => 'Nuit ' + ETAT.jour + '. Votre cote a été recalculée pendant votre sommeil. Si vous n\'avez pas dormi, elle a été recalculée quand même.']
 ], { poids: 0.4 });
 
@@ -424,7 +424,7 @@ groupe(fin('krach'), null, [
 ], FIN);
 groupe(fin('rachat'), null, [
   ['Tours Performance', 'Pour le Président', 'Monsieur le Président, voici vos indicateurs de la nuit : livraisons en hausse, rassemblements en baisse, pluie à 100 %. Rien à signaler.'],
-  ['Le Marché', 'Note confidentielle', 'Monsieur le Président, votre cote est de 1 000. Celle de votre mère aussi. Elle n\'a pas répondu à votre message.'],
+  ['Le Marché', 'Note confidentielle', 'Monsieur le Président, votre cote est de 998. Celle de votre mère est de 1 000. Elle n\'a pas répondu à votre message.'],
   ['Ciel Couvert', 'Validation requise', 'Monsieur le Président, la pluie de demain attend votre validation. Sans réponse avant 4 h 15, elle sera validée automatiquement.'],
   ['Service Conformité', 'Bureau 15', 'Le Bureau 15 vous transmet la liste des optimisations de la semaine. Elle est prête à signer. Votre signature tremble, nous l\'avons numérisée.'],
   ['Banque du Sablier', 'Statut Privilège', 'Monsieur le Président, votre conseiller dédié vous attend. Il était déjà celui de votre prédécesseur. Il sait s\'adapter.'],

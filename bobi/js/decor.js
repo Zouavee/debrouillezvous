@@ -184,6 +184,15 @@ export function dessinerHauts(bx, ex) {
     bx.fillStyle = '#0d0e10'; bx.fillRect(-3, -3, 6, 6);
     bx.fillStyle = '#45474c'; for (const [dx, dy] of [[-5, -5], [5, -5], [-5, 5], [5, 5]]) { bx.fillRect(dx - 2, dy, 4, 1); }
     bx.restore();
+    // un contrôle de cote : le drone tient sa cible dans un faisceau
+    if (p.scan) {
+      const c = p.scan, a = 0.16 + 0.08 * Math.sin(t * 18);
+      ex.fillStyle = `rgba(235,232,225,${a})`;
+      ex.beginPath(); ex.moveTo(p.x - 1.5, p.y); ex.lineTo(c.x - 9, c.y + 2); ex.lineTo(c.x + 9, c.y + 2); ex.lineTo(p.x + 1.5, p.y); ex.closePath(); ex.fill();
+      ex.strokeStyle = `rgba(61,255,107,${0.5 + 0.4 * Math.sin(t * 9)})`; ex.lineWidth = 0.8;
+      ex.beginPath(); ex.ellipse(c.x, c.y + 2, 10, 4, 0, 0, 7); ex.stroke();
+      const yb = c.y - 6 + ((t * 14) % 12); ex.fillStyle = 'rgba(61,255,107,.7)'; ex.fillRect(c.x - 7, yb, 14, 1);
+    }
     ex.fillStyle = Math.floor(t * 6) % 2 ? '#3dff6b' : '#0b2a15'; ex.fillRect(Math.round(p.x), Math.round(p.y), 1, 1);
   }
   // le chevron au-dessus des objectifs

@@ -26,7 +26,13 @@ export let ETAT = etatNeuf();
 export function charger() {
   try {
     const d = JSON.parse(localStorage.getItem(CLE) || 'null');
-    if (d && d.version === 1) { ETAT = Object.assign(etatNeuf(), d); return true; }
+    if (d && d.version === 1) {
+      ETAT = Object.assign(etatNeuf(), d);
+      // anciennes clés de choix (l'Architecte n'a plus de nom, même dans le code)
+      const c = ETAT.choix;
+      for (const a of Object.keys(c)) if (/^aveuB/.test(a)) { const b = /Avant$/.test(a) ? 'aveuArchiAvant' : 'aveuArchi'; if (!(b in c)) c[b] = c[a]; delete c[a]; }
+      return true;
+    }
   } catch (e) {}
   return false;
 }

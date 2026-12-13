@@ -18,6 +18,7 @@ import * as histoire from './histoire.js';
 import { majVie, brancher as brancherVie } from './vie.js';
 import { majEvenements, brancher as brancherEvenements } from './evenements.js';
 import { majQuartier, brancher as brancherQuartier } from './quartier.js';
+import { majCote, facteurAmende, palier as palierCote } from './cote.js';
 import { majLieux, brancher as brancherLieux } from './lieux.js';
 import { majCourse, annulerCourse } from './courses.js';
 import { majProgression } from './progression.js';
@@ -51,6 +52,7 @@ function demarrer() {
     if (JEU.etat !== 'jeu') return;
     isoler('evenements', () => majEvenements(dt, mis));
     isoler('quartier', () => majQuartier(dt, mis));
+    isoler('cote', () => majCote(dt, mis));
     isoler('lieux', () => majLieux(dt, mis));
     isoler('courses', () => majCourse(dt));
     isoler('progression', () => majProgression(dt, mis));
@@ -320,7 +322,7 @@ bus.on('mort', ({ victime }) => {
     $('mTitre').textContent = 'Liquidé';
     $('mTexte').textContent = enMission
       ? MORT.mission[Math.floor(H() * MORT.mission.length)]
-      : MORT.libre[Math.floor(H() * MORT.libre.length)];
+      : (MORT_COTE[palierCote().cle] || MORT.libre)[Math.floor(H() * (MORT_COTE[palierCote().cle] || MORT.libre).length)];
     $('ecranMort').hidden = false;
     differer(2.6, () => {
       if (M.joueur !== j) return;
@@ -329,6 +331,13 @@ bus.on('mort', ({ victime }) => {
     });
   });
 });
+// hors mission, la Clinique du Rebond lit le poignet avant de toucher le corps
+const MORT_COTE = {
+  solde: ['La Clinique du Rebond a scanné ton poignet et refermé la porte du camion. Soldé : pas de prise en charge. Tu t\'es relevé tout seul, un peu plus tôt, un peu plus loin.', 'L\'ambulance a ralenti, lu ta cote, et accéléré. Tu t\'es réveillé tout seul sur le trottoir, un peu plus tôt dans la nuit.'],
+  ordinaire: ['Clinique du Rebond, liste d\'attente : six heures. Tu ne les as pas attendues. Tu te relèves un peu plus tôt, un peu plus loin.'],
+  solvable: ['La Clinique du Rebond t\'a pris en charge en neuf minutes. Chambre seule, télé, excuses du chirurgien. Tu repars d\'un peu plus tôt, recousu.'],
+  premium: ['Trois ambulances se sont disputé ton corps. La gagnante t\'a recousu dans une chambre avec vue sur la Loire. Tu repars d\'un peu plus tôt. On t\'a offert un peignoir.']
+};
 const MORT = {
   mission: [
     'On rembobine. Armes, argent, munitions : tout est comme avant. Toi aussi, à peu près.',
@@ -352,12 +361,15 @@ bus.on('arrete', () => {
   ctrl.actif = false;
   audio.son('arrete');
   const enMission = histoire.gelerMission();
-  const amende = enMission ? 0 : Math.max(200, Math.round(ETAT.argent * 0.15));
+  const amende = enMission ? 0 : Math.round(Math.max(200, Math.round(ETAT.argent * 0.15)) * facteurAmende());
   $('mTitre').textContent = 'Saisi';
   const saisie = enMission ? [
     'Garde à vue, quarante minutes. L\'avocat de l\'Architecte a trouvé un vice de forme. On reprend au dernier point.',
     'Garde à vue. Le procès-verbal a été rédigé sur le mauvais formulaire. Libéré pour vice de forme : reprise au dernier point.',
     'Contrôle de solvabilité, une heure dans une berline noire. Le logiciel a planté avant la fin. Reprise au dernier point.'
+  ] : amende === 0 ? [
+    'Garde à vue de onze minutes. Le commissaire a lu ta cote, s\'est levé et t\'a raccompagné à la porte. Classement sans suite, avec ses excuses.',
+    'Le juge a regardé ta cote, puis ta montre. « Un malentendu. » Tu ressors par la grande porte du palais de justice. Personne ne te fouille.'
   ] : [
     'Mise en examen pour trouble à l\'ordre financier. Amende : ' + amende + ' €. Le juge a rigolé. Tes armes, on te les rend : elles sont déclarées au nom d\'une société écran.',
     'Comparution immédiate au tribunal de commerce. Amende : ' + amende + ' €, prélevée à la source. Le greffier t\'a remercié pour ta contribution. Tu ressors par le palais de justice.',
@@ -408,7 +420,10 @@ bus.on('filature', () => notifier('Sous surveillance', [
   'Une berline de la Conformité roule dans ton sillage, à distance réglementaire. Change de rue, change de tenue, ou passe à la Laverie.',
   'Phares dans le rétro, toujours les mêmes. La Conformité ne te poursuit pas. Elle t\'accompagne.'
 ][Math.floor(H() * 3)]));
-bus.on('menaceZero', () => { if (JEU.etat === 'jeu' && H() < 0.6) bulle(M.joueur, MERCURE.perdu[Math.floor(H() * MERCURE.perdu.length)]); });
+// « C'est bon. Respire. » : seulement quand il y avait vraiment quelqu'un à semer (pas au chargement de la partie)
+let poursuiviAvant = false;
+bus.on('menaceMonte', () => { poursuiviAvant = true; });
+bus.on('menaceZero', () => { if (poursuiviAvant && JEU.etat === 'jeu' && H() < 0.6) bulle(M.joueur, MERCURE.perdu[Math.floor(H() * MERCURE.perdu.length)]); poursuiviAvant = false; });
 
 /* ---------- Pour les essais ---------- */
 if (/[?&](dev|essai|debug)\b/.test(location.search)) {

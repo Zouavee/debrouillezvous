@@ -15,6 +15,7 @@ import { jouerBillard } from './billard.js';
 import { jouerArcade } from './arcade.js';
 import { COURSES, lancerCourse, courseEnCours } from './courses.js';
 import { debloque } from './deblocages.js';
+import { refuse as portiqueRefuse, cote as coteJoueur } from './cote.js';
 
 const crochets = { parler: () => {}, differer: null, ecranMini: () => {} };
 export function brancher(o) { Object.assign(crochets, o); }
@@ -66,6 +67,9 @@ export function optionsLieu(role, b, p, { acheter, soin }) {
     o.push({ t: 'Danser jusqu\'à ce que ça passe (une heure passe)', effet: () => { passer(1); j.pv = Math.min(j.pvMax, j.pv + 10); notifier('Le Krach', choisir(['Une heure de basse dans la poitrine. Personne ne te regarde. C\'est le meilleur endroit de Tours pour disparaître.', 'Tu danses mal. Tout le monde danse mal. Personne ne note.', 'Sous les stroboscopes, les cotes ne s\'affichent pas. Les gens ont l\'air de gens.', 'Un type en costume pleure sur la piste en dansant. Personne ne lui demande rien. Il a l\'air d\'aller mieux, après.', 'Une fille te crie dans l\'oreille qu\'elle a été virée ce matin. Elle a l\'air ravie. Vous dansez jusqu\'à ce que la chanson change.']), { duree: 6000 }); } });
   }
   if (role === 'videur') {
+    // le portique a déjà répondu : le videur ne vend pas une entrée que la machine refuse
+    const seuil = portiqueRefuse(b, j);
+    if (seuil) { o.push({ t: 'Partir. Le portique veut ' + seuil + ', tu as ' + coteJoueur() + '.', effet: () => {} }); return o; }
     if (M.boiteNuit === ETAT.jour) o.push({ t: 'Entrer', effet: () => {} });
     else {
       const gratuit = ETAT.tenue === 'costume' || ETAT.relations.ivanka >= 60 && ivanka;
@@ -125,7 +129,7 @@ export const PAROLES_ROLES = {
       'Je fais videur la nuit et je garde des enfants le dimanche. Les enfants, c\'est plus dur. Ils négocient mieux.',
       'Tu as l\'air d\'un mec qui va me poser un problème. Pose-le pas ce soir, j\'ai mal au dos.'
     ];
-    if (fait('depanneuse')) l.push('La fille de la fourrière, Ivanka, elle entre gratis. Elle m\'a sorti ma bagnole des griffes d\'un huissier. Je l\'oublierai pas.');
+    if (fait('depanneuse')) l.push('La fille de la fourrière, Ivanka. Elle m\'a sorti ma bagnole des griffes d\'un huissier. Je l\'oublierai pas.');
     return l;
   },
   get fripier() {
@@ -268,31 +272,31 @@ function infos() {
     'Cité Rabelais : l\'ascenseur de la tour 4 sera réparé « quand la cote de l\'immeuble le justifiera ». Il est en panne depuis 2019.',
     'Cité Rabelais : Indice procède à des coupures d\'électricité préventives dans les logements sous le seuil. Les bougies restent en vente libre.');
   si(fait('dividende'),
-    'Vol aux Halles : une liste de « positions à solder » aurait disparu. Le Conseil dément l\'existence de la liste, et de sa disparition.',
+    'Vol aux Halles : une liste d\'« optimisations de l\'occupation » aurait disparu. Le Conseil dément l\'existence de la liste, et de sa disparition.',
     'Les Halles : un document de travail du Conseil aurait été dérobé. Le Conseil précise que ce document n\'existe pas, et qu\'une plainte a été déposée.');
-  si(fait('canape'), 'Nuit sèche sur Tours, la première depuis des mois. Les services météo d\'Indice parlent d\'une anomalie. La pluie reprendra ce soir, à l\'heure prévue.');
+  si(fait('canape'), 'Nuit sèche sur Tours. Les services météo d\'Indice parlent d\'une anomalie. La pluie reprendra à l\'heure prévue.');
   si(fait('depanneuse'),
     'La Fourrière Privée Indice signale des « véhicules évaporés ». La direction évoque un phénomène météorologique.',
     'Fourrière Privée Indice : des véhicules saisis ont quitté le dépôt sans bon de sortie. La direction évoque la météo et renforce la surveillance du parking.');
   si(fait('mainInvisible'), 'Les dernières cabines publiques de Tours seront démontées. Elles servent à moins de 0,2 % des habitants solvables. Les autres utilisateurs ne sont pas comptés.');
   si(c.sablier === 'tue',
-    'Le directeur de la Banque du Sablier retrouvé mort. Sa cote a été maintenue à titre posthume.',
-    'La Banque du Sablier annonce le départ non anticipé de son directeur, M. Montaigu-Sablier. Les échéances de ses clients restent inchangées.');
+    'Le président de la Banque du Sablier retrouvé mort. Sa cote a été maintenue à titre posthume.',
+    'La Banque du Sablier annonce le départ non anticipé de son président, M. Montaigu-Sablier. Les échéances de ses clients restent inchangées.');
   si(fait('liquidation') && c.sablier !== 'tue',
-    'Le directeur de la Banque du Sablier introuvable. Des témoins l\'auraient vu à la gare, avec une valise et un sourire.',
+    'Le président de la Banque du Sablier introuvable. Des témoins l\'auraient vu à la gare, avec une valise et un sourire.',
     'M. Montaigu-Sablier quitte la direction de la Banque du Sablier pour raisons personnelles. La banque lui souhaite le meilleur, dans la limite de sa cote.');
   si(fait('assemblee'),
     'Assemblée générale du Conseil : le programme Ciel Couvert est reconduit « pour raisons climatiques ». Météo de la semaine : pluie.',
-    'Ciel Couvert reconduit pour trois ans. Le Conseil assure que la pluie n\'a « aucun lien avec les rassemblements, qui ont baissé de 23 % ».');
+    'Ciel Couvert reconduit pour un an. Le Conseil assure que la pluie n\'a « aucun lien avec l\'agenda social de la ville ».');
   si(fait('assemblee') && c.cielCouvert, 'Le secrétariat du Conseil signale la disparition d\'un dossier gris « sans importance ». Une récompense importante est offerte.');
   si(c.odile === 'rachetee',
     'Une habitante de la cité Rabelais rachète sa cote in extremis. Tours Performance y voit « la preuve que le système marche ».',
-    'Une habitante de la tour 4 rachète sa cote la veille de son expulsion. Son dossier est réactivé et fera l\'objet d\'un suivi attentif.');
+    'Une habitante de la tour 4 rachète sa cote le matin même de son expulsion. Son dossier est réactivé et fera l\'objet d\'un suivi attentif.');
   si(c.odile === 'combat',
     'Expulsion mouvementée cité Rabelais : un huissier légèrement blessé, un serrurier en arrêt maladie.',
     'Tour 4 : l\'optimisation d\'un logement a été perturbée par un homme armé. La procédure reprendra dès que le serrurier ira mieux.');
   si(c.odile === 'cachee',
-    'Une locataire de la tour 4 introuvable le jour de son expulsion. L\'appartement a été réattribué dans l\'heure.',
+    'Une locataire de la tour 4 introuvable le jour de son expulsion. L\'appartement a été remis en location dans l\'heure.',
     'Une locataire de la tour 4 ne s\'est pas présentée à son expulsion. Le Conseil rappelle que l\'absence ne suspend pas la procédure. Elle la simplifie.');
   si(c.odile === 'foyer', 'Le foyer Article 12 accueille de nouveaux résidents. Chambres partagées, repas à 18 h, extinction à 21 h, documentaires animaliers le jeudi.');
   si(fait('tooBig'),
@@ -312,7 +316,7 @@ function infos() {
     'Clinique du Rebond : un patient de la chambre 15 est sorti contre avis médical. Sa perfusion a été retrouvée sur le lit, débranchée, payée.',
     'Clinique du Rebond : la facture d\'un patient sorti contre avis médical reste due. Elle comprend la perfusion, débranchée mais consommée.');
   si(c.sacha === 'tue', 'Un chauffeur de la présidence retrouvé mort cité Rabelais. Sa mère n\'a pas répondu aux journalistes. Ni à personne.');
-  si(c.sacha === 'parti', 'Un chauffeur de la présidence a démissionné. Il serait parti vers le sud, avec sa mère et des plantes vertes.');
+  si(c.sacha === 'parti', 'Un chauffeur de la présidence a démissionné. Il serait parti vers le sud avec sa mère. Leurs plantes vertes sont restées sur le palier.');
   si(c.sacha === 'epargne', 'Un chauffeur de la présidence a rendu les clés de sa voiture de fonction. Il roule désormais en occasion. Le Conseil respecte ce choix.');
   si(c.liquidateur === 'tue',
     'Marc Vautrin, cadre du service Conformité, retrouvé mort. Le Conseil annonce son remplacement par trois drones et une application.',
@@ -321,14 +325,14 @@ function infos() {
   si(c.liquidateur === 'epargne',
     'Le service Conformité perd un agent « parti sans préavis ». Ses drones, eux, sont restés.',
     'Service Conformité : M. Vautrin ne fait plus partie des effectifs. Sa mutuelle non plus. Le service lui souhaite bonne chance dans ses projets.');
-  si(c.mortarchitecte, 'Garage 15 : Bastien Roy, ancien ingénieur, a été retrouvé mort. Il avait cinquante-cinq ans. Le Conseil n\'a pas souhaité commenter.');
-  si(c.mortivanka, 'Quai de la Loire : une dépanneuse de la Fourrière Indice retrouvée vide. Sa conductrice, Ivanka Petrova, trente et un ans, est morte. Sa grand-mère n\'a pas souhaité parler.');
-  si(c.odileInternee, 'Centre Article 12 : une résidente de soixante-deux ans admise pour « fragilité administrative ». Les visites sont possibles sur rendez-vous.');
+  si(c.mortarchitecte, 'Quai de la Loire : le corps d\'un ancien ingénieur, connu dans le quartier sous le nom de « l\'Architecte », a été repêché. Son identité n\'a pas pu être établie : il n\'apparaît dans aucun registre. Le Conseil n\'a pas souhaité commenter.');
+  si(c.mortivanka, 'Les Prébendes : une dépanneuse de la Fourrière Indice garée en double file depuis deux jours. Sa conductrice, Ivanka Petrova, trente et un ans, est morte. Sa grand-mère n\'a pas souhaité parler.');
+  si(c.odileInternee, 'Centre Article 12 : une résidente de soixante-deux ans admise pour « fragilité administrative ». Les familles peuvent écrire à l\'adresse dédiée.');
   si(fait('ennemi'), 'Le convoi du Président attaqué avenue de Grammont. Le Conseil dément la perte d\'une clé : « Le Marché n\'a pas de clé. Il est ouvert à tous. »');
   si(fait('blackMonday'),
     'La cote moyenne de Tours a perdu 40 % en une nuit. Le Conseil recommande de « ne pas paniquer, sauf en dessous de 300 ».',
     'Panne du Marché : les distributeurs délivrent des billets au hasard. La Banque du Sablier demande de rapporter les sommes perçues par erreur.');
-  si(fait('retournement'), 'La Tour Indice sera fermée au public cette nuit pour un exercice de sécurité. Les habitants sont priés de rester chez eux. Il pleuvra.');
+  si(fait('retournement'), 'La Tour Indice est fermée au public jusqu\'à nouvel ordre pour un exercice de sécurité. Les habitants sont priés de rester chez eux. Il pleuvra.');
   si(ETAT.fin === 'article15' || ETAT.fin === 'aube',
     'Tours vit sans cote depuis plusieurs nuits. Aucune hausse de la délinquance n\'a été constatée. Le Conseil enquête sur cette anomalie.',
     'Il ne pleut plus sur Tours. Le Conseil rappelle que la météo relève de sa compétence, et qu\'il n\'a rien autorisé.');
@@ -415,7 +419,7 @@ function diner() {
   }
   if (c.aveuIvanka === 'dit') tables.push([['ivanka', 'Depuis la voiture, je te regarde manger autrement. Comme quelqu\'un qui a vendu quelque chose et qui mange quand même. Moi aussi je mange quand même. C\'est ça qui m\'énerve.']]);
   if (c.vivreIvanka && !fin) tables.push([['ivanka', 'On aurait pu manger à la maison. Baba va être vexée. Tu lui diras que c\'était mon idée. Elle te croira pas.'], ['mercure', 'C\'était ton idée.'], ['ivanka', 'Justement. Elle croira jamais ça.']]);
-  if ((ETAT.conscience.civils || 0) > 3) tables.push([['?', 'À la table d\'à côté, un homme reconnaît ta capuche et demande l\'addition. Ivanka coupe sa viande sans lever les yeux.'], ['ivanka', 'Tu vois ? Les gens partent quand t\'arrives. Moi je reste. Je sais pas encore si c\'est du courage ou de la connerie.']]);
+  if ((ETAT.conscience.civils || 0) > 3) tables.push([['?', 'À la table d\'à côté, un homme te reconnaît et demande l\'addition. Ivanka coupe sa viande sans lever les yeux.'], ['ivanka', 'Tu vois ? Les gens partent quand t\'arrives. Moi je reste. Je sais pas encore si c\'est du courage ou de la connerie.']]);
   const l = choisir(tables);
   relation('ivanka', 4);
   crochets.differer ? crochets.differer(0.3, () => crochets.parler(l, { sansBandes: true })) : crochets.parler(l, { sansBandes: true });
@@ -529,7 +533,7 @@ function parlerDistribution() {
   const options = [];
   if (nuits.colis !== ETAT.jour) options.push({ t: 'Faire la queue pour un colis (une heure passe).', effet: () => { nuits.colis = ETAT.jour; passer(1); j.pv = Math.min(j.pvMax, j.pv + 25); }, suite: [['?', choisir(['Une heure de file sous la pluie. Personne ne double. Un sac en papier : des pâtes, deux conserves, une pomme, un yaourt qui périme demain.', 'Une heure de file. Devant toi, une femme en tenue d\'aide-soignante s\'endort debout. Derrière, un gamin compte les gens à voix basse. Un sac : du riz, du lait, une boîte de sardines.'])], ['Fatou', riche ? 'T\'as une montre à trois cents euros et tu fais la queue. Je te juge pas. Si, un peu. Mais ici on demande pas la cote. C\'est la seule adresse de Tours où on la demande pas.' : choisir(['Ici on demande pas la cote. C\'est la seule adresse de Tours où on la demande pas. Reviens quand tu veux.', 'Tiens. Prends deux yaourts, ils périment demain, demain c\'est la poubelle. Et me remercie pas, ça me met en retard.'])]] });
   if (ETAT.argent >= 50) options.push({ t: 'Donner 50 € à l\'association.', effet: () => { payer(50); ETAT.conscience.aumones++; if (M.persos.some((p) => p.type === 'ivanka' && p.compagnon && !p.mort)) relation('ivanka', 2); }, suite: [['Fatou', choisir(['Cinquante euros, c\'est vingt colis. Je l\'écris dans le cahier. Le vrai cahier, à la main. Pas le leur.', 'Merci. Je te demande pas d\'où il vient. Ici l\'argent, on lui demande rien, on le transforme en pâtes.', 'Je mets « anonyme » dans le cahier. Tout le monde est anonyme, dans le cahier. C\'est le seul endroit de Tours où on a pas de numéro.'])]] });
-  if (nuits.aide !== ETAT.jour) options.push({ t: 'Aider à distribuer (une heure passe).', effet: () => { nuits.aide = ETAT.jour; passer(1); ETAT.conscience.aumones++; ETAT.benevolat = (ETAT.benevolat || 0) + 1; if (M.persos.some((p) => p.type === 'ivanka' && p.compagnon && !p.mort)) relation('ivanka', 3); }, suite: () => (ETAT.benevolat || 0) <= 1
+  if (nuits.aide !== ETAT.jour) options.push({ t: 'Aider à distribuer (une heure passe).', effet: () => { nuits.aide = ETAT.jour; bus.emit('cote', { n: -6, motif: 'Aide alimentaire non conventionnée' }); passer(1); ETAT.conscience.aumones++; ETAT.benevolat = (ETAT.benevolat || 0) + 1; if (M.persos.some((p) => p.type === 'ivanka' && p.compagnon && !p.mort)) relation('ivanka', 3); }, suite: () => (ETAT.benevolat || 0) <= 1
     ? [['?', 'Une heure à tendre des sacs. Des mains froides, des mercis qu\'on ne finit pas.'], ['Fatou', 'Attends. T\'es le petit Mercure ? Celui de l\'atelier rap, au local ?'], ['Fatou', 'Ta mère venait ici, l\'hiver dernier. Le mardi. Elle voulait pas qu\'on te le dise. Alors je te l\'ai pas dit.']]
     : [['?', choisir(['Une heure à tendre des sacs. Une gamine te demande si t\'es payé. Tu dis non. Elle ne te croit pas.', 'Une heure à tendre des sacs. Un monsieur en costume te dit merci trois fois, sans te regarder. Il a honte. Toi aussi, un peu, sans savoir de quoi.'])], ['Fatou', choisir(['Reviens mardi. Le mardi, il y a des fruits.', 'Tu tiens le rythme. T\'as fait ça avant, hein ? Non ? Alors t\'es doué pour donner. C\'est plus rare que l\'inverse.', 'Mon dos me dit merci. Moi aussi. Mais surtout mon dos.'])]] });
   options.push({ t: 'Rien.', suite: [['Fatou', choisir(['Si tu changes d\'avis, la file est toujours là. Elle part jamais, la file.', 'D\'accord. Mange quelque chose quand même. T\'as une tête de quelqu\'un qui oublie.'])]] });
@@ -561,7 +565,8 @@ export function majLieux(dt, enMission) {
     if (e) {
       j.x = e.x + e.axe[0] * 12; j.y = e.y + e.axe[1] * 12;
       const v = M.persos.find((q) => q.role === 'videur' && q.batiment === b && !q.mort);
-      if (v && (!v.tDit || M.t - v.tDit > 4)) { v.tDit = M.t; bulle(v, choisir(['Hé, on paie, ici, ou on a un costume.', 'Doucement, tu passes par moi d\'abord.', 'Personne entre sans me parler, frère, personne.', 'Recule, recule, on va discuter, toi et moi.']), 3); }
+      if (v && (!v.tDit || M.t - v.tDit > 4) && portiqueRefuse(b, j)) { v.tDit = M.t; bulle(v, choisir(['Le portique a dit non, frère. C\'est pas moi qui décide, c\'est ton poignet.', 'Cinq cents minimum. Moi je suis à 410, je rentre par la porte de service.', 'Désolé. Même moi, il me refuse, le dimanche.']), 3); }
+      else if (v && (!v.tDit || M.t - v.tDit > 4)) { v.tDit = M.t; bulle(v, choisir(['Hé, on paie, ici, ou on a un costume.', 'Doucement, tu passes par moi d\'abord.', 'Personne entre sans me parler, frère, personne.', 'Recule, recule, on va discuter, toi et moi.']), 3); }
     }
   }
   // les danseurs du Krach bougent sur place

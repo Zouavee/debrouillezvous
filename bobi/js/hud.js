@@ -101,8 +101,9 @@ export function majHud(dt) {
   const rue = nomRue(e.x, e.y);
   if (rue && rue !== ref.rue) { ref.rue = rue; el.hRue.textContent = rue; el.hRue.style.opacity = 1; clearTimeout(ref.tRue); ref.tRue = setTimeout(() => { el.hRue.style.transition = 'opacity 1s'; el.hRue.style.opacity = 0; }, 3500); el.hRue.style.transition = 'none'; }
   // objectif
-  const obj = M.objectif || '';
-  if (ref.objectif !== obj) { ref.objectif = obj; el.hObjectif.textContent = obj; }
+  const obj = M.objectif || M.fil || '';
+  if (ref.objectif !== obj) { ref.objectif = obj; el.hObjectif.textContent = obj; el.hObjectif.classList.toggle('fil', !M.objectif && !!M.fil); }
+  flecheBord(M.objectif || M.fil ? ((M.marqueurs && M.marqueurs[0]) || (!M.objectif ? M.filCible : null)) : null);
   if (M.minuteur != null) { el.hMinuteur.hidden = false; const s = Math.max(0, Math.ceil(M.minuteur)); el.hMinuteur.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   else el.hMinuteur.hidden = true;
   // invite d'action
@@ -331,10 +332,34 @@ function miniCarte() {
   dessinerLettre(g, 'N', c - 2, 1, 1, 'os2');
 }
 
+// la flèche au bord de l'écran : l'objectif est hors du champ, elle montre où, et à combien de mètres
+let elFleche = null;
+function flecheBord(c) {
+  if (!elFleche) {
+    elFleche = document.createElement('div'); elFleche.className = 'fleche-bord'; elFleche.innerHTML = '<i></i><span></span>';
+    document.getElementById('hud').appendChild(elFleche);
+  }
+  const j = M.joueur;
+  if (!c || !j || M.pause || document.body.classList.contains('cinema')) { elFleche.hidden = true; return; }
+  const e = j.vehicule || j;
+  const [sx, sy] = versEcran(c.x, c.y);
+  const k = ecran.echelle, W = ecran.w * k, Ht = ecran.h * k, x = sx * k, y = sy * k, marge = 70;
+  if (x > marge && x < W - marge && y > marge && y < Ht - marge) { elFleche.hidden = true; return; }
+  const cx = W / 2, cy = Ht / 2, dx = x - cx, dy = y - cy;
+  const t = Math.min((W / 2 - 46) / Math.abs(dx || 1e-6), (Ht / 2 - 46) / Math.abs(dy || 1e-6));
+  elFleche.style.left = (cx + dx * t) + 'px';
+  elFleche.style.top = (cy + dy * t) + 'px';
+  elFleche.querySelector('i').style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
+  const m = Math.round(Math.hypot(c.x - e.x, c.y - e.y) / 4 / 10) * 10;
+  const txt = m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : m + ' m';
+  const sp = elFleche.querySelector('span'); if (sp.textContent !== txt) sp.textContent = txt;
+  elFleche.hidden = false;
+}
+
 // les bulles de paroles, accrochées aux personnages
 const bullesDom = new Map();
 function bulles() {
-  const vus = new Set();
+  const vus = new Set(), poses = [];
   for (const b of M.bulles) {
     const p = b.p;
     if (!p || p.vehicule && p !== M.joueur) continue;
@@ -343,8 +368,13 @@ function bulles() {
     if (sx < -20 || sy < -20 || sx > ecran.w + 20 || sy > ecran.h + 20) continue;
     let d = bullesDom.get(b);
     if (!d) { d = document.createElement('p'); d.className = 'bulle' + (p === M.joueur ? ' mercure' : ''); d.textContent = b.texte; el.bulles.appendChild(d); bullesDom.set(b, d); }
-    d.style.left = (sx * ecran.echelle) + 'px';
-    d.style.top = ((sy - 10) * ecran.echelle) + 'px';
+    const x = sx * ecran.echelle;
+    let y = (sy - 10) * ecran.echelle;
+    const w = d.offsetWidth || 120, h = d.offsetHeight || 24;
+    for (let k = 0; k < 4; k++) { const g = poses.find((r) => Math.abs(r.x - x) < (r.w + w) / 2 + 4 && y > r.y - h - 4 && y - h < r.y + 4); if (!g) break; y = g.y - g.h - 6; }
+    poses.push({ x, y, w, h });
+    d.style.left = x + 'px';
+    d.style.top = y + 'px';
     d.style.opacity = Math.min(1, b.vie * 2);
     vus.add(b);
   }
@@ -788,7 +818,7 @@ export function majGps(dt) {
   const j = M.joueur;
   if (!j) return;
   const e = j.vehicule || j;
-  const cible = M.gps || (M.marqueurs && M.marqueurs[0]) || null;
+  const cible = M.gps || (M.marqueurs && M.marqueurs[0]) || M.filCible || null;
   if (M.gps && Math.hypot(M.gps.x - e.x, M.gps.y - e.y) < 40) { M.gps = null; M.gpsChemin = null; notifier('Arrivé', 'Le repère est retiré.', { duree: 1500 }); return; }
   if (!cible) { M.gpsChemin = null; return; }
   M.tGps = (M.tGps || 0) - dt;

@@ -23,15 +23,15 @@ const code = (f, jusque) => ({ type: 'code', f, jusque });
 const pl = (o) => pointLibre(position(o));
 const sacha = () => M.persos.find((p) => p.type === 'sacha');
 // l'état des gens, lu dans les actes
-export const bastienVivant = () => !C().mortarchitecte;
+export const architecteVivant = () => !C().mortarchitecte;
 export const ivankaLa = () => !C().mortivanka && !C().ivankaPartie;
 const lechSpare = () => C().liquidateur === 'epargne' || C().liquidateur === 'dialyse';
 const sachaLa = () => C().sacha === 'epargne';
-const aveu = () => C().aveuBastien === 'dit' || C().aveuIvanka === 'dit';
+const aveu = () => C().aveuArchi === 'dit' || C().aveuIvanka === 'dit';
 // la deuxième personne que le Conseil vient chercher la nuit des enlèvements : celle que Mercure a rendue visible
 const deuxiemeCible = () => (C().odile === 'rachetee' ? 'odile' : ivankaLa() ? 'ivanka' : null);
 // qui peut tenir l'émetteur de DBV Radio la dernière nuit
-const peutDiffuser = () => bastienVivant() || C().odile === 'cachee' || C().odileSauveeParSacha || ivankaLa();
+const peutDiffuser = () => architecteVivant() || C().odile === 'cachee' || C().odileSauveeParSacha || ivankaLa();
 // la fin secrète : trois pièces, un aveu, Sacha vivant, presque pas de sang de passants
 export const registrePossible = () => !!(C().charte && C().cielCouvert && C().cession) && aveu() && C().sacha !== 'tue' && ETAT.conscience.civils <= 5;
 const LOOK_ODILE = { corps: '#45474c', bas: '#2b2d31', chaussures: '#17181b', bras: '#45474c', tete: '#c9b9a8', cheveux: '#b8b5ae', coupe: 'chignon', manteau: 1, couleurManteau: '#5c5e63', taille: 0.9 };
@@ -119,7 +119,7 @@ export const CAMPAGNE = [
         ['?', "Elle dit « Mercure » comme on dit « monsieur ». Depuis qu'il a pris ce nom, à quinze ans, pour l'agacer, elle ne l'a jamais appelé autrement."],
         ['odile', "Assieds-toi. Il reste du pain et des rillettes. Le gras, ça tient sans frigo."],
         ['mercure', "Ils ont coupé quand ?"],
-        ['odile', "Jeudi. Le frigo, je m'en fiche. C'est la radio qui me manque. Bastien passe la réparer. Il la répare jamais, mais il passe."],
+        ['odile', "Jeudi. Le frigo, je m'en fiche. C'est la radio qui me manque. L'Architecte passe la réparer. Il la répare jamais, mais il passe."],
         ['mercure', "Pourquoi t'as pas appelé ?"],
         ['odile', "Avec quoi ? Ils ont fermé le compte, la ligne est partie avec. Il me reste les timbres. Les timbres, ils peuvent pas me les couper."],
         ['odile', "Pour le 15, ils ont envoyé un plan. Où mettre les meubles sur le trottoir. Côté gauche, le long du mur. Au moins c'est organisé."],
@@ -129,7 +129,7 @@ export const CAMPAGNE = [
         ['odile', "..."],
         ['odile', "Tu la gardes ? Bon. Garde-la."],
         ['odile', "La Simone du deuxième va étendre son linge chez sa fille, à Joué. Il fait beau, à Joué. Ici, plus rien sèche."],
-        ['odile', "Avant Bastien, c'était la petite Hélène qui me réparait la radio. Celle de l'asso, avec ses mitaines. Elle est morte. Enfin, c'est ce qu'ils ont écrit. J'ai pas vu d'enterrement."],
+        ['odile', "Avant l'Architecte, c'était la petite Hélène qui me réparait la radio. Celle de l'asso, avec ses mitaines. Elle est morte. Enfin, c'est ce qu'ils ont écrit. J'ai pas vu d'enterrement."],
         ['odile', "Et le Bureau de la rue Nationale, tu y vas pas. Je veux pas de leur rachat. Je veux pas que tu les trouves, leurs douze mille."],
         ['mercure', "Je vais pas te laisser sur un trottoir."],
         ['odile', "Il y a le foyer Article 12. Il paraît qu'ils ont la télé."],
@@ -141,8 +141,8 @@ export const CAMPAGNE = [
         ['mercure', "Il a jamais compris pourquoi il avait plus d'essence qu'avant."],
         ['odile', "C'est moi qui avais payé le plein."],
         ['?', "Ils rient tous les trois, dans la cuisine aux bougies. Comme avant."],
-        ['sacha', "Et Bastien, il fait quoi, en ce moment ? Mes clients parlent que de l'assemblée générale du Conseil, au Siège. Vous préparez un truc ? Je connais tous les parkings de la Cote, moi."],
-        ['mercure', "Bastien répare des radios."],
+        ['sacha', "Et l'Architecte, il fait quoi, en ce moment ? Mes clients parlent que de l'assemblée générale du Conseil, au Siège. Vous préparez un truc ? Je connais tous les parkings de la Cote, moi."],
+        ['mercure', "L'Architecte répare des radios."],
         ['sacha', "Ouais. Non mais je dis ça. Dis-lui, quand même."],
         ['mercure', "Et Malika ? Ça va ?"],
         ['sacha', "La daronne ? Ouais. Ouais, ouais. Elle tient. Sa tension, tout ça. Elle tient."],
@@ -155,7 +155,7 @@ export const CAMPAGNE = [
       ])
     ],
     recompense: { argent: 0 },
-    morale: 'Tu as plié la feuille en quatre. Elle t\'a regardé faire. Personne n\'a parlé des trente-six mois.'
+    morale: 'Tu as plié la feuille en quatre. Elle t\'a regardé faire. Personne n\'a dit d\'où venaient les trente-six mois.'
   },
   {
     id: 'dividende', meteo: 'averse', titre: 'Le dernier dividende', chapitreNom: CH1, donneur: 'architecte', lieu: 'qg', lettre: 'A', requis: ['odile'], resume: 'la liste du 15, aux Halles', aPied: true,
@@ -215,14 +215,14 @@ export const CAMPAGNE = [
         ['courtier', "On a déjà fait affaire, toi et moi. Tu te souviens pas ? Moi si."],
         ['mercure', "Je vois pas."],
         ['courtier', "C'est pas grave, la mémoire c'est mon département. Lucien. Tout le monde dit le Courtier, ça fait plus sérieux et ça se déclare pas."],
-        ['mercure', "Bastien m'a dit que tu payais."],
+        ['mercure', "L'Architecte m'a dit que tu payais."],
         ['courtier', "Je paie. En liquide. J'ai pas de compte, donc pas de cote. Pour le Marché, j'existe pas. C'est très reposant. Sauf la nuit."],
         ['courtier', "Le job. Une mallette, d'ici au parvis de la gare. Tu l'ouvres pas, tu la secoues pas, tu lui demandes pas comment s'est passée sa journée. Deux mille."],
         ['mercure', "Y a quoi dedans ?"],
         ['courtier', "Du papier qui existe pas. Du hors bilan. C'est très tendance, tout le monde en fait, même les mairies."],
         ['mercure', "Il m'en faut douze. Pas deux."],
         ['courtier', "Alors on va regarder ça ensemble. Six mallettes. Ou un dossier plus... qualitatif. J'ai les deux en rayon."],
-        ['courtier', "Ah, et si une berline noire te colle, tu fais pas le malin. Tu roules. Doucement. Le papier, ça déteste les chocs. Et t'as trois minutes et demie."]
+        ['courtier', "Ah, et si une berline noire te colle, tu fais pas le malin. Tu roules. Doucement. Le papier, ça déteste les chocs. Livraison sous trois minutes trente, sinon c'est des pénalités."]
       ]),
       { type: 'voiture', texte: 'Prends une voiture. La mallette ne se porte pas à pied.' },
       { type: 'minuteur', duree: 210, echec: 'Trop tard. Le Courtier ne paie pas les retards. Il les facture.' },
@@ -232,8 +232,8 @@ export const CAMPAGNE = [
       code(() => { R.mission.compta = creer({ qui: 'comptable', ou: 'parvis', dx: 16, ia: { mode: 'immobile' } }); }),
       dialogue([
         ['comptable', "Dans les temps. C'est rare. Je le note."],
-        ['comptable', "Jean-Pierre. J'étais trésorier de l'asso, avant. Maintenant je tiens les comptes des gens qui n'ont plus le droit d'en avoir."],
-        ['comptable', "Bastien m'a apporté ta liste du 15. Je l'ai recopiée à la main. Quatre cent douze lignes. Le papier, on ne peut pas le désactiver."],
+        ['comptable', "Jean-Pierre. Le trésorier de l'asso, tu te rappelles ? Maintenant je tiens les comptes des gens qui n'ont plus le droit d'en avoir."],
+        ['comptable', "L'Architecte m'a apporté ta liste du 15. Je l'ai recopiée à la main. Quatre cent douze lignes. Le papier, on ne peut pas le désactiver."],
         ['mercure', "Y avait quoi, dans la mallette ?"],
         ['comptable', "Les factures des urgences. Vendues trois fois à trois sociétés qui appartiennent aux mêmes personnes. Les patients, eux, n'ont été vendus qu'une fois."],
         ['comptable', "Je tenais les registres de l'asso. Les chèques, c'est toi qui les signais. Le président, à l'époque, c'était toi."],
@@ -249,7 +249,7 @@ export const CAMPAGNE = [
     id: 'canape', meteo: 'sec', titre: 'Le canapé du Garage 15', chapitreNom: CH1, donneur: 'architecte', lieu: 'qg', lettre: 'A', requis: ['horsbilan'], resume: 'une nuit sans pluie', aPied: true,
     etapes: [
       dialogue([
-        ['?', "Cette nuit, il ne pleut pas. Bastien a remonté le rideau de fer et tourné le canapé vers la rue sèche. Dans l'impasse, des voisins sont sortis sur le pas de leur porte, juste pour voir."],
+        ['?', "Cette nuit, il ne pleut pas. L'Architecte a remonté le rideau de fer et tourné le canapé vers la rue sèche. Dans l'impasse, des voisins sont sortis sur le pas de leur porte, juste pour voir."],
         ['architecte', "Deux cent quatre-vingt-dix-sept nuits de pluie l'an dernier. Je les note dans un carnet."],
         ['mercure', "Tu comptes les nuits, maintenant ?"],
         ['architecte', "Je compte tout. C'est une maladie de banquier. Ça part pas avec la démission."],
@@ -266,7 +266,7 @@ export const CAMPAGNE = [
         ['mercure', "T'es sûr que c'est elle ?"],
         ['architecte', "Ses identifiants, son heure de connexion, sa clé. J'ai vérifié quarante fois. J'avais besoin que ce soit quelqu'un, gamin."],
         ['architecte', "Et toi. Trois ans. Pas un appel, pas une carte. Tu prends le premier train et tu disparais. Pourquoi t'es parti ?"],
-        { qui: 'mercure', question: 'Bastien attend. La cigarette s\'est éteinte entre ses doigts.', cle: 'aveuBastien', options: [
+        { qui: 'mercure', question: 'L\'Architecte attend. La cigarette s\'est éteinte entre ses doigts.', cle: 'aveuArchi', options: [
           { t: '« C\'est moi qui ai signé. Pas elle. »', v: 'dit', effet: () => relation('architecte', -10), suite: [
             ['architecte', "..."],
             ['mercure', "Le Courtier. Lucien. Il m'a fait signer, j'étais président de l'asso. Soixante mille, et la dette de ma mère effacée, garantie trois ans."],
@@ -286,7 +286,7 @@ export const CAMPAGNE = [
       ])
     ],
     recompense: { argent: 0 },
-    morale: () => ({ dit: 'Tu lui as dit. Il a regardé la rue sèche jusqu\'au matin, et il ne s\'est pas retourné.', ment: 'Un label à Paris. Il n\'a pas posé d\'autre question. Il a regardé tes chaussures.', tait: 'Une nuit sans pluie. Il t\'a posé la question. Tu as regardé la rue avec lui.' }[C().aveuBastien] || '')
+    morale: () => ({ dit: 'Tu lui as dit. Il a regardé la rue sèche jusqu\'au matin. Quand la pluie est revenue, il a baissé le rideau.', ment: 'Un label à Paris. Il n\'a pas posé d\'autre question. Il a regardé tes chaussures.', tait: 'Une nuit sans pluie. Il t\'a posé la question. Tu as regardé la rue avec lui.' }[C().aveuArchi] || '')
   },
 
   /* ======================================================================
@@ -391,7 +391,7 @@ export const CAMPAGNE = [
     ],
     recompense: () => ({ argent: C().sablier === 'paye' ? 20000 : 6000, relations: { courtier: C().sablier === 'paye' ? -15 : 10 } }),
     apres: () => { if (C().sablier !== 'paye') { ETAT.conscience.cibles++; choix('sablier', 'tue'); } differer(3, () => notifier('Le Courtier', C().sablier === 'paye' ? 'Le client avait commandé un décès. On lui livre une délocalisation à Genève. Il est pas content. On va regarder.' : 'Dossier soldé. Le client a disparu, son numéro existe plus, mais le virement est arrivé. De l\'argent sans personne derrière. Ça me fout les jetons.', { de: 'Le Courtier', duree: 9000 })); },
-    morale: () => C().sablier === 'paye' ? 'Il a payé vingt mille pour sa vie. Ta mère en coûte douze. Tu as fait le calcul, toi aussi.' : 'Un banquier de moins. La Banque du Sablier a ouvert le lendemain à 9 h, comme d\'habitude.'
+    morale: () => C().sablier === 'paye' ? 'Vingt mille pour sa vie, dans le coffre d\'une voiture de sport. Tu as fait le calcul, toi aussi.' : 'Un banquier de moins. La Banque du Sablier a ouvert le lendemain à 9 h, comme d\'habitude.'
   },
   {
     id: 'assemblee', meteo: 'orage', titre: 'L\'assemblée générale', chapitreNom: CH2, donneur: 'architecte', lieu: 'qg', lettre: 'A', requis: ['mainInvisible', 'liquidation'], resume: 'trois micros dans la salle du Conseil', aPied: true,
@@ -429,8 +429,8 @@ export const CAMPAGNE = [
         ['president', "Point six. L'auteur du code vit toujours à Tours. Le jour où il comprendra ce que nous avons fait de son travail, il voudra le reprendre. Je propose que nous le laissions croire que c'est possible."],
         ['voix', "Pourquoi ?"],
         ['president', "Parce que ça l'occupe."],
-        ['?', "Bastien ne bouge plus. Sa cigarette s'est éteinte."],
-        ['mercure', "Bastien."],
+        ['?', "L'Architecte ne bouge plus. Sa cigarette s'est éteinte."],
+        ['mercure', "Archi."],
         ['architecte', "On s'en va. Maintenant."]
       ]),
       { type: 'aller', cible: 'qgPorte', texte: 'Ramène l\'Architecte au Garage 15.', rayon: 40 },
@@ -512,9 +512,13 @@ export const CAMPAGNE = [
       }),
       code(() => {
         if (C().odile !== 'combat') { for (const a of R.mission.agentsQuinze || []) { a.faction = 'neutre'; a.retraite = true; a.ia = { mode: 'flane', t: 5, dir: 0, base: { x: a.x, y: a.y }, pause: 0 }; } return; }
+        // Mercure dégaine le premier : les agents mettent une seconde et demie à comprendre, ta mère ne prend pas de balle,
+        // et c'est une affaire de quartier (menace 1), pas une guerre (les renforts n'arrivent pas en masse)
         for (const a of R.mission.agentsQuinze || []) a.ia = { mode: 'combat', t: 0 };
         const h = R.mission.huissier; if (h) h.ia = { mode: 'fuit', t: 30, danger: { x: M.joueur.x, y: M.joueur.y } };
-        fixerMenace(2);
+        if (R.mission.odile) R.mission.odile.invulnerable = true;
+        M.treve = M.t + 1.6;
+        fixerMenace(1);
       }),
       { type: 'eliminer', texte: 'Les agents dégainent. Règle ça.', si: () => C().odile === 'combat', cibles: [], ciblesMission: (mm) => mm.agentsQuinze || [], fuiteMax: 1600 },
       dialogue(() => {
@@ -526,7 +530,7 @@ export const CAMPAGNE = [
           ['?', "Elle sort une chemise cartonnée du carton « photos »."],
           ['odile', "C'est à Hélène. Elle me l'a laissée il y a trois ans, juste avant qu'ils la disent morte. Elle m'a dit : le jour où quelqu'un pose les bonnes questions, vous lui donnez ça."],
           ['odile', "Je sais pas si c'est toi, la bonne personne. " + pourquoi],
-          ['?', "« Charte du Registre. Article 9 : Garde-fou. Rédacteur : B. Roy. »"]
+          ['?', "« Charte du Registre. Article 9 : Garde-fou. Rédacteur : l'Architecte. »"]
         ];
       })
     ],
@@ -543,7 +547,7 @@ export const CAMPAGNE = [
     etapes: [
       appel('comptable', [
         ['comptable', "Tes trois micros du Siège. Ils les ont trouvés. Tous les trois, du premier coup, sans fouiller. Qui savait ?"],
-        ['mercure', "Bastien. Moi."],
+        ['mercure', "L'Architecte. Moi."],
         ['comptable', "Et celui qui a prêté le badge."],
         ['mercure', "Fais pas ça."],
         ['comptable', "Je fais rien. Je fais l'inventaire."],
@@ -553,7 +557,7 @@ export const CAMPAGNE = [
         ['comptable', "Autre chose. Ils sortent la flotte pour toi ce soir. Berlines, OPA, tout le parc. Tiens soixante-dix secondes : à 1 h 10, ils changent d'équipe. Convention collective."],
         ['comptable', "Après, tu disparais. Et chaque carrosserie que tu cabosses, c'est sur ta note. Pas sur la mienne."]
       ]),
-      code(() => { const v = vehicule({ type: 'opa', ou: 'gare', dx: -300, dy: -40, ang: 0 }); const l = creer({ qui: 'liquidateur', x: v.x, y: v.y }); entrer(l, v); v.alerte = true; v.ia = { mode: 'poursuite', role: 'percuter', hargne: 1.05 }; R.mission.liqV = v; notifier('Le Liquidateur', "L'OPA de tête n'a pas de chauffeur. C'est lui qui conduit. D'habitude, il envoie quelqu'un."); }),
+      code(() => { const v = vehicule({ type: 'opa', ou: 'gare', dx: -300, dy: -40, ang: 0 }); const l = creer({ qui: 'liquidateur', x: v.x, y: v.y, invulnerable: true }); entrer(l, v); v.invulnerable = true; /* il revient dans trois missions : ce soir, il ne peut pas mourir */ v.alerte = true; v.ia = { mode: 'poursuite', role: 'percuter', hargne: 1.05 }; R.mission.liqV = v; notifier('Le Liquidateur', "L'OPA de tête n'a pas de chauffeur : c'est lui qui conduit. D'habitude, il envoie quelqu'un."); }),
       { type: 'survivre', duree: 70, menace: 4, texte: 'Tiens 70 secondes. Toute la flotte noire du CAC 40 est sur toi.' },
       code(() => { const v = R.mission.liqV; if (v) { v.ia = { mode: 'fuite' }; v.alerte = false; } notifier('Au passage', "L'OPA du Liquidateur décroche et te double sans tirer. À son rétroviseur pend un bracelet d'hôpital. Un bracelet d'enfant.", { duree: 6500 }); }),
       { type: 'semer', texte: 'Maintenant, disparais. Ruelles, parkings, refuges.' }
@@ -570,7 +574,7 @@ export const CAMPAGNE = [
         ['architecte', "On la copie. Avec ça, on sait ce qu'il va faire avant qu'il le fasse. Toi, tu tiens la porte. Moi, je tape."],
         ['mercure', "Au Siège, ils ont parlé de l'auteur du code. Celui qui vit à Tours."],
         ['architecte', "J'ai entendu."],
-        ...(C().charte ? [['mercure', "La Charte que ma mère m'a donnée. Article 9, le Garde-fou. En bas, c'est marqué B. Roy."]] : [['mercure', "Et ?"]]),
+        ...(C().charte ? [['mercure', "La Charte que ma mère m'a donnée. Article 9, le Garde-fou. En bas, c'est marqué : l'Architecte."]] : [['mercure', "Et ?"]]),
         ['architecte', "Plus tard."],
         ['mercure', "Tu dis tout le temps plus tard."],
         ['architecte', "Là, j'ai besoin que tu conduises, et moi de penser à autre chose. Prends le volant."]
@@ -582,7 +586,7 @@ export const CAMPAGNE = [
       code(() => { const a = R.compagnons.architecte; const l = creer({ qui: 'liquidateur', ou: 'entrepot', dx: 120, dy: 50, invulnerable: true }); R.mission.liq = l; l.ia = { mode: 'immobile', regarde: a ? { x: a.x, y: a.y } : null }; if (a) { if (a.vehicule) sortir(a); a.aTerre = true; a.invulnerable = true; a.pv = Math.max(1, a.pv * 0.3); } for (const p of M.persos) if (p.mission && p !== l && (p.faction === 'ennemi' || p.faction === 'cac40') && !p.mort) { p.faction = 'neutre'; p.retraite = true; p.ia = { mode: 'flane', t: 5, dir: 0, base: { x: p.x, y: p.y }, pause: 0 }; } }),
       dialogue([
         ['?', "Les gardes reculent d'un coup, comme sur un signal. Entre deux rayonnages, un homme en manteau long. Il ne court pas."],
-        ['liquidateur', "Monsieur Roy. Vous n'êtes pas sur ma liste. Il n'est pas prévu que vous mouriez ce soir."],
+        ['liquidateur', "Monsieur l'Architecte. Vous n'êtes pas sur ma liste. Vous n'êtes sur aucune liste, d'ailleurs. C'est rare. Il n'est pas prévu que vous mouriez ce soir."],
         ['?', "Une détonation. Une seule. Dans la hanche. L'Architecte tombe sur le quai de chargement."],
         ['liquidateur', "Seulement que vous ne finissiez pas."],
         ['mercure', "Et moi ?"],
@@ -592,19 +596,19 @@ export const CAMPAGNE = [
       { type: 'reveiller', qui: 'architecte', duree: 35, texte: 'L\'Architecte saigne sur le quai. Relève-le : E.', echec: 'L\'Architecte s\'est vidé de son sang sur le quai de chargement. La clé est restée dans sa main.' },
       { type: 'aller', cible: 'clinique', texte: 'Emmène-le à la Clinique du Rebond. Vite, et sans secousses.', vehicule: true, rayon: 40 },
       dialogue(() => [
-        ['?', "Parking de la Clinique du Rebond. Bastien a gardé la main crispée sur sa poche pendant tout le trajet."],
+        ['?', "Parking de la Clinique du Rebond. L'Architecte a gardé la main crispée sur sa poche pendant tout le trajet."],
         ['architecte', "La clé. Poche gauche. La copie est passée. Presque toute."],
         ['mercure', "Ils nous attendaient."],
         ['architecte', "Quelqu'un leur a donné l'entrepôt, l'heure, et ma manie de passer par le quai. Ça fait beaucoup pour un hasard."],
         ['mercure', "L'auteur du code. Maintenant."],
         ['architecte', "Le moteur, c'est moi. Hélène faisait la sécurité. Le calcul, la cote, c'est moi."],
         ['architecte', "Et l'article 9. Le Garde-fou. La fonction qui déprécie. Je l'ai écrite pour des types qui empruntaient quatre-vingts euros et qui ne rendaient jamais."],
-        ...(C().charte ? [['architecte', "Tu le savais. B. Roy, en bas de la Charte. Tu m'as laissé le dire quand même."]] : []),
+        ...(C().charte ? [['architecte', "Tu le savais. « L'Architecte », en bas de la Charte. Tu m'as laissé le dire quand même."]] : []),
         ['architecte', "Ils ont gardé ma fonction et changé un seul chiffre. Le poids de la solidarité : de 0,6 à 0. Une ligne."],
         ['mercure', "Et tu me dis ça maintenant. Avec un trou dans la hanche."],
         ['architecte', "Je te le dis pendant que j'ai peur, gamin. Après, je redeviendrai malin."],
-        ...(C().aveuBastien === 'dit' ? [['architecte', "Toi, t'as dit la tienne sur le canapé. Sans qu'on te tire dessus. T'es meilleur que moi, là-dessus. Seulement là-dessus."]] : []),
-        ['?', "Deux brancardiers arrivent. Le premier scanne le poignet de Bastien avant de le toucher."]
+        ...(C().aveuArchi === 'dit' ? [['architecte', "Toi, t'as dit la tienne sur le canapé. Sans qu'on te tire dessus. T'es meilleur que moi, là-dessus. Seulement là-dessus."]] : []),
+        ['?', "Deux brancardiers arrivent. Le premier scanne le poignet de l'Architecte avant de le toucher. L'écran reste vide. Il scanne celui de Mercure à la place. Le brancard se met à rouler."]
       ]),
       { type: 'compagnon', qui: 'architecte', part: true, vers: 'clinique' }
     ],
@@ -626,13 +630,13 @@ export const CAMPAGNE = [
     ],
     recompense: { argent: 6000 },
     apres: () => notifier('Radio Dividende', "Tours Performance retire son offre sur l'actif Mercure, faute de livraison. L'actif reste sous surveillance. Prochain point à 4 h 15.", { de: 'Radio Dividende', duree: 8000 }),
-    morale: 'Deux cent cinquante mille euros, imposables. Ta mère en valait douze.'
+    morale: 'Deux cent cinquante mille euros, imposables. Vingt fois le rachat de ta mère.'
   },
   {
     id: 'conseil', meteo: 'pluie', titre: 'Le conseil d\'administration', chapitreNom: CH3, donneur: 'architecte', lieu: 'clinique', lettre: 'A', requis: ['contreMarche'], resume: 'le Président, en personne', aPied: true,
     etapes: [
       dialogue([
-        ['?', "Clinique du Rebond. Bastien a une perfusion dans le bras et la télécommande de la télé démontée sur le ventre."],
+        ['?', "Clinique du Rebond. L'Architecte a une perfusion dans le bras et la télécommande de la télé démontée sur le ventre."],
         ['architecte', "Le Conseil se réunit au Siège ce soir. Daubrac sera là. Le Président. En personne, ce qui n'arrive jamais."],
         ['mercure', "Et tu viens pas ?"],
         ['architecte', "J'ai un trou dans la hanche et une perfusion à quarante euros de l'heure. Je reste ici, à coûter cher."],
@@ -663,7 +667,7 @@ export const CAMPAGNE = [
         ['mercure', "T'as fini ?"],
         ['president', "Presque. Votre ami l'Architecte faisait très bien ce genre de calcul. Quand il travaillait pour nous."],
         ['mercure', "Il a jamais bossé pour vous."],
-        ['?', "Le Président fait glisser une feuille sur la table. Une fiche de paie. Tours Performance, mission de conseil. Bastien Roy. 9 000 euros."],
+        ['?', "Le Président fait glisser une feuille sur la table. Une fiche de paie. Tours Performance, mission de conseil. Nom : effacé à la demande de l'intéressé. Fonction : architecte. 9 000 euros."],
         ['president', "Neuf mille par mois, pendant un an. Il voulait corriger le Marché de l'intérieur. Il n'a rien corrigé. Il a appris. Comme vous, à Lille."],
         ['president', "Puisqu'on parle de signatures. Il y a trois ans, un jeune président d'association a signé une cession. J'en ai la copie, dans ce tiroir."],
         ['president', "Je ne m'en servirai pas. Je n'ai pas besoin de vous faire honte. Et la radio s'en occupe très bien."],
@@ -692,13 +696,13 @@ export const CAMPAGNE = [
     morale: 'Il ne t\'a pas menti une seule fois. Il a seulement choisi dans quel ordre te dire les choses.'
   },
   {
-    id: 'chambre15', meteo: 'bruine', titre: 'Chambre 15', chapitreNom: CH3, donneur: 'architecte', lieu: 'clinique', lettre: 'A', requis: ['conseil'], resume: 'Bastien, à la clinique', aPied: true,
+    id: 'chambre15', meteo: 'bruine', titre: 'Chambre 15', chapitreNom: CH3, donneur: 'architecte', lieu: 'clinique', lettre: 'A', requis: ['conseil'], resume: 'l\'Architecte, à la clinique', aPied: true,
     etapes: [
       code(() => { const p = pl({ lieu: 'clinique', dx: 18, dy: -6 }); const b = creer({ qui: 'architecte', x: p.x, y: p.y, faction: 'civil', arme: null, ia: { mode: 'immobile' } }); b.allonge = true; R.mission.lit = b; }),
       dialogue(() => {
         const l = [
-          ['?', "Clinique du Rebond, chambre 15, deux heures du matin. La perfusion goutte à quarante euros de l'heure. Awa, l'infirmière de nuit, scanne le poignet de Bastien avant de changer la poche."],
-          ['awa', "Six cent quarante. Vous avez droit à la poche. Le monsieur de la 16 est à deux cent quatre-vingts. Lui, il a eu du sérum physiologique et mes excuses."],
+          ['?', "Clinique du Rebond, chambre 15, deux heures du matin. La perfusion goutte à quarante euros de l'heure. Awa, l'infirmière de nuit, scanne le poignet de l'Architecte avant de changer la poche."],
+          ['awa', "Toujours rien. La machine ne sait pas quoi vous refuser, alors vous avez droit à la poche. Le monsieur de la 16 est à deux cent quatre-vingts. Lui, il a eu du sérum physiologique et mes excuses."],
           ['?', "Elle se tient les reins en se relevant."],
           ['awa', "Dix minutes. Après, la chambre passe en tarif nuit, et je dois noter les visites. La nuit, je note mal."],
           ['architecte', "Il t'a montré ma fiche de paie."],
@@ -707,18 +711,18 @@ export const CAMPAGNE = [
           ['architecte', "Au bout de trois mois, je trouvais leurs tableaux élégants. Au bout de six, je déjeunais avec eux. J'ai démissionné le jour où j'ai ri à une de leurs blagues."],
           ['architecte', "Il t'a dit autre chose. Il dit toujours autre chose."]
         ];
-        if (C().aveuBastien === 'dit') return l.concat([
+        if (C().aveuArchi === 'dit') return l.concat([
           ['mercure', "Il a la copie de ma signature. Dans un tiroir."],
           ['architecte', "Évidemment. Il range tout. C'est un homme d'ordre."],
           ['architecte', "On a vendu la même chose, gamin. Toi soixante mille, pour ta mère. Moi cent huit mille, pour rester dans la pièce."],
           ['?', "La perfusion goutte. Dans le couloir, un chariot passe sans s'arrêter."]
         ]);
-        return l.concat([{ qui: 'mercure', question: 'Bastien attend. Il a la tête de quelqu\'un qui connaît déjà la réponse et qui espère se tromper.', cle: 'aveuChambre', options: [
-          { t: '« Il a la copie de la cession. C\'est moi qui ai signé. »', v: 'dit', effet: () => { choix('aveuBastienAvant', C().aveuBastien); choix('aveuBastien', 'dit'); }, suite: () => [
+        return l.concat([{ qui: 'mercure', question: 'L\'Architecte attend. Il a la tête de quelqu\'un qui connaît déjà la réponse et qui espère se tromper.', cle: 'aveuChambre', options: [
+          { t: '« Il a la copie de la cession. C\'est moi qui ai signé. »', v: 'dit', effet: () => { choix('aveuArchiAvant', C().aveuArchi); choix('aveuArchi', 'dit'); }, suite: () => [
             ['architecte', "..."],
             ['architecte', "Hélène."],
             ['architecte', "Trois ans que je la traite de traîtresse. Tous les soirs, en baissant le rideau, à voix haute. Et c'était toi. Assis sur mon canapé."],
-            ...(C().aveuBastienAvant === 'ment' ? [['architecte', "Un label à Paris. Je savais que tu mentais. Je croyais que c'était pour une fille."]] : []),
+            ...(C().aveuArchiAvant === 'ment' ? [['architecte', "Un label à Paris. Je savais que tu mentais. Je croyais que c'était pour une fille."]] : []),
             ['architecte', "Va-t'en. Reviens demain. Ou dans un an, je sais pas."],
             ['?', "Il se tourne vers le mur. La perfusion continue de goutter, à quarante euros de l'heure."]
           ] },
@@ -739,13 +743,13 @@ export const CAMPAGNE = [
     id: 'trahison', meteo: 'bruine', titre: 'Le prix de la trahison', chapitreNom: CH4, donneur: 'architecte', lieu: 'qg', lettre: 'A', requis: ['chambre15'], resume: 'qui nous a vendus ?', aPied: true,
     etapes: [
       dialogue(() => [
-        ['?', "Garage 15. Bastien est rentré de la clinique avec une canne qu'il refuse d'utiliser. Il a passé la nuit dans la copie de l'Entrepôt."],
+        ['?', "Garage 15. L'Architecte est rentré de la clinique avec une canne qu'il refuse d'utiliser. Il a passé la nuit dans la copie de l'Entrepôt."],
         ...(C().aveuChambre === 'dit' ? [['architecte', "On ne parle pas de la clinique. Pas ce soir. Ce soir, on parle de ça."]] : []),
         ['architecte', "Le Conseil savait pour les micros avant qu'on les pose. Un informateur. Pas de nom, un numéro. Le même jour, ce numéro a fait valider un rachat de cote."],
         ['architecte', "Malika. La mère de Sacha. Deux cent quatre-vingt-dix le 13 au matin. Quatre cents le 13 au soir. Deux jours avant le camion."],
         ['mercure', "..."],
         ['architecte', "Le badge, l'heure, le garage. Il a tout donné. Comment on appelle quelqu'un qui vend ses amis pour sauver sa mère ?"],
-        ...(C().aveuBastien === 'dit' ? [['architecte', "..."], ['architecte', "Non. Je sais comment on l'appelle. Pardon."]] : [['mercure', "On l'appelle Sacha. C'est son prénom."]]),
+        ...(C().aveuArchi === 'dit' ? [['architecte', "..."], ['architecte', "Non. Je sais comment on l'appelle. Pardon."]] : [['mercure', "On l'appelle Sacha. C'est son prénom."]]),
         ['architecte', "Il conduit le Président, maintenant. Il dort chaque nuit ailleurs. Si quelqu'un sait où, c'est la Duchesse. Rue de la Fuye."]
       ]),
       code(() => { M.persos = M.persos.filter((p) => p.nomme !== 'duchesse'); R.mission.duch = creer({ qui: 'civil', nom: 'La Duchesse', look: 'ivanka', t: [223, 88], ia: { mode: 'immobile' } }); R.mission.duch.nomme = 'duchesse'; R.mission.duch.look = { ...R.mission.duch.look, corps: '#0d0e10', cheveux: '#5c5850', accent: '#3dff6b', talons: 1 }; }),
@@ -771,7 +775,7 @@ export const CAMPAGNE = [
         ['sacha', "Attends. Attends, attends. Je sais pourquoi t'es là. Je sais."],
         ['mercure', "Pourquoi ?"],
         ['sacha', "Non mais tu crois que j'ai choisi ? Ma daronne était à deux cent quatre-vingt-dix, frère. Le 15, ils venaient pour elle aussi. Même matin que ta mère. Même camion."],
-        ['sacha', "Ils m'ont proposé de racheter son nom contre trois noms. J'ai donné le badge, l'heure, le garage. Le tien, je l'ai pas donné. Ils l'avaient déjà."],
+        ['sacha', "Ils m'ont proposé de racheter sa cote contre ce que je savais. J'ai donné l'Architecte, le garage, l'heure des micros. Le tien, je l'ai pas donné. Ils l'avaient déjà."],
         ['sacha', "Et tu sais ce que je me suis dit ? Mercure l'aurait fait. Il l'a déjà fait. Toute la cité sait qui était président de l'asso. On en parle juste pas."],
         ['sacha', "La pince à démarrer, c'est toi qui me l'as montrée. J'avais douze ans. T'as dit : on prend que ce qui sert à rentrer chez soi."],
         ['?', "La pluie coule sur le canon. Pour une fois, Sacha te regarde dans les yeux."],
@@ -816,14 +820,14 @@ export const CAMPAGNE = [
     morale: () => ({ tue: 'Il est mort dans un parking, en manteau. Ils l\'avaient remplacé le matin même par un abonnement. Le téléphone a vibré longtemps.', epargne: 'Tu l\'as laissé partir sans sa mutuelle. Il est vivant. Sa fille a dialyse jeudi.', dialyse: 'Cinq mille euros pour une enfant que tu n\'as jamais vue. Tu ne sais pas ce que tu as acheté. Lui non plus.' }[C().liquidateur] || '')
   },
   {
-    id: 'personne', meteo: 'orage', titre: 'Personne ne quitte le marché', chapitreNom: CH4, donneur: 'fantome', lieu: 'qg', lettre: 'F', requis: ['liquidateur'], resume: 'Bastien a disparu', aPied: true,
+    id: 'personne', meteo: 'orage', titre: 'Personne ne quitte le marché', chapitreNom: CH4, donneur: 'fantome', lieu: 'qg', lettre: 'F', requis: ['liquidateur'], resume: 'l\'Architecte a disparu', aPied: true,
     etapes: [
       dialogue(() => {
         const c2 = deuxiemeCible(); choix('secondeCible', c2);
         const l = [
-          ['?', "Le Garage 15 est ouvert, la bâche arrachée. Sur le canapé, la casquette de Bastien, posée à l'endroit, comme par quelqu'un qui allait revenir."],
+          ['?', "Le Garage 15 est ouvert, la bâche arrachée. Sur le canapé, la casquette de l'Architecte, posée à l'endroit, comme par quelqu'un qui allait revenir."],
           ['?', "Ton téléphone sonne. Numéro masqué. Derrière la voix, la pluie sur la vitre d'une cabine."],
-          ['fantome', "Ils ont pris Bastien. Entrepôt Bertin. Ils veulent savoir ce qu'il a copié, et où il l'a mis. Après, la Loire. Tu as..."],
+          ['fantome', "Ils ont pris l'Architecte. Entrepôt Bertin. Ils veulent savoir ce qu'il a copié, et où il l'a mis. Après, la Loire. Tu as..."],
           ['?', "Coupé."]
         ];
         if (c2 === 'odile') l.push(['?', "Le téléphone vibre encore. Le fixe de ta mère, cité Rabelais. La ligne est revenue avec le rachat."], ['odile', "Mercure ? Il y a des agents dans l'escalier. Ils disent que ma cote est « à vérifier ». J'ai fermé à clé."], ['odile', "Ils rigolent, derrière la porte. J'ai poussé la machine à coudre devant. Elle pèse quatorze kilos. Ça va les occuper un moment."]);
@@ -831,7 +835,7 @@ export const CAMPAGNE = [
         return l;
       }),
       dialogue(() => [{ qui: 'mercure', question: 'Deux adresses, une seule voiture. Tu n\'arriveras pas à temps aux deux.', cle: 'sauve', options: [
-        { t: 'Bastien, à l\'Entrepôt Bertin.', v: 'architecte' },
+        { t: 'L\'Architecte, à l\'Entrepôt Bertin.', v: 'architecte' },
         C().secondeCible === 'odile' ? { t: 'Ta mère, cité Rabelais.', v: 'odile' } : { t: 'Ivanka, aux Prébendes.', v: 'ivanka' }
       ] }], { si: () => !!C().secondeCible }),
       code(() => { if (!C().secondeCible) choix('sauve', 'architecte'); fixerMenace(3, { min: 3 }); }),
@@ -862,7 +866,7 @@ export const CAMPAGNE = [
           ['ivanka', "T'es venu. T'es venu, toi."],
           ...(C().odile === 'cachee' ? [['?', "Dans la chambre du fond, Odile et Baba Rada se tiennent la main. Elles n'ont pas lâché."]] : []),
           ['?', "Ton téléphone vibre. Numéro masqué. Une voix de femme ne dit qu'un mot : « Loire. » Puis elle raccroche."],
-          ['ivanka', "C'était qui ? C'est Bastien ?"],
+          ['ivanka', "C'était qui ? C'est l'Architecte ?"],
           ['mercure', "..."],
           ['?', "Elle s'assoit à côté de toi sur une marche de l'escalier. Elle te prend le poignet, comme pour vérifier que ça bat encore."],
           ['ivanka', "C'est eux qui l'ont tué. Pas toi. Tu vas le répéter. Je le répéterai avec toi, autant de fois qu'il faudra."]
@@ -870,22 +874,22 @@ export const CAMPAGNE = [
         if (s === 'odile') return [
           ['odile', "T'es venu pour moi. T'aurais pas dû."],
           ['?', "Ton téléphone vibre. Numéro masqué. Une voix de femme : « Loire. » Elle raccroche."],
-          ['odile', "C'est Bastien ?"],
+          ['odile', "C'est l'Architecte ?"],
           ['mercure', "..."],
           ['odile', "Le monsieur à la casquette. Il venait réparer ma radio. Il la réparait jamais. Il restait boire le café, et il parlait de toi."],
           ['?', "Elle redresse la machine à coudre. Elle vérifie que l'aiguille n'est pas tordue. Elle ne pleure pas devant son fils."]
         ];
-        const l = [['?', "Entrepôt Bertin. Bastien est attaché à une chaise de bureau, devant un écran éteint. Ils lui ont laissé sa cigarette. Éteinte aussi."], ['architecte', "T'es venu. Pour moi."]];
+        const l = [['?', "Entrepôt Bertin. L'Architecte est attaché à une chaise de bureau, devant un écran éteint. Ils lui ont laissé sa cigarette. Éteinte aussi."], ['architecte', "T'es venu. Pour moi."]];
         // s'il ne l'a pas appris de Mercure, il l'apprend du Président : quelqu'un finit toujours par le dire
-        if (C().aveuBastien !== 'dit') l.push(['architecte', "Daubrac est passé me voir, pendant qu'ils me tenaient. Avec un café. Il tenait à ce que je sache une chose, avant la Loire."], ['architecte', "La cession. Ta signature. Il m'a montré la copie."], ['mercure', "..."], ['architecte', "Pas ici. Pas maintenant. Détache-moi."]);
+        if (C().aveuArchi !== 'dit') l.push(['architecte', "Daubrac est passé me voir, pendant qu'ils me tenaient. Avec un café. Il tenait à ce que je sache une chose, avant la Loire."], ['architecte', "La cession. Ta signature. Il m'a montré la copie."], ['mercure', "..."], ['architecte', "Pas ici. Pas maintenant. Détache-moi."]);
         if (c2 === 'ivanka' && C().ivankaSauveeParLiq) l.push(
           ['?', "Plus tard, aux Prébendes. Dans l'escalier, deux agents qui ne se relèveront pas, alignés comme pour un inventaire. Sur la porte, un post-it."],
           ['?', C().liquidateur === 'dialyse' ? "« Acompte. M. V. »" : "« Créance soldée. M. V. »"],
           ['ivanka', "L'homme au manteau. Il est arrivé avant eux. Il a dit à Baba de fermer les yeux et de compter jusqu'à cent, comme un jeu."],
           ...(C().odile === 'cachee' ? [['ivanka', "Ta mère a compté avec elle. En français. Baba en bulgare. Elles sont arrivées à cent en même temps."]] : []),
           ...(C().ivankaPartie
-            ? [['ivanka', "T'as choisi Bastien. Je comprends. Mais tu m'as jamais dit ce que t'avais fait, toi. Et moi, je viens de compter jusqu'à cent avec ma grand-mère."], ['ivanka', C().odile === 'cachee' ? "Je pars avec Baba. Ta mère garde l'appartement, elle a les clés. Me cherche pas." : "Je pars avec Baba. Me cherche pas."]]
-            : [['ivanka', "T'as choisi Bastien. Je comprends. Tu m'avais dit la vérité, dans la voiture. Ça pèse plus lourd que l'escalier. Je reste."]])
+            ? [['ivanka', "T'as choisi l'Architecte. Je comprends. Mais tu m'as jamais dit ce que t'avais fait, toi. Et moi, je viens de compter jusqu'à cent avec ma grand-mère."], ['ivanka', C().odile === 'cachee' ? "Je pars avec Baba. Ta mère garde l'appartement, elle a les clés. Me cherche pas." : "Je pars avec Baba. Me cherche pas."]]
+            : [['ivanka', "T'as choisi l'Architecte. Je comprends. Tu m'avais dit la vérité, dans la voiture. Ça pèse plus lourd que l'escalier. Je reste."]])
         );
         else if (c2 === 'ivanka') l.push(
           ['?', "Plus tard, aux Prébendes. La porte est ouverte. Une tasse de café froid sur la table. Au plafond, la fissure en forme de Loire."],
@@ -914,10 +918,10 @@ export const CAMPAGNE = [
     morale: () => {
       const c = C();
       if (c.mortarchitecte) return 'Tu as sauvé quelqu\'un. L\'autre est dans la Loire. Il avait une casquette, et des radios qu\'il ne réparait jamais.';
-      if (c.mortivanka) return 'Tu es allé chercher Bastien. Aux Prébendes, une tasse de café a refroidi sur la table.';
-      if (c.ivankaSauveeParLiq) return 'Tu as choisi Bastien. Un homme que tu avais laissé vivre est allé aux Prébendes sans que personne le lui demande.';
-      if (c.odileSauveeParSacha) return 'Tu as choisi Bastien. Sur le palier, celui qui vous avait vendus a tenu la porte.';
-      if (c.odileInternee) return 'Tu as choisi Bastien. Ta mère est quelque part, en cours de vérification.';
+      if (c.mortivanka) return 'Tu es allé chercher l\'Architecte. Aux Prébendes, une tasse de café a refroidi sur la table.';
+      if (c.ivankaSauveeParLiq) return 'Tu as choisi l\'Architecte. Un homme que tu avais laissé vivre est allé aux Prébendes sans que personne le lui demande.';
+      if (c.odileSauveeParSacha) return 'Tu as choisi l\'Architecte. Sur le palier, celui qui vous avait vendus a tenu la porte.';
+      if (c.odileInternee) return 'Tu as choisi l\'Architecte. Ta mère est quelque part, en cours de vérification.';
       return 'Ils sont venus le chercher. Tu es arrivé avant la Loire.';
     }
   },
@@ -937,7 +941,7 @@ export const CAMPAGNE = [
           ['?', "Un terrain vague sous le périphérique. Le Courtier t'attend, trempé, sans parapluie. C'est la première fois que tu le vois sans sourire."],
           ['courtier', "Associé. Tu sais ce qu'ils m'ont fait ? Ils m'ont créé une cote. À moi. Pas de compte, pas de carte, rien. Et ce matin à 4 h 15, je suis né. Avec 112."],
           ['courtier', "Déprécié de naissance, à cinquante ans. Je suis devenu un risque, Mercure. Moi. Qui en vendais."],
-          ['courtier', "Bref. Le convoi du Président passe cette nuit, avenue de Grammont. Dans la limousine, la clé du Marché. Je sais quand, je sais où. Toi, tu sais tirer. On a un business plan."],
+          ['courtier', "Bref. Le convoi du Président passe cette nuit, avenue de Grammont. Dans la limousine, la clé du Marché, celle qui ouvre la Tour. Je sais quand, je sais où. Toi, tu sais tirer. On a un business plan."],
           { qui: 'mercure', question: 'Le Courtier veut une part. Il veut toujours une part. Ce soir, il a l\'air d\'en avoir besoin.', cle: 'pacte', options: [{ t: 'Le payer d\'avance : 5 000 €.', v: 'parole', effet: () => { payer(5000); relation('courtier', 25); }, suite: [['courtier', "Payé d'avance. Ça m'était pas arrivé depuis 2011. Je suis ému. C'est rien, c'est la pluie."]] }, { t: 'Le menacer.', v: 'rien', effet: () => relation('courtier', -25), suite: [['courtier', "D'accord. D'accord ! On est associés. Façon de parler. On va regarder ça ensemble, calmement."]] }] }
         ]),
       code(() => { const qui = lechSpare() ? 'liquidateur' : 'courtier'; const p = creer({ qui, ou: 'terrainVague', dx: 20, faction: 'allie', arme: qui === 'liquidateur' ? 'pompe' : 'dissuasif', compagnon: true, pv: qui === 'liquidateur' ? 400 : 120 }); p.ia = { mode: 'compagnon' }; R.compagnons.allie = p; R.mission.entites = R.mission.entites.filter((x) => x !== p); }),
@@ -963,7 +967,7 @@ export const CAMPAGNE = [
           ? [['liquidateur', "Vous ne m'avez rien promis. Je ne vous ai rien promis. La clé, s'il vous plaît. La Tour me la rachète contre une mutuelle à vie pour Lison."]]
           : [['courtier', "Associé, je suis désolé. Sincèrement. La Tour efface ma cote si je lui ramène la clé."], ['courtier', "Toi, tu comprends. Mieux que personne. T'as fait pareil, pour ta mère."]])
         : (lechSpare()
-          ? [['?', "Le Liquidateur regarde la clé dans ta main. Il ne tend pas la sienne. Il remonte son col et retourne à sa voiture."]]
+          ? [['?', "Le Liquidateur regarde la clé dans ta main. Il ne la réclame pas. Il remonte son col et retourne à sa voiture."]]
           : [['courtier', "Je la regarde, hein. Je fais que la regarder. C'est gratuit, de regarder ? Bon. D'accord."]])),
       { type: 'eliminer', texte: 'Il t\'a trahi. Règle ça.', si: () => !!C().trahi, cibles: [], ciblesMission: (mm) => (mm.traitre ? [mm.traitre] : []), fuiteMax: 2000 },
       code(() => {}, (m) => !m.traitre || m.traitre.mort),
@@ -971,7 +975,7 @@ export const CAMPAGNE = [
       // l'acte de cession : sur le corps du Courtier, offert, ou à racheter
       dialogue(() => {
         if (C().traitre === 'courtier') { choix('cession', true); return [['?', "Dans la poche intérieure du Courtier, une enveloppe pliée en deux, encore tiède. L'acte de cession, il y a trois ans. Ta signature. Elle tremble un peu."]]; }
-        if (C().allie === 'courtier' && C().pacte === 'parole') { choix('cession', true); return [['courtier', "Associé. Tu m'as payé d'avance. Plus personne fait ça. J'ai un cadeau."], ['courtier', "L'original de la cession. Avec ta signature, celle qui tremble. Je l'appelais ma retraite."], ['courtier', "Je préfère dormir. Et me remercie pas, ça me rendrait sentimental. C'est mauvais pour les affaires."]]; }
+        if (C().allie === 'courtier' && C().pacte === 'parole') { choix('cession', true); return [['courtier', "Associé. Tu m'as payé d'avance. Plus personne fait ça. J'ai un cadeau."], ['courtier', "L'original de la cession. Avec ta signature, celle qui tremble. Je l'appelais ma retraite."], ['courtier', "Je préfère dormir la nuit. Et me remercie pas, ça me rendrait sentimental. C'est mauvais pour les affaires."]]; }
         return [['?', "Ton téléphone vibre. Le Courtier."], ['courtier', "Associé ! Toujours vivant, j'adore. J'ai un papier qui te concerne. L'acte de cession. L'original, avec ta jolie signature qui tremble."], ['courtier', "Le Président a une copie. Une copie, c'est une rumeur. L'original, c'est une preuve. Dix mille. Prix d'ami. J'ai plus d'amis, profites-en."], { qui: 'mercure', question: 'L\'original de ta signature. Dix mille euros.', cle: 'acte', options: [{ t: 'Le racheter : 10 000 €.', v: 'achete', effet: () => { payer(10000); choix('cession', true); }, suite: [['courtier', "Vendu. Je te le dépose au Garage, sous l'établi, entre deux radios mortes. Pas de reçu, entre nous."]] }, { t: '« Garde-le. Ou brûle-le. Je m\'en fous. »', v: 'refuse', suite: [['courtier', "Personne s'en fout d'une signature, associé. Surtout pas ceux qui le disent. Je le garde au chaud. On va regarder."]] }] }];
       })
     ],
@@ -1014,20 +1018,20 @@ export const CAMPAGNE = [
           ['fantome', "Tout le monde le croit. C'est ce qui me laisse travailler."],
           ['mercure', "Tu savais. Pour la signature."],
           ['fantome', "Depuis le premier matin. Le Courtier a fait passer le transfert par mes accès, pour que la signature d'un garçon de vingt-trois ans tienne devant un notaire."],
-          ['fantome', "Bastien a cru que c'était moi. Je l'ai laissé croire. Il fallait que quelqu'un reste dehors pour regarder la machine marcher. Lui, il était trop dedans."],
+          ['fantome', "L'Architecte a cru que c'était moi. Je l'ai laissé croire. Il fallait que quelqu'un reste dehors pour regarder la machine marcher. Lui, il était trop dedans."],
           ['fantome', "La pluie, maintenant. Ciel Couvert. Des drones, de l'iodure d'argent, quatre millions deux par an. Il pleut quand le Marché prévoit que les gens pourraient sortir."],
           ['fantome', "Premier vol le 15 mars, il y a trois ans. À 6 h du matin. Ton train partait à 6 h 02."],
           ['mercure', "..."]
         ];
         if (C().cielCouvert) l.push(['fantome', "La chemise grise que tu as prise au Siège. « Reconduction. » Ils ne l'avaient pas cachée. Ils l'avaient rangée."]);
         if (C().enregistrement) l.push(
-          ['?', "Elle appuie sur une touche. Un enregistrement fait au garage, la veille de l'enlèvement. La pluie sur la tôle, et la voix de Bastien."],
+          ['?', "Elle appuie sur une touche. Un message laissé la veille de l'enlèvement, sur le répondeur de la cabine du quai. Derrière, la pluie sur la tôle du garage, et la voix de l'Architecte."],
           ['architecte', "Hélène. Si tu entends ça, c'est que t'avais raison de te cacher, et que j'avais tort de te détester. L'article 9, c'est moi. Pas toi."],
-          C().aveuBastien === 'dit' ? ['architecte', "Le reste, demande au gamin. Il dit la vérité trop tard. Moi aussi. On est..."] : ['architecte', "Le reste, je sais pas. Le gamin sait quelque chose. Il change de sujet chaque fois que je dis ton nom. On est..."],
+          C().aveuArchi === 'dit' ? ['architecte', "Le reste, demande au gamin. Il dit la vérité trop tard. Moi aussi. On est..."] : ['architecte', "Le reste, je sais pas. Le gamin sait quelque chose. Il change de sujet chaque fois que je dis ton nom. On est..."],
           ['?', "L'enregistrement s'arrête là."],
           ['fantome', "..."]
         );
-        else if (bastienVivant()) l.push(['fantome', "Bastien sait que je suis vivante. Je l'ai appelé hier. Il a pleuré dans le combiné. Je ne savais pas qu'on pouvait pleurer aussi fort au téléphone."]);
+        else if (architecteVivant()) l.push(['fantome', "L'Architecte sait que je suis vivante. Je l'ai appelé hier. Il a pleuré dans le combiné. Je ne savais pas qu'on pouvait pleurer aussi fort au téléphone."]);
         if (registrePossible()) l.push(['?', "Tu poses sur sa table ce que tu as ramené : la Charte, la chemise Ciel Couvert, l'acte de cession."], ['fantome', "Tout. Même ce que tu aurais pu brûler."]);
         else l.push(['fantome', "Il y aurait une autre porte. Pas pour toi. Pas ce soir."]);
         l.push(['fantome', "Demain soir, la Tour Indice, dernier étage. C'est là qu'est le Marché. Je t'ai amené jusqu'ici, cabine après cabine, pour ce moment. Je ne m'en cache pas. Choisis."]);
@@ -1043,7 +1047,7 @@ export const CAMPAGNE = [
           diffuser: [
             ['fantome', "Une émission. Pour une fois, cette radio servira à quelque chose. Je préviens ceux qui restent."],
             (C().odile === 'cachee' || C().odileSauveeParSacha) ? ['fantome', "Ta mère sera à l'émetteur. Elle a insisté. Elle m'a demandé s'il fallait mettre une robe. Je lui ai dit que c'était la radio."]
-              : bastienVivant() ? ['fantome', "Bastien branchera l'émetteur depuis la Tour. Il dit qu'il sait où sont les prises. Il dit toujours ça."]
+              : architecteVivant() ? ['fantome', "L'Architecte branchera l'émetteur depuis la Tour. Il dit qu'il sait où sont les prises. Il dit toujours ça."]
                 : ['fantome', "Ivanka tiendra l'émetteur, sur le plateau de sa dépanneuse. Elle dit qu'une radio, ça se sangle comme une Clio."]
           ],
           bruler: [['fantome', "Tout faire sauter. Les dialyses sont branchées dessus. Les feux rouges, les retraites. Je te le dis pour que tu ne puisses pas dire que tu ne savais pas."]],
@@ -1064,10 +1068,10 @@ export const CAMPAGNE = [
         const l = [['?', "Esplanade du Dividende, minuit passé. Sur le bandeau de la Tour, ton nom défile entre deux indices : MERCURE -100 %. Il pleut en biais."]];
         if (C().plan === 'seul') return l.concat([['mercure', "Personne. Juste moi et leur tour."]]);
         const plan = C().plan;
-        if (bastienVivant()) l.push(['architecte', { diffuser: "J'ai écrit la porte d'entrée de ce système. Je sais où elle grince. Donne-moi dix minutes de clavier, et toute la ville nous entend.", bruler: "Tu vas faire sauter dix ans de mon travail. Je viens quand même. Je veux voir.", racheter: "Je viens. Pas pour t'aider. Pour être là quand tu liras ton premier tableau.", ouvrir: "Ouvrir. Hélène disait ça, au local. Je lui répondais qu'elle était naïve. Je viens lui donner raison." }[plan] || "J'ai écrit la porte d'entrée. Je sais où elle grince."]);
+        if (architecteVivant()) l.push(['architecte', { diffuser: "J'ai écrit la porte d'entrée de ce système. Je sais où elle grince. Donne-moi dix minutes de clavier, et toute la ville nous entend.", bruler: "Tu vas faire sauter dix ans de mon travail. Je viens quand même. Je veux voir.", racheter: "Je viens. Pas pour t'aider. Pour être là quand tu liras ton premier tableau.", ouvrir: "Ouvrir. Hélène disait ça, au local. Je lui répondais qu'elle était naïve. Je viens lui donner raison." }[plan] || "J'ai écrit la porte d'entrée. Je sais où elle grince."]);
         if (ivankaLa()) {
           l.push(['ivanka', plan === 'racheter' ? "Je t'emmène jusqu'à la porte. Tu vas t'asseoir dans son fauteuil, j'ai compris. Après, je sais pas si je t'attends." : C().aveuIvanka === 'dit' || (C().vivreIvanka === true && C().aveuIvanka !== 'ment') ? "Je laisse tourner le moteur. Tu montes, tu fais ton truc, tu redescends. Et tu redescends, Mercure. C'est pas une question." : "Je suis pas là pour toi. Je suis là pour les gens de la liste. Le moteur tourne. Te fais pas tuer, ça me ferait chier quand même."]);
-          if (plan === 'diffuser' && !bastienVivant() && C().odile !== 'cachee' && !C().odileSauveeParSacha) l.push(['ivanka', "L'émetteur est sur le plateau, sanglé comme une Clio. Quand tu parles, je pousse le volume. Parle pas trop vite."]);
+          if (plan === 'diffuser' && !architecteVivant() && C().odile !== 'cachee' && !C().odileSauveeParSacha) l.push(['ivanka', "L'émetteur est sur le plateau, sanglé comme une Clio. Quand tu parles, je pousse le volume. Parle pas trop vite."]);
         }
         if (sachaLa()) l.push(['sacha', "La porte de service, côté livraisons. Je t'avais dit. Non mais attends, j'ai même gardé mon badge. Je paie mes dettes, frère. C'est mon problème."]);
         if (C().allie === 'liquidateur') l.push(['liquidateur', "Il me reste quelques écritures à passer, au dernier étage. Après, je clôture."]);
@@ -1079,7 +1083,7 @@ export const CAMPAGNE = [
       }),
       code(() => {
         if (C().plan !== 'seul') {
-          if (bastienVivant()) { const p = creer({ qui: 'architecte', ou: 'esplanade', dx: -20 }); p.ia = { mode: 'compagnon' }; R.compagnons.architecte = p; R.mission.entites = R.mission.entites.filter((x) => x !== p); }
+          if (architecteVivant()) { const p = creer({ qui: 'architecte', ou: 'esplanade', dx: -20 }); p.ia = { mode: 'compagnon' }; R.compagnons.architecte = p; R.mission.entites = R.mission.entites.filter((x) => x !== p); }
           if (C().allie === 'liquidateur') { const p = creer({ qui: 'liquidateur', ou: 'esplanade', dx: 20, faction: 'allie', compagnon: true, pv: 400 }); p.ia = { mode: 'compagnon' }; R.compagnons.allie = p; R.mission.entites = R.mission.entites.filter((x) => x !== p); }
         }
         fixerMenace(5, { min: 4 });
@@ -1216,15 +1220,15 @@ export const CONTRATS = [
 export const IVANKA = {
   rendezVous: [
     {
-      id: 'rdv1', meteo: 'sec', titre: 'Un café à 4 h 15', lieu: { t: [118, 29] }, requis: ['depanneuse'], resume: 'sur le quai, sous le pont Wilson',
+      id: 'rdv1', meteo: 'bruine', titre: 'Un café à 4 h 15', lieu: { t: [118, 29] }, requis: ['depanneuse'], resume: 'sur le quai, sous le pont Wilson',
       // menacée à la fourrière, elle ne vient que si elle a entendu dire que tu aides les gens
       condition: () => C().ivanka1 !== 'menace' || ETAT.conscience.aumones >= 3,
       etapes: [
         code(() => { R.mission.iv = creer({ qui: 'ivanka', t: [116, 29], faction: 'civil', ia: { mode: 'immobile' }, arme: null }); }),
         dialogue(() => [
-          ['?', "Sous le pont Wilson, en pleine nuit. Il ne pleut pas. Deux cafés de distributeur posés sur le parapet. En dessous, la Loire passe, noire, sans un bruit."],
+          ['?', "Sous le pont Wilson, en pleine nuit. Au-delà des arches, une bruine fine. Deux cafés de distributeur posés sur le parapet. En dessous, la Loire passe, noire, sans un bruit."],
           ...(C().ivanka1 === 'menace' ? [['ivanka', "On m'a parlé d'un type qui file des billets aux gens qui dorment dehors. Je voulais voir si c'était le même que celui au flingue, à la fourrière. Je sais toujours pas."]] : C().ivanka1 === 'cafe' ? [['ivanka', "Les cafés, je les ai pris au distributeur de la gare. Donc tu me dois toujours un café. Un vrai, avec une tasse."]] : [['ivanka', "Le client qui paie. T'as appelé, je suis venue. Je sais pas encore pourquoi."]]),
-          ['ivanka', "Il fait sec. T'as vu ? Les gens sont sortis sur les quais pour regarder le ciel, comme des touristes chez eux."],
+          ['ivanka', "Il bruine. Sous le pont, ça compte pour du sec. C'est mon salon, ici : la Loire pour la télé, le distributeur pour le bar."],
           ['ivanka', "Moi, mon heure, c'est 4 h 15. Le Marché recalcule toute la ville. Pendant qu'il compte tout le monde, personne regarde personne."],
           ['mercure', "Et toi, tu fais quoi, pendant qu'il compte ?"],
           ['ivanka', "J'enlève des voitures. Le jour, à des gens qui vont rater le boulot à cause de moi. La nuit, à des gens qu'on va saisir, pour que l'huissier les trouve pas. Le jour paie la nuit."],
@@ -1238,7 +1242,7 @@ export const IVANKA = {
           ] }
         ])
       ],
-      recompense: { argent: 0 }, morale: 'Un café froid sous le pont Wilson, une nuit sans pluie. Elle t\'a dit ce qu\'elle fait. Tu ne lui as pas dit ce que tu fais.'
+      recompense: { argent: 0 }, morale: 'Un café froid sous le pont Wilson, à l\'abri de la bruine. Elle t\'a dit ce qu\'elle fait. Tu ne lui as pas dit ce que tu fais.'
     },
     {
       id: 'rdv2', meteo: 'nuageux', titre: 'La virée', lieu: 'appartPorte', requis: ['rdv1', 'liquidation'], resume: 'elle veut voir la Tour de près',
@@ -1254,7 +1258,7 @@ export const IVANKA = {
           ['mercure', "C'est un taureau."],
           ['ivanka', "Mon grand-père élevait des bêtes, près de Plovdiv. Je sais reconnaître une vache qui se prend pour un taureau."],
           ['ivanka', "Je croyais que ça me ferait quelque chose, de la voir. C'est juste moche et cher."],
-          ...(C().sablier === 'paye' ? [['ivanka', "Le banquier de Plumereau. Il paraît que quelqu'un l'a laissé partir contre vingt mille. Tu sais ce que j'en pense ? Moi non plus. Ça dépend de ce que t'as fait des vingt mille."]] : C().sablier === 'tue' ? [['ivanka', "Le banquier de Plumereau, à la radio. Une balle, devant un gala contre la précarité. Au boulot, les gars rigolaient. Moi, en montant, j'ai regardé tes mains."]] : []),
+          ...(C().sablier === 'paye' ? [['ivanka', "Le banquier de Plumereau. La Duchesse tient du Courtier que quelqu'un l'a laissé filer contre vingt mille. Tu sais ce que j'en pense ? Moi non plus. Ça dépend de ce que t'as fait des vingt mille."]] : C().sablier === 'tue' ? [['ivanka', "Le banquier de Plumereau, à la radio. Une balle, devant un gala contre la précarité. Au boulot, les gars rigolaient. Moi, en montant, j'ai regardé tes mains."]] : []),
           ...(C().odile === 'cachee' ? [['ivanka', "Ta mère a refait l'ourlet de tous les rideaux de Baba. Elles se disputent sur le sel. C'est bon signe."]] : []),
           ['ivanka', "Mercure. Chez moi, y a Baba, des tomates, une fissure en forme de Loire au plafond" + (C().odile === 'cachee' ? ", ta mère," : "") + " et un lit trop grand. Toi, tu dors sur un canapé de garage avec un ressort dans le dos."],
           { qui: 'ivanka', question: 'Elle ne te regarde pas. Elle regarde la tour.', cle: 'vivreIvanka', options: [
@@ -1328,7 +1332,7 @@ export const RUE = {
       { l: [['courtier', "Cinq mille d'avance. Je les ai comptés trois fois. Je les recompte, ça te dérange pas ?"]], si: () => c.pacte === 'parole' },
       { l: [['courtier', "Tu m'as menacé, tout à l'heure. Je dis ça pour la relation client. On en reparlera."]], si: () => c.pacte === 'rien' }
     ] };
-    // Bastien, une balle dans la hanche, sur la route de la clinique
+    // l'Architecte, une balle dans la hanche, sur la route de la clinique
     if (m === 'deuxCerveaux' && R.mission.liq) return { ivanka: [], architecte: [
       { l: [['architecte', "Pas de bosses. J'ai dit pas de bosses."]] },
       { l: [['architecte', "Parle-moi. N'importe quoi. Le prix du pain. Si je m'endors, ça va te coûter plus cher."]] },
@@ -1353,7 +1357,7 @@ export const RUE = {
       { l: [['architecte', "Ta mère chez la grand-mère d'Ivanka. Deux femmes, une radio, des tomates. Le Conseil ne cherche jamais dans les cuisines."]], si: () => c.odile === 'cachee' },
       { l: [['architecte', "T'as sorti le Glock devant ta mère."], ['mercure', "Change de sujet."], ['?', "Il ne change pas de sujet. Il se tait jusqu'au pont."]], si: () => c.odile === 'combat' },
       { l: [['architecte', "Je suis passé au foyer Article 12. Une télé de 2008 et le code du wifi scotché au mur. Ta mère a pris la télécommande. Personne n'ose la lui reprendre."]], si: () => c.odile === 'foyer' },
-      { l: [['architecte', "Tu me l'as dit, sur le canapé. Je t'en veux toujours. Mais en face. C'est mieux que dans le dos."]], si: () => c.aveuBastien === 'dit' && !c.aveuChambre },
+      { l: [['architecte', "Tu me l'as dit, sur le canapé. Je t'en veux toujours. Mais en face. C'est mieux que dans le dos."]], si: () => c.aveuArchi === 'dit' && !c.aveuChambre },
       { l: [['mercure', "T'as déjà été heureux, toi ?"], ['architecte', "Une fois. Un programme a compilé du premier coup. J'ai pleuré. Hélène, elle..."], ['?', "Il ne finit pas."]], si: () => fait('deuxCerveaux') }
     ];
     const ivanka = [
@@ -1366,7 +1370,7 @@ export const RUE = {
       { l: [['ivanka', "Si tu tues encore un passant devant moi, je descends. Je te préviens une fois. Une."]], si: () => ETAT.conscience.civils > 3 },
       { l: [['ivanka', "La première fois, t'as sorti un flingue pour récupérer ta caisse. J'y repense à chaque feu rouge."]], si: () => c.ivanka1 === 'menace' },
       { l: [['ivanka', "Tu me dois toujours un café. Baba dit qu'un café promis, c'est une dette de sang. Elle exagère. Un peu."]], si: () => c.ivanka1 === 'cafe' && !fait('rdv1') },
-      { l: [['ivanka', "Le banquier de Plumereau. On dit que quelqu'un l'a laissé filer contre vingt mille."], ['mercure', "On dit beaucoup de choses."], ['ivanka', "Ça dépend de ce que t'as fait des vingt mille. C'est tout."]], si: () => c.sablier === 'paye' },
+      { l: [['ivanka', "Le banquier de Plumereau. Vingt mille, d'après le Courtier. Il le raconte à tout le monde, ce con."], ['mercure', "Il raconte beaucoup de choses."], ['ivanka', "Je regarde pas ce qu'il raconte. Je regarde ce que t'achètes."]], si: () => c.sablier === 'paye' },
       { l: [['ivanka', "Le banquier de Plumereau. À la radio, ils ont dit « départ non anticipé ». Ils ont des mots pour tout."]], si: () => c.sablier === 'tue' },
       { l: [['ivanka', "Ta mère m'a appris le point de chausson. Elle dit que c'est le seul qui tient sous la pluie."]], si: () => c.odile === 'cachee' },
       { l: [['ivanka', "Ta mère et Baba se disputent sur le sel. En deux langues. Personne gagne, tout le monde mange."]], si: () => c.odile === 'cachee' },
@@ -1386,7 +1390,7 @@ export const RUE = {
       { l: [['ivanka', "Marseille. T'as payé pour qu'il disparaisse. C'est gentil, ou c'est lâche ? Je cherche encore."]], si: () => c.sacha === 'parti' },
       { l: [['ivanka', "On dit que t'as payé la dialyse d'une gamine. La fille du type au manteau. Je t'aurais pas cru capable. Je dis pas ça méchamment."]], si: () => c.liquidateur === 'dialyse' },
       { l: [['ivanka', "Baba compte encore jusqu'à cent, des fois, quand elle a peur. Elle arrive jamais à cent."]], si: () => !!c.ivankaSauveeParLiq },
-      { l: [['ivanka', "T'as dormi combien d'heures ? Je te demande pas pour Bastien. Je te demande combien d'heures."]], si: () => !!c.mortarchitecte },
+      { l: [['ivanka', "T'as dormi combien d'heures ? Je te demande pas pour l'Architecte. Je te demande combien d'heures."]], si: () => !!c.mortarchitecte },
       { l: [['ivanka', "Ta mère m'a appelée. Sacha dort sur son palier, sur un tapis de bain. Elle lui fait des pâtes. Elle lui pardonne pas. Elle lui fait des pâtes."]], si: () => !!c.odileSauveeParSacha },
       { l: [['ivanka', "J'ai appelé le Centre Article 12. Quarante minutes de musique d'attente. Vivaldi. Si je tue quelqu'un un jour, ce sera Vivaldi."]], si: () => !!c.odileInternee },
       { l: [['ivanka', "L'autre nuit, rue Nationale, les distributeurs crachaient des billets. Personne les ramassait. Les gens avaient peur que ce soit un piège. Trois ans de Marché, voilà."]], si: () => fait('blackMonday') },
@@ -1401,24 +1405,24 @@ export const RUE = {
     const c = C();
     const l = [
       [['fantome', "Il pleut quand ils ont peur que vous sortiez. Prends le calendrier des expulsions et le bulletin météo de Radio Dividende. Pose l'un sur l'autre."]],
-      [['fantome', "« Survivez pour vous débrouiller. » Tu montes trop tôt sur « débrouiller ». Toujours au même endroit."]],
+      [['fantome', "Pourquoi 4 h 15 ? Parce qu'à cette heure-là, les serveurs coûtent le moins cher. Toute la ville est recalculée au tarif heures creuses."]],
       [['fantome', "Sous le pont Wilson, le Prophète lit la Bourse pour savoir s'il va pleuvoir. Il a raison neuf fois sur dix. La dixième, c'est une panne de drone."]],
       [['fantome', "La Casse à Dédé, à l'ouest, rachète tout ce qui roule. Même ce qui n'est pas à toi. Surtout ça."]]
     ];
     if (!c.cession) l.push([['fantome', "Le Courtier garde tout. Les montres, les dettes, les papiers. Surtout les papiers qui portent une signature."]]);
     if (!fait('quinze')) l.push([['fantome', "Ta mère a quelque chose à moi. Elle te le donnera quand tu auras posé les bonnes questions."]]);
-    if (fait('deuxCerveaux') && bastienVivant()) l.push([['fantome', "Comment va sa hanche ?"], ['?', "Elle raccroche avant que tu répondes."]]);
-    if (fait('trahison')) l.push([['fantome', "Sacha conduisait le camion de l'asso. Il calait à chaque feu. On chantait fort, pour couvrir le démarreur. Je..."], ['?', "Coupé."]]);
+    if (fait('deuxCerveaux') && architecteVivant()) l.push([['fantome', "Comment va sa hanche ?"], ['?', "Elle raccroche avant que tu répondes."]]);
+    if (fait('trahison')) l.push([['fantome', "Le camion de l'asso, avec Sacha au volant. Il calait à chaque feu. On chantait fort, pour couvrir le démarreur. Je..."], ['?', "Coupé."]]);
     if (fait('liquidateur')) l.push([['fantome', "Vautrin tient un carnet. Trois cent douze noms, une fleur à côté de chacun. Le mien y est. Il m'a dessiné une tulipe."]]);
     if (c.mortarchitecte) l.push([['fantome', "..."], ['?', "Une respiration, longtemps, dans le combiné. Puis elle raccroche sans avoir rien dit."]]);
     if (fait('retournement')) l.push([['fantome', "Je t'appelle pour rien. Je voulais entendre respirer quelqu'un qui ne soit pas un serveur."]]);
     return l;
   },
-  // ce que dit Bastien quand on passe au garage sans mission : une phrase, qui change avec l'histoire
+  // ce que dit l'Architecte quand on passe au garage sans mission : une phrase, qui change avec l'histoire
   get archiQg() {
     const c = C();
-    // Bastien connaît la signature : par Mercure, ou par le Président la nuit de l'enlèvement
-    const parDaubrac = c.aveuBastien !== 'dit' && fait('personne') && c.sauve === 'architecte';
+    // l'Architecte connaît la signature : par Mercure, ou par le Président la nuit de l'enlèvement
+    const parDaubrac = c.aveuArchi !== 'dit' && fait('personne') && c.sauve === 'architecte';
     const l = [
       [['architecte', "Les munitions sont sur l'établi. Elles se paient, au Comptable. Il m'a fait signer un reçu pour une boîte de neuf millimètres. À moi."]],
       [['architecte', "Ton téléphone, touche T. Les missions, les contrats, la boutique. Et la page conscience. Lis-la de temps en temps."]],
@@ -1429,13 +1433,13 @@ export const RUE = {
     if (fait('depanneuse') && ivankaLa()) l.push([['architecte', "La fille de la fourrière. Ivanka. Garde-la loin de tout ça. Ou près de toi. Mais décide."]]);
     if (fait('assemblee')) l.push([['architecte', "Ciel Couvert. Quatre millions deux pour de la pluie. Voté entre le point trois et le parking du personnel."]]);
     if (fait('assemblee') && !fait('deuxCerveaux')) l.push([['architecte', "« L'auteur du code. » Ne me regarde pas comme ça. Mange quelque chose."]]);
-    if (c.aveuBastien === 'dit') l.push([['architecte', "Je repense à Hélène. À tout ce que je lui ai dit, dans ma tête, pendant trois ans. Je voudrais..."]]);
+    if (c.aveuArchi === 'dit') l.push([['architecte', "Je repense à Hélène. À tout ce que je lui ai dit, dans ma tête, pendant trois ans. Je voudrais..."]]);
     if (c.odile === 'rachetee' && !c.odileInternee) l.push([['architecte', "Ta mère m'a appelé. Elle a l'électricité, la radio marche toute seule. Elle n'a plus besoin de moi. Elle avait l'air déçue. Moi aussi."]]);
     if (c.odileInternee) l.push([['architecte', "J'ai écrit au Centre Article 12. Réponse automatique : « Votre demande a bien été prise en compte. » Trois fois."]]);
     if (c.odile === 'cachee') l.push([['architecte', "Ta mère m'a appelé de chez la grand-mère d'Ivanka. Elles ont une radio qui marche. Elle dit qu'elle n'a plus besoin de moi. Je l'ai mal pris."]]);
     if (c.odile === 'foyer') l.push([['architecte', "Je suis passé au foyer. Ta mère a pris la télécommande, et personne n'ose la lui reprendre. Elle va bien. Je crois."]]);
     if (c.odile === 'combat') l.push([['architecte', "Ta mère ne répond pas. Ni à toi ni à moi. Je laisse sonner dix fois, je raccroche, je rappelle le lendemain."]]);
-    if (fait('chambre15')) l.push([['architecte', "J'ai gardé le bracelet de la clinique. Six cent quarante. D'après eux, je vaux six cent quarante. J'ai connu mieux."]]);
+    if (fait('chambre15')) l.push([['architecte', "J'ai gardé le bracelet de la clinique. À la place de la cote, ils ont imprimé un tiret. C'est la meilleure note que j'aie eue depuis trois ans."]]);
     if (c.sacha === 'tue') l.push([['architecte', "Malika est passée au garage. Elle n'a rien dit. Elle a posé une boîte de gâteaux sur l'établi, et elle est repartie. Je ne les ai pas mangés."]]);
     if (c.sacha === 'epargne') l.push([['architecte', "Sacha est passé. Il est resté sur le pas de la porte. Il n'est pas entré. Je n'aurais pas su quoi lui dire non plus."]]);
     if (c.sacha === 'parti') l.push([['architecte', "Une carte de Marseille, pour toi. La mer, un bateau. Au dos, un seul mot. Je l'ai mise sur le frigo."]]);
@@ -1449,10 +1453,10 @@ export const RUE = {
     if (fait('retournement')) l.push([['architecte', "Elle est vivante. Je le dis à voix haute toutes les heures, pour vérifier que ça tient."]]);
     return l;
   },
-  // ce que Bastien raconte du passé, un souvenir par soirée, dans l'ordre où le joueur peut l'entendre
+  // ce que l'Architecte raconte du passé, un souvenir par soirée, dans l'ordre où le joueur peut l'entendre
   get souvenirs() {
     const c = C();
-    const parDaubrac = c.aveuBastien !== 'dit' && fait('personne') && c.sauve === 'architecte';
+    const parDaubrac = c.aveuArchi !== 'dit' && fait('personne') && c.sauve === 'architecte';
     const camion = ['architecte', "Sacha conduisait le camion de l'asso. Il chantait faux exprès dans l'escalier, pour faire rire ta mère."];
     return [
       { id: 'local', si: () => fait('arrivee'), lignes: [
@@ -1467,7 +1471,7 @@ export const RUE = {
         ['architecte', "Tu as écrit Article 15 en une nuit, sur le capot du camion de Sacha. Hélène l'avait mis en sonnerie sur son... Enfin. Je l'entends encore quand un portable sonne dans le tram."],
         ['mercure', "Je chante plus."],
         ['architecte', "Tu fredonnes. Faux, toujours au même endroit, au deuxième couplet. C'est comme ça que je sais que t'es pas complètement parti."]] },
-      { id: 'helene', si: () => fait('mainInvisible') && !fait('chambre15'), lignes: c.aveuBastien === 'dit'
+      { id: 'helene', si: () => fait('mainInvisible') && !fait('chambre15'), lignes: c.aveuArchi === 'dit'
         ? [['architecte', "Hélène écrivait la nuit, avec des mitaines, parce que le local n'était pas chauffé. Elle disait qu'un système qu'on ne peut pas lire ne peut pas être juste."],
           ['architecte', "Trois ans que je lui en veux. Pour rien. Pour toi. Elle..."],
           ['?', "Il ne finit pas. La pluie tape sur la tôle."]]
@@ -1485,12 +1489,12 @@ export const RUE = {
         ['architecte', "Il y a six ans, des types ont vidé la caisse commune. Trois mille euros. Pour nous, c'était la fin du monde."],
         ['architecte', "Après, il a fallu mettre des... garde-fous. Des règles. Quelqu'un les a écrites."],
         ...(c.charte
-          ? [['mercure', "B. Roy. C'est marqué sur la Charte."], ['?', "Il rallume sa cigarette, qu'il ne finira pas. Il ne répond pas."]]
+          ? [['mercure', "« Rédacteur : l'Architecte. » C'est marqué sur la Charte."], ['?', "Il rallume sa cigarette, qu'il ne finira pas. Il ne répond pas."]]
           : [['?', "Il rallume sa cigarette, qu'il ne finira pas. Il ne dit pas qui."]])] },
       { id: 'dépréciation', si: () => fait('chambre15'), lignes: [
         ['architecte', "Le Garde-fou, je l'ai écrit un dimanche, en mangeant des chips. Vingt lignes. Je l'ai appelé dépréciation pour faire rire Hélène. Elle a voté contre. Elle avait..."],
         ['architecte', "Tout ce qu'ils font aujourd'hui passe par ces vingt lignes. Tu veux savoir ce que ça fait ? Rien. C'est ça, le pire. Ça ne fait rien du tout."]] },
-      { id: 'signature', si: () => fait('chambre15'), lignes: c.aveuBastien === 'dit'
+      { id: 'signature', si: () => fait('chambre15'), lignes: c.aveuArchi === 'dit'
         ? [['architecte', "La signature. J'y pense tous les jours. En me rasant, surtout. Je ne sais pas pourquoi en me rasant."], ['architecte', "Je t'en veux, et je comprends. Je ne savais pas qu'on pouvait faire les deux en même temps. On peut. C'est fatigant."]]
         : parDaubrac
           ? [['architecte', "Tu ne me l'as pas dit. C'est Daubrac qui me l'a dit. Avec un café."], ['architecte', "J'aurais préféré l'entendre de toi. Même mal dit. Surtout mal dit."]]
@@ -1511,8 +1515,8 @@ export const RUE = {
       ['?', "Il a mis deux bières au frais. Et une troisième sur l'établi, à côté. Il ne dit pas pour qui."],
       ['architecte', "Elle ne boit pas de bière. Elle buvait du thé froid. Je ne sais pas pourquoi j'ai sorti une bière."]
     ];
-    // après l'enlèvement, Bastien est vivant : il sait, par Mercure ou par le Président
-    if (fait('personne')) return C().aveuBastien === 'dit' ? [
+    // après l'enlèvement, l'Architecte est vivant : il sait, par Mercure ou par le Président
+    if (fait('personne')) return C().aveuArchi === 'dit' ? [
       ['?', "Il s'assoit sur le canapé avec précaution, comme sur une chaise de bureau qui pourrait se refermer sur lui."],
       ['architecte', "Merci d'être venu, à l'entrepôt. Je ne le redirai pas. Profites-en."]
     ] : [
@@ -1548,7 +1552,7 @@ const destins = (fin) => {
   const libere = ['article15', 'aube', 'registre', 'krach', 'krachSang'].includes(fin);
   const radio = ['article15', 'aube', 'krachSang'].includes(fin);
   // la mère
-  if (c.odileInternee) l.push(libere ? "Le Centre Article 12 a ouvert ses portes le troisième matin. Odile est rentrée à pied à Rabelais, sa machine à coudre dans un caddie." : fin === 'rachat' ? "Mercure a fait sortir sa mère du Centre Article 12 le premier jour, d'une signature. Elle est rentrée à Rabelais sans lui dire un mot." : "Odile est toujours au Centre Article 12. Sa cote est « en cours de vérification ».");
+  if (c.odileInternee) l.push(libere ? "Le Centre Article 12 a ouvert ses portes le troisième matin. Odile est rentrée à pied à Rabelais. Elle a relevé la machine à coudre et vérifié l'aiguille." : fin === 'rachat' ? "Mercure a fait sortir sa mère du Centre Article 12 le premier jour, d'une signature. Elle est rentrée à Rabelais sans lui dire un mot." : "Odile est toujours au Centre Article 12. Sa cote est « en cours de vérification ».");
   else if (fin === 'rachat') l.push("Le courrier de Tours Performance est arrivé chez Odile : cote 1 000, à vie. Elle l'a rangé sans l'ouvrir dans la boîte à couture, sous les boutons.");
   else if (c.odileSauveeParSacha && radio) l.push(fin === 'krachSang' ? "Odile a lu les quatre cent douze noms depuis sa cuisine de la tour 4. Personne n'a écouté jusqu'au bout. Elle, si." : "C'est la voix d'Odile qui a lu les quatre cent douze noms, depuis sa cuisine de la tour 4. Elle a buté sur le sien. Puis elle a continué.");
   else if (c.odile === 'rachetee') l.push(fin === 'aube' ? "Odile a entendu la radio, comme tout le monde. Elle a éteint le poste. Le lendemain soir, elle a mis deux couverts." : c.odileSait === 'verite' ? "Odile a une cote de 400 et une radio qui marche. Elle n'a jamais redemandé d'où venait l'argent." + (c.odile200 ? " Elle lui a rendu ses deux cents euros, dans une enveloppe." : "") : "Odile a une cote de 400 et une radio qui marche. Elle fait semblant de croire à ses concerts de Lille. Elle a l'habitude de faire semblant.");
@@ -1557,31 +1561,31 @@ const destins = (fin) => {
     : c.mortivanka ? "Quand Baba Rada est partie, Odile a gardé l'appartement des Prébendes. Elle arrose les tomates. Elle ne sait pas pour qui."
       : c.ivankaPartie ? "Odile garde l'appartement des Prébendes. Ivanka et Baba Rada lui ont laissé les clés et les tomates."
         : "Odile vit chez Baba Rada. Elles se disputent en deux langues sur le sel des tomates farcies.");
-  else if (c.odile === 'foyer') l.push(libere ? "Au printemps, le foyer Article 12 a fermé. Odile a retrouvé un deux-pièces à Rabelais. Au troisième, sans ascenseur." : "Odile a passé l'hiver au foyer Article 12. Elle fait les ourlets des autres pensionnaires. Elle se fait payer en café.");
+  else if (c.odile === 'foyer') l.push(libere ? "Au printemps, le foyer Article 12 a fermé. Odile a retrouvé un deux-pièces à Rabelais. Au troisième, sans ascenseur." : "Odile a passé le printemps au foyer Article 12. Elle fait les ourlets des autres pensionnaires. Elle se fait payer en café.");
   else if (c.odile === 'combat') l.push(fin === 'aube' ? "Odile a entendu son fils à la radio. Elle n'a pas rappelé. Elle a laissé le poste allumé jusqu'au bout." : "Odile n'a pas rappelé. Elle a changé de numéro, ce qui est difficile quand on n'a plus de compte.");
   // Ivanka
   if (c.mortivanka) l.push("Baba Rada a ramené les cendres d'Ivanka à Plovdiv. Il y fait beau. Elle avait toujours voulu voir ça.");
   else if (c.ivankaPartie) l.push("Ivanka est partie avec Baba Rada. Une carte postale est arrivée au Garage 15 : un ciel bleu, rien au dos.");
   else if (fin === 'rachat') l.push("Ivanka a démissionné de la fourrière Indice le lendemain. Elle a déposé ses clés sur le bureau du nouveau Président. Sans un mot.");
   else if (fin === 'krach') l.push("Ivanka a passé la première semaine à dégager des voitures brûlées, gratuitement. Elle n'a plus parlé de parapluies.");
-  else if (fin === 'krachSang') l.push("Ivanka a éteint la radio au deuxième nom. Elle enlève toujours les voitures de ceux qu'on va saisir. Elle ne prononce plus ton prénom.");
+  else if (fin === 'krachSang') l.push("Ivanka a éteint la radio au deuxième nom. Elle enlève toujours les voitures de ceux qu'on va saisir. Elle ne prononce plus le prénom de Mercure.");
   else if (fin === 'liquide') l.push("Ivanka l'a appris par la radio. Elle enlève toujours les voitures de ceux qu'on va saisir. Elle n'écoute plus la radio.");
   else l.push("Ivanka a fait sa manif des parapluies. Trois cents personnes, parapluies ouverts sous un ciel sec. Personne ne les a refermés.");
   if (c.parapluie && !c.mortivanka) l.push("Le parapluie avec un zéro peint dessus est accroché dans l'entrée du Garage 15. Personne ne s'en sert. Personne ne le jette.");
   if (c.vivreIvanka && !c.mortivanka && !c.ivankaPartie && ['article15', 'aube', 'registre'].includes(fin)) l.push("Aux Prébendes, la fissure du plafond a changé de forme. Ivanka dit que non. Elle ment.");
-  // Bastien
+  // l'Architecte
   if (c.mortarchitecte) {
     l.push("Sur le parapet du pont Wilson, quelqu'un a posé une casquette. Elle y est toujours, mouillée ou pas.");
     l.push("Au Garage 15, le disque gris a été effacé. Le noir passe en boucle sur la télé : un local, une machine à coudre, un gamin avec un micro trop grand.");
   }
-  else if (fin === 'registre') l.push("Bastien et Hélène ont rouvert le local de Rabelais. Ils se disputent sur l'article 9. Elle gagne.");
-  else if (fin === 'rachat') l.push("Bastien a rendu les clés du Garage 15. Il répare des radios à Joué-lès-Tours, où il fait beau. Il ne répond pas aux courriers de Tours Performance.");
-  else if (fin === 'krach') l.push("Bastien a passé l'hiver à remettre en route les dialyses de la Clinique du Rebond, à la main. Il dit que c'est le meilleur code qu'il ait écrit.");
-  else if (libere) l.push("Bastien a rouvert le local de la cité Rabelais. Il a gratté l'affiche du Registre jusqu'à retrouver le mot « nous ».");
-  else l.push("Bastien répare des radios. Elles marchent, maintenant. Il ne sait pas quoi faire de ses soirées.");
+  else if (fin === 'registre') l.push("L'Architecte et Hélène ont rouvert le local de Rabelais. Ils se disputent sur l'article 9. Elle gagne.");
+  else if (fin === 'rachat') l.push("L'Architecte a rendu les clés du Garage 15. Il répare des radios à Joué-lès-Tours, où il fait beau. Il ne répond pas aux courriers de Tours Performance.");
+  else if (fin === 'krach') l.push("L'Architecte a passé le printemps à remettre en route les dialyses de la Clinique du Rebond, à la main. Il dit que c'est le meilleur code qu'il ait écrit.");
+  else if (libere) l.push("L'Architecte a rouvert le local de la cité Rabelais. Il y a raccroché l'affiche du Registre, et réécrit au feutre le mot « nous ».");
+  else l.push("L'Architecte répare des radios. Elles marchent, maintenant. Il ne sait pas quoi faire de ses soirées.");
   // Sacha
   if (c.sacha === 'epargne') l.push("Sacha conduit un taxi. Il ne fait pas payer les gens de Rabelais. Il a gardé la pince à démarrer dans la boîte à gants.");
-  else if (c.sacha === 'parti') l.push(c.odileInternee && !libere && fin !== 'rachat' ? "Malika envoie des photos de la mer au Centre Article 12. Elles reviennent avec un tampon : « Destinataire en cours de vérification »." : "Sacha et Malika sont à Marseille. Malika envoie des photos de la mer à Odile, qui les épingle au-dessus de la machine à coudre.");
+  else if (c.sacha === 'parti') l.push(c.odileInternee && !libere && fin !== 'rachat' ? "Malika envoie des photos de la mer au Centre Article 12. Elles reviennent avec un tampon : « Destinataire en cours de vérification »." : "Sacha et Malika sont à Marseille. Malika envoie des photos de la mer à Odile, qui les épingle au-dessus de son lit.");
   else if (c.sacha === 'tue') l.push("Sur la tour 4, quelqu'un repeint le prénom de Sacha chaque fois que la mairie l'efface.");
   // le Liquidateur
   if (c.liquidateur === 'dialyse' && !c.mortliquidateur) l.push(fin === 'krach' ? "Pendant le krach, les dialyses programmées se sont arrêtées. Marc Vautrin a porté Lison à la clinique lui-même, chaque nuit, en manteau. Elle a tenu." : "Lison a eu sa greffe au printemps. Son père attendait dans le couloir. Il n'a plus de liste. Il compte les jours, il les trouve longs.");
@@ -1593,7 +1597,7 @@ const destins = (fin) => {
   else l.push("Le Courtier a ouvert une agence de conseil en transition. Il facture très cher. Il ne rappelle jamais.");
   if (c.sablier === 'paye') l.push("Montaigu-Sablier n'est jamais allé à Genève. Son propre Marché l'a déprécié en six jours. On le croise à la banque alimentaire, en costume, poli, le premier de la file.");
   else if (c.sablier === 'tue') l.push("Le successeur de Montaigu-Sablier a fermé la ligne de crédit de la cité Rabelais. Il a envoyé une couronne à l'enterrement.");
-  if (c.duchesse) l.push(c.duchesse === 'paye' ? "La Duchesse a barré un nom de sa liste. Le tien. Le seul." : "La Duchesse a gardé ton nom sur sa liste. Elle passera. Elle passe toujours.");
+  if (c.duchesse) l.push(c.duchesse === 'paye' ? "La Duchesse tient la liste de tous ceux qui lui doivent quelque chose. Le nom de Mercure n'y a jamais été. Elle le fait remarquer aux autres." : "La Duchesse a gardé le nom de Mercure sur sa liste, à l'encre. Elle ne raye jamais personne.");
   if (fin !== 'registre') l.push(['article15', 'aube'].includes(fin) ? "Sous le pont Wilson, le Prophète a lu les cours du matin et annoncé du soleil. Personne ne l'a cru. Il avait raison." : fin === 'krachSang' ? "Sous le pont Wilson, le Prophète a annoncé du soleil. Il avait raison. Personne n'est sorti vérifier." : fin === 'krach' ? "Sous le pont Wilson, le Prophète n'a plus de cours de Bourse à lire. Il regarde le ciel, comme avant." : "Sous le pont Wilson, le Prophète annonce de la pluie pour demain. Il a raison.");
   return l;
 };
