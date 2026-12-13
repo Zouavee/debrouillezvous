@@ -114,3 +114,10 @@
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
     Cache-Control = "no-cache"
+
+# La bible narrative de BOBI : document de travail, pas une page du site (elle divulgâche tout le jeu).
+[[redirects]]
+  from = "/bobi/BIBLE.md"
+  to = "/404.html"
+  status = 404
+  force = true

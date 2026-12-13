@@ -77,8 +77,27 @@
     <nav class="menu"><button type="button" data-retour>retour</button></nav>
   </section>
   <section class="ecran-plein carte-pleine" id="carte" hidden>
-    <canvas id="grandeCarte"></canvas>
-    <p class="legende">Clic : poser un repère (le chemin s'affiche sur la mini-carte). Clic droit : l'effacer. Lettres vertes : missions. Tab pour fermer.</p>
+    <canvas id="grandeCarte" aria-label="Carte de Tours"></canvas>
+    <header class="carte-tete">
+      <h2>Tours</h2>
+      <p id="carteOu"></p>
+      <p class="carte-objectif" id="carteObjectif"></p>
+    </header>
+    <div class="carte-outils">
+      <button type="button" id="carteMoins" aria-label="Voir plus loin">−</button>
+      <span class="carte-niveaux" id="carteNiveaux" aria-hidden="true"></span>
+      <button type="button" id="cartePlus" aria-label="Voir plus près">+</button>
+      <button type="button" class="carte-centrer" id="carteCentrer">recentrer</button>
+    </div>
+    <aside class="carte-legende" id="carteLegende">
+      <button type="button" class="carte-legende-titre" id="carteLegendeBouton" aria-expanded="true" aria-controls="carteLegendeCorps">Légende<span>L</span></button>
+      <div class="carte-legende-corps" id="carteLegendeCorps"></div>
+      <p class="carte-compte" id="carteCompte"></p>
+    </aside>
+    <div class="carte-pied">
+      <p class="carte-info" id="carteInfo"></p>
+      <p class="carte-aide"><b>clic</b> poser un repère <b>clic droit</b> l'effacer <b>glisser</b> déplacer <b>molette, + et −</b> zoom <b>Espace</b> recentrer <b>Tab</b> fermer</p>
+    </div>
   </section>
   <section class="telephone" id="telephone" hidden>
     <div class="tel">

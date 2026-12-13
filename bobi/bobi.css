@@ -119,9 +119,42 @@ body.cinema .hud-objectif { opacity: 0; }
 .touches { display: grid; grid-template-columns: auto auto; gap: 6px 22px; margin: 4vh 0 0; font-size: 13px; }
 .touches dt { text-align: right; color: var(--vert); font-weight: 500; }
 .touches dd { margin: 0; color: var(--os2); }
-.carte-pleine { background: rgba(2,2,3,.92); }
-.carte-pleine canvas { width: min(92vw, 120vh); image-rendering: pixelated; border: 1px solid var(--g2); cursor: crosshair; }
-.carte-pleine .legende { position: absolute; bottom: 12px; margin: 0; font-size: 11px; color: var(--gris); }
+/* la grande carte : la toile prend tout l'écran, le reste flotte par-dessus */
+.carte-pleine { display: block; background: var(--noir); }
+#grandeCarte { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; cursor: crosshair; touch-action: none; }
+#grandeCarte.survol { cursor: pointer; }
+#grandeCarte.glisse { cursor: grabbing; }
+.carte-tete { position: absolute; top: 18px; left: 22px; max-width: min(46ch, 50vw); pointer-events: none; text-shadow: 0 1px 0 #000, 0 0 8px rgba(0,0,0,.9); }
+.carte-pleine .carte-tete h2 { font: 900 34px/1 var(--pochoir); letter-spacing: .04em; }
+.carte-tete p { margin: 5px 0 0; font-size: 11px; color: var(--os2); }
+.carte-tete p:empty { display: none; }
+.carte-tete .carte-objectif { color: var(--vert); font-size: 12px; }
+.carte-outils { position: absolute; top: 18px; right: 22px; display: flex; align-items: center; gap: 6px; }
+.carte-outils button { min-width: 30px; height: 30px; padding: 0 10px; border: 1px solid var(--g2); background: rgba(2,2,3,.82); font: 500 16px/1 var(--mono); color: var(--os); transition: border-color .12s, color .12s; }
+.carte-outils .carte-centrer { font-size: 11px; color: var(--os2); }
+.carte-outils button:hover, .carte-outils button:focus-visible { border-color: var(--vert); color: var(--vert); outline: none; }
+.carte-outils button:disabled { opacity: .3; cursor: default; border-color: var(--g2); color: var(--os); }
+.carte-niveaux { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
+.carte-niveaux i { width: 3px; height: 6px; background: var(--g2); }
+.carte-niveaux i:nth-child(2) { height: 8px; } .carte-niveaux i:nth-child(3) { height: 10px; } .carte-niveaux i:nth-child(4) { height: 12px; } .carte-niveaux i:nth-child(5) { height: 14px; }
+.carte-niveaux i.on { background: var(--os); }
+.carte-legende { position: absolute; top: 60px; right: 22px; width: 236px; max-height: calc(100% - 130px); overflow: auto; padding: 10px 12px 12px; background: rgba(2,2,3,.88); border: 1px solid var(--g2); scrollbar-width: thin; scrollbar-color: var(--g2) transparent; }
+.carte-legende-titre { display: flex; width: 100%; justify-content: space-between; align-items: baseline; font: 900 14px/1 var(--pochoir); text-transform: uppercase; letter-spacing: .06em; color: var(--os); }
+.carte-legende-titre span { font: 400 10px/1 var(--mono); color: var(--gris); }
+.carte-legende-titre:hover, .carte-legende-titre:focus-visible { color: var(--vert); outline: none; }
+.carte-legende.ferme { width: auto; padding-bottom: 10px; }
+.carte-legende.ferme .carte-legende-titre { gap: 14px; }
+.carte-legende.ferme .carte-legende-corps, .carte-legende.ferme .carte-compte { display: none; }
+.carte-legende h3 { margin: 12px 0 5px; font: 500 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .14em; color: var(--gris); }
+.carte-legende ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.carte-legende li { display: flex; align-items: center; gap: 8px; font-size: 11px; line-height: 1.2; color: var(--os2); }
+.carte-legende li canvas { flex: none; width: 22px; height: 22px; image-rendering: pixelated; }
+.carte-compte { margin: 12px 0 0; padding-top: 9px; border-top: 1px solid var(--g2); font-size: 10px; line-height: 1.45; color: var(--gris); }
+.carte-pied { position: absolute; left: 22px; right: 22px; bottom: 14px; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; pointer-events: none; text-shadow: 0 1px 0 #000, 0 0 6px rgba(0,0,0,.9); }
+.carte-info { margin: 0; min-height: 1.4em; font-size: 12px; color: var(--os); }
+.carte-aide { margin: 0; font-size: 11px; color: var(--gris); text-align: right; }
+.carte-aide b { margin-left: 12px; font-weight: 500; color: var(--os2); }
+.carte-aide b:first-child { margin-left: 0; }
 .telephone { position: fixed; right: 4vw; bottom: 0; animation: monte .3s cubic-bezier(.2,.7,.1,1); }
 @keyframes monte { from { transform: translateY(100%); } }
 .tel { width: 300px; height: min(560px, 78vh); padding: 14px 14px 10px; background: #0b0c0e; border: 2px solid var(--g2); border-bottom: 0; border-radius: 22px 22px 0 0; display: grid; grid-template-rows: auto 1fr auto; box-shadow: 0 -20px 60px rgba(0,0,0,.8); }

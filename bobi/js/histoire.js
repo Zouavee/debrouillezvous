@@ -717,7 +717,8 @@ function majReperes() {
 R.compagnons = {};
 let tBavard = 30;
 function majArchiQg() {
-  const doit = ETAT.missions.includes('arrivee') && !ETAT.choix.mortarchitecte && !(R.compagnons.architecte && !R.compagnons.architecte.mort) && !(R.mission && ['personne', 'arrivee'].includes(R.mission.def.id));
+  const hospitalise = ETAT.missions.includes('deuxCerveaux') && !ETAT.missions.includes('chambre15');
+  const doit = ETAT.missions.includes('arrivee') && !ETAT.choix.mortarchitecte && !hospitalise && !(R.compagnons.architecte && !R.compagnons.architecte.mort) && !(R.mission && ['personne', 'arrivee', 'chambre15'].includes(R.mission.def.id));
   let a = R.archiQg, la = a && !a.mort && M.persos.includes(a);
   if (doit && !la) {
     const rentre = M.persos.find((p) => p.type === 'architecte' && !p.mort && !p.compagnon && p !== a);
@@ -940,7 +941,7 @@ function pageTel(page) {
     msg('Ivanka', r >= 60 ? 'T\'es où ? Je m\'inquiète. Me le fais pas répéter.' : r >= 25 ? 'Si c\'est pour une virée, je finis à 4 h. Si c\'est pour un cadavre, oublie-moi.' : 'Qui t\'a donné ce numéro ?');
     if (!R.compagnons.ivanka && !R.mission && r >= 25) bouton('Viens avec moi', 'elle te rejoint', () => { const j = M.joueur; const p = creer({ qui: 'ivanka', x: j.x + 30, y: j.y }); p.ia = { mode: 'compagnon' }; R.compagnons.ivanka = p; telephone(false); bulle(p, 'J\'étais à deux rues. Comme toujours.'); });
     if (R.compagnons.ivanka) bouton('Rentre', 'elle repart', () => { const p = R.compagnons.ivanka; if (p.vehicule) sortir(p); p.ia = { mode: 'aller', cible: lieux.appartIvanka || lieux.qg }; p.compagnon = false; p.garde = false; delete R.compagnons.ivanka; telephone(false); });
-    for (const d of IVANKA.rendezVous) if (!ETAT.missions.includes(d.id) && r >= (d.min || 0) && (d.requis || []).every((x) => ETAT.missions.includes(x))) bouton(d.titre, d.resume, () => { M.gps = position(d.lieu); R.rdv = d; ETAT.rdvId = d.id; notifier('Rendez-vous', d.titre + '. Repère posé.'); telephone(false); });
+    for (const d of IVANKA.rendezVous) if (!ETAT.missions.includes(d.id) && (!d.condition || d.condition()) && (d.requis || []).every((x) => ETAT.missions.includes(x))) bouton(d.titre, d.resume, () => { M.gps = position(d.lieu); R.rdv = d; ETAT.rdvId = d.id; notifier('Rendez-vous', d.titre + '. Repère posé.'); telephone(false); });
     bouton('Retour', '', () => pageTel('accueil'));
   }
   if (page === 'conscience') {
@@ -977,7 +978,7 @@ function epilogue(cle, reprise) {
   const g = $('defile'); g.textContent = '';
   const ajout = (tag, t) => { const n = document.createElement(tag); n.textContent = t; g.appendChild(n); };
   ajout('h3', f.titre);
-  for (const l of f.texte) ajout('p', typeof l === 'object' ? l.get() : l);
+  for (const l of f.texte) { const v = typeof l === 'object' && l.get ? l.get() : l; for (const t of [].concat(v)) if (t) ajout('p', t); }
   ajout('h3', 'BOBI');
   for (const l of ['Bientôt On Braque Internet.', 'Une production DBV.', 'Mercure B101 dans son propre rôle, ou presque.', 'Code, ville, pluie : Mr Robot à la réal.', 'Aucun personnage n\'existe. Le CAC 40 non plus. Ou alors, pas comme ça.', 'Article 15 : débrouillez-vous.']) ajout('p', l);
   ctx.JEU.ecran = 'generique';
@@ -989,4 +990,4 @@ function epilogue(cle, reprise) {
   window.addEventListener('keydown', touche);
   setTimeout(fermer, 62000);
 }
-export { notifier, annoncer, parler as dire, differer };
+export { notifier, annoncer, parler as dire, differer, pointLibre };
