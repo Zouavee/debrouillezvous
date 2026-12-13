@@ -2,15 +2,20 @@
    si tu passes ton chemin. Un vol à l'arraché, une expulsion, un contrôle qui dérape, un accrochage.
    Chacune peut être ignorée ; aucune ne se rejoue à l'identique ; toutes laissent une trace. */
 import { M, bus, ajouterPerso, ajouterVehicule, bulle, sortir } from './monde.js';
-import { TS, T, tuile, aretes } from './carte.js';
+import { TS, T, tuile, aretes, props } from './carte.js';
 import { lookCivil, LOOKS } from './persos.js';
-import { ETAT, payer, gagner, relation } from './etat.js';
+import { ETAT, payer, gagner, relation, choix } from './etat.js';
 import { notifier } from './hud.js';
 import { MENACE, fixerMenace } from './menace.js';
 import { H } from './util.js';
 
 let actif = null;
-const NOMS_SCENES = { arrache: 'Un vol à l\'arraché', expulsion: 'Une expulsion', controle: 'Un contrôle qui dérape', accrochage: 'Un accrochage' };
+// parler() de l'histoire, branché par main : les scènes qui demandent un choix passent par l'interface narrative
+let parler = null;
+export function brancher(o) { parler = o.parler; }
+const fait = (id) => ETAT.missions.includes(id);
+const ivankaPres = () => M.persos.find((p) => p.type === 'ivanka' && p.compagnon && !p.mort && Math.hypot(p.x - M.joueur.x, p.y - M.joueur.y) < 160);
+const NOMS_SCENES = { arrache: 'Un vol à l\'arraché', expulsion: 'Une expulsion', controle: 'Un contrôle qui dérape', accrochage: 'Un accrochage', veillee: 'Une veillée', recalcul: 'Un recalcul public', parapluies: 'Les parapluies' };
 let attente = 35;           // la première scène arrive vite, les suivantes prennent leur temps
 const dejaVu = [];          // on évite de rejouer la même scène deux fois de suite
 
@@ -195,9 +200,214 @@ const SCENES = {
       return s.t < 110 && !(s.t > 25 && loin(s.c[0], 560));
     },
     fin(s) { for (const v of s.v) { v.garde = false; } }
+  },
+
+  /* Une veillée contre un mur : des bougies, une photo, trois personnes. Quelqu'un est mort parce que sa cote
+     était trop basse pour la clinique, ou, si Mercure a beaucoup tiré, dans une fusillade, il y a une semaine. */
+  veillee: {
+    histoire: true,
+    possible: () => fait('depanneuse'),
+    debut() {
+      const pt = trottoir(190, 300); if (!pt || !pt.mur) return null;
+      const [mx, my] = pt.mur, ax = -my, ay = mx;
+      const fusillade = ETAT.conscience.civils >= 3 && H() < 0.6;
+      const nom = ['Didier', 'Nadia', 'Patrice', 'Samia', 'Jean-Luc', 'Karim', 'Martine'][Math.floor(H() * 7)];
+      const age = 31 + Math.floor(H() * 30);
+      const cx = pt.x + mx * 6, cy = pt.y + my * 6;
+      const bougies = [];
+      for (let i = -2; i <= 2; i++) bougies.push({ type: 'bougie', x: Math.round(cx + ax * i * 3 + (H() - 0.5) * 2), y: Math.round(cy + ay * i * 3 + (H() - 0.5) * 2) });
+      const photo = { type: 'photo', x: Math.round(pt.x + mx * 9), y: Math.round(pt.y + my * 9) };
+      props.push(...bougies, photo);
+      M.bougies = bougies;
+      const place = (d, l) => ({ x: pt.x - mx * d + ax * l, y: pt.y - my * d + ay * l });
+      const soeur = personne({ ...place(11, 6), faction: 'civil', type: 'passant' });
+      const vieux = personne({ ...place(13, -9), faction: 'civil', type: 'passant', vitesse: 30 });
+      const jeune = personne({ ...place(18, 15), faction: 'civil', type: 'jeune' });
+      for (const p of [soeur, vieux, jeune]) { p.look = { ...p.look, parapluie: null }; p.ia = { mode: 'immobile', regarde: { x: cx, y: cy } }; }
+      const s = { soeur, vieux, jeune, bougies, photo, fusillade, nom, age, t: 0, tParle: 0, vu: false };
+      soeur.parler = () => parlerVeillee(s); soeur.parlerTexte = 'parler à la sœur de ' + nom;
+      return s;
+    },
+    maj(s, dt) {
+      s.t += dt; s.tParle -= dt;
+      if (!s.vu && !loin(s.soeur, 210)) {
+        s.vu = true;
+        notifier('Une veillée', 'Des bougies contre un mur, une photo, trois personnes. ' + s.nom + ', ' + s.age + ' ans. ' + (s.fusillade ? 'Tué la semaine dernière, dans une fusillade.' : 'La clinique ne l\'a pas pris.'), { duree: 6500 });
+      }
+      if (s.vu && s.tParle <= 0 && !loin(s.soeur, 180)) {
+        s.tParle = 5;
+        const tour = Math.floor(s.t / 5) % 3;
+        const L = s.fusillade ? {
+          soeur: ['Il rentrait du travail. Ils disent qu\'il était au mauvais endroit. C\'était sa rue.', 'Un type en noir, une capuche. La Cote dit que c\'est un règlement de comptes. Il réglait rien, lui. Il rentrait.', 'On a reçu un courrier. Sa cote a été soldée. Le courrier est arrivé avant le corps.'],
+          vieux: ['On sait jamais qui tire, ici. On sait juste qui tombe.', 'Les balles, elles demandent pas la cote. C\'est la seule chose égalitaire qui reste.'],
+          jeune: ['Si je le trouve, le type en noir...', 'Ils l\'ont même pas cherché. Il coûte moins cher qu\'une enquête.']
+        } : {
+          soeur: ['Il avait 412. La clinique prend à partir de 450. Trente-huit points. On meurt pour trente-huit points.', 'Ils ont appelé ça un refus de prise en charge. Moi j\'appelle ça autrement, mais je le dis pas. Ça baisse la cote.', 'Il réparait les vélos des gamins de l\'escalier, gratuitement. Ça comptait pas.'],
+          vieux: ['Moi je suis à 380. Je viens voir comment ça se passe. Pour savoir.', 'De mon temps, on mourait de vieillesse. Maintenant, on meurt de moyenne.'],
+          jeune: ['Allumez une bougie, si vous voulez. Les bougies, c\'est pas encore noté.', 'Il disait toujours que la vie, c\'est pas un tableur. Il avait tort, au final.']
+        };
+        dire([s.soeur, s.vieux, s.jeune][tour], L[['soeur', 'vieux', 'jeune'][tour]]);
+      }
+      return s.t < 170 && !(s.vu && s.t > 40 && loin(s.soeur, 560));
+    },
+    fin(s) {
+      for (const b of [...s.bougies, s.photo]) { const i = props.indexOf(b); if (i >= 0) props.splice(i, 1); }
+      if (M.bougies === s.bougies) M.bougies = null;
+    }
+  },
+
+  /* Chapitre IV : le Conseil a remplacé le Liquidateur par des drones. L'un d'eux recalcule la cote d'un livreur
+     en pleine rue, devant tout le monde. On peut regarder, ou l'abattre (et la Conformité le saura). */
+  recalcul: {
+    histoire: true,
+    possible: () => fait('liquidateur'),
+    debut() {
+      const pt = trottoir(200, 310); if (!pt) return null;
+      const homme = personne({ x: pt.x, y: pt.y, faction: 'civil', type: 'livreur', look: lookCivil('livreur') });
+      homme.look = { ...homme.look, parapluie: null };
+      const temoins = [];
+      for (let i = 0; i < 3; i++) { const a = i * 2.1 + H(); const t = personne({ x: pt.x + Math.cos(a) * (26 + i * 5), y: pt.y + Math.sin(a) * (26 + i * 5), faction: 'civil', type: 'passant' }); t.ia = { mode: 'immobile', regarde: { x: pt.x, y: pt.y } }; temoins.push(t); }
+      const drone = ajouterPerso({ x: pt.x + 40, y: pt.y - 70, faction: 'cac40', type: 'drone', drone: true, pv: 30, pvMax: 30, arme: null, r: 6 });
+      drone.evenement = true; drone.garde = true; drone.ia = { mode: 'drone' };
+      drone.planer = { x: pt.x, y: pt.y - 4, regarde: homme };
+      return { homme, temoins, drone, t: 0, vu: false, etape: 0, tEtape: 0, verdict: false, abattu: false, depart: 0 };
+    },
+    maj(s, dt) {
+      s.t += dt;
+      const d = s.drone;
+      if (!s.vu && !loin(s.homme, 230)) { s.vu = true; s.tEtape = 1; notifier('Recalcul public', 'Un drone de la Conformité s\'est arrêté au-dessus d\'un livreur et le tient dans sa lumière. Il recalcule sa cote. En public. C\'est la nouvelle procédure.', { duree: 6500 }); }
+      if (!s.vu) return s.t < 120;
+      // abattu avant le verdict : le livreur s'enfuit, la rue applaudit, la Conformité note
+      if (!s.abattu && !s.verdict && (d.mort || !M.persos.includes(d))) {
+        s.abattu = true;
+        dire(s.homme, ['Il est tombé. Il est tombé !', 'Je vous connais pas. Je vous dois rien. Merci.']);
+        s.homme.ia = { mode: 'fuit', t: 12, danger: { x: s.homme.x, y: s.homme.y + 1 } };
+        for (const t of s.temoins) if (vivant(t)) dire(t, ['Encore !', 'Ils vont en envoyer dix.', 'J\'ai rien vu. J\'ai tout vu.']);
+        notifier('Drone abattu', 'Il tombe en grésillant sur le trottoir. Le livreur part en courant sans son vélo. Quelque part, un écran de la Conformité affiche ton visage.', { duree: 6500 });
+        ETAT.conscience.epargnes++;
+        if (ivankaPres()) relation('ivanka', 2);
+        fixerMenace(Math.max(1, MENACE.niveau));
+      }
+      if (!s.abattu && !s.verdict) {
+        s.tEtape -= dt;
+        if (s.tEtape <= 0) {
+          s.tEtape = 3.8;
+          const SEQ = [
+            [d, 'Recalcul de cote en cours. Veuillez ne pas bouger.'],
+            [s.homme, 'J\'ai trois livraisons en retard. Il pleut. Il pleut parce qu\'ils le paient.'],
+            [d, 'Retards de livraison : quatorze. Note client moyenne : trois virgule un. Arrêts maladie : deux.'],
+            [s.temoins[0], 'Filme pas. Ça baisse ta cote, de filmer.'],
+            [d, 'Proximité avec des profils dépréciés : élevée. Votre mère. Votre frère. Votre quartier.'],
+            [s.homme, 'Je bouge pas. Je bouge pas. Je bouge pas.'],
+            [d, 'Cote recalculée : 287. Seuil de la zone : 300.'],
+            [d, 'Déclassement. Vos accès au réseau de transport et au parc locatif sont suspendus. Bonne nuit.']
+          ];
+          const [qui, l] = SEQ[s.etape] || [];
+          if (qui && vivant(qui)) bulle(qui, l, 3.6);
+          s.etape++;
+          if (s.etape > SEQ.length) {
+            s.verdict = true; s.depart = s.t;
+            if (vivant(s.homme)) { s.homme.ia = { mode: 'immobile' }; dire(s.homme, ['Treize points. Il me manquait treize points.']); }
+            d.planer = { x: d.x + 160, y: d.y - 260 };
+          }
+        }
+      }
+      if (s.verdict && vivant(d) && s.t - s.depart > 7) { M.persos = M.persos.filter((x) => x !== d); }
+      if (s.verdict && s.t - s.depart > 14 && !s.parti) { s.parti = true; if (vivant(s.homme)) partir(s.homme); for (const t of s.temoins) if (vivant(t)) partir(t); }
+      return s.t < 150 && !(s.t > 30 && loin(s.homme, 560));
+    },
+    fin(s) { if (s.drone && !s.drone.mort) M.persos = M.persos.filter((x) => x !== s.drone); }
+  },
+
+  /* Chapitre IV : la répétition de la manif des parapluies. Une file silencieuse, des parapluies ouverts,
+     une cote peinte sur chaque toile. Ivanka en tête, ou Baba Rada si Ivanka est avec Mercure. */
+  parapluies: {
+    histoire: true,
+    possible: () => fait('trahison') && !ETAT.choix.mortivanka && !ETAT.choix.ivankaPartie,
+    debut() {
+      const pt = trottoir(230, 330); if (!pt || !pt.mur) return null;
+      const [mx, my] = pt.mur;
+      // le sens de la marche : le plus long bout de trottoir droit
+      const longueur = (ax, ay) => { let n = 0; while (n < 24) { const t = tuile(Math.floor(pt.x / TS) + ax * (n + 1), Math.floor(pt.y / TS) + ay * (n + 1)); if (t !== T.TROTTOIR && t !== T.PAVES) break; n++; } return n; };
+      const dirs = [[-my, mx], [my, -mx]].map(([ax, ay]) => ({ ax, ay, n: longueur(ax, ay) })).sort((a, b) => b.n - a.n);
+      const { ax, ay, n } = dirs[0];
+      if (n < 9) return null;
+      const dest = { x: pt.x + ax * n * TS, y: pt.y + ay * n * TS };
+      const avecIvanka = !M.persos.some((p) => p.type === 'ivanka' && !p.mort);
+      const tete = avecIvanka
+        ? personne({ x: pt.x, y: pt.y, faction: 'civil', type: 'ivanka', look: { ...LOOKS.ivanka, parapluie: '#d6d2c8' }, nom: 'Ivanka', pv: 180, pvMax: 180, vitesse: 26 })
+        : personne({ x: pt.x, y: pt.y, faction: 'civil', type: 'passant', look: { ...lookCivil('passant'), corps: '#3a3c40', bras: '#3a3c40', cheveux: '#d6d2c8', coupe: 'chignon', manteau: 1, couleurManteau: '#2b2d31', parapluie: '#d6d2c8', taille: 0.88 }, nom: 'Baba Rada', vitesse: 22 });
+      if (avecIvanka) M.ivankaScene = tete;
+      tete.ia = { mode: 'aller', cible: dest, vitesse: 18 };
+      const file = [];
+      for (let i = 1; i <= 9; i++) {
+        const decal = (i % 2 ? 1 : -1) * 4;
+        const x = pt.x - ax * i * 11 - mx * decal, y = pt.y - ay * i * 11 - my * decal;
+        const p = personne({ x, y, faction: 'civil', type: 'passant' });
+        p.look = { ...p.look, parapluie: '#d6d2c8' };
+        p.ia = { mode: 'aller', cible: { x: dest.x - ax * i * 11 - mx * decal, y: dest.y - ay * i * 11 - my * decal }, vitesse: 18 };
+        file.push(p);
+      }
+      const s = { tete, file, dest, avecIvanka, ax, ay, t: 0, vu: false, tParle: 6, agents: [], arrive: false };
+      tete.parler = () => parlerParapluies(s); tete.parlerTexte = avecIvanka ? 'parler à Ivanka' : 'parler à Baba Rada';
+      return s;
+    },
+    maj(s, dt) {
+      s.t += dt; s.tParle -= dt;
+      if (!s.vu && !loin(s.tete, 230)) { s.vu = true; s.tVu = s.t; notifier('Les parapluies', 'Une file de parapluies ouverts avance sur le trottoir, sans un mot. Sur chaque toile, un nombre peint en blanc : la cote de celui qui la tient.', { duree: 7000 }); }
+      if (s.vu && s.tParle <= 0 && !loin(s.tete, 200) && !s.arrive) {
+        s.tParle = 7;
+        if (s.avecIvanka) dire(s.tete, ['On parle pas. On marche. Marcher, c\'est pas encore noté.', 'C\'est une répétition. Le jour où il fera sec, on sera trois cents.', 'Regarde-les. Personne a la même cote. Tout le monde a le même parapluie.']);
+        else dire(s.tete, ['Ivanka dit qu\'il faut pas parler. Moi je parle. J\'ai quatre-vingt-trois ans, j\'ai le droit.', 'À Plovdiv, on manifestait avec des casseroles. Ici, avec des parapluies. Les casseroles, c\'était plus bruyant.', 'Ma petite-fille est avec toi, je sais. Prends soin d\'elle, ou je viens te voir avec mon parapluie.']);
+      }
+      // deux agents viennent disperser ; la file ne s'arrête pas
+      if (s.vu && !s.agents.length && s.t - s.tVu > 8 && !s.arrive) {
+        for (let k = 0; k < 2; k++) {
+          const a = personne({ x: s.dest.x + s.ax * 40 + (k ? 8 : -8), y: s.dest.y + s.ay * 40, faction: 'cac40', type: 'agent', look: LOOKS.agent, pv: 58, pvMax: 58 });
+          a.arme = 'dissuasif'; a.armes = { dissuasif: { chargeur: 12, reserve: 99 } }; a.precision = 0.45;
+          a.ia = { mode: 'aller', cible: { x: s.tete.x + s.ax * 20 + (k ? 10 : -10), y: s.tete.y + s.ay * 20 }, vitesse: 40, ensuite: { mode: 'immobile', regarde: { x: s.tete.x, y: s.tete.y } } };
+          s.agents.push(a);
+        }
+        dire(s.agents[0], ['Rassemblement non déclaré. Dispersez-vous.', 'Les parapluies fermés, s\'il vous plaît. C\'est un ordre de la préfecture.']);
+        s.tReponse = s.t + 3;
+      }
+      if (s.tReponse && s.t > s.tReponse) { s.tReponse = 0; dire(s.tete, s.avecIvanka ? ['On se disperse pas. On avance. Vous avez qu\'à reculer.'] : ['Fermer mon parapluie ? Il pleut, jeune homme. Même vous, vous êtes mouillé.']); }
+      // un agent touché : les deux sortent leur arme
+      if (s.agents.some((a) => vivant(a) && a.pv < a.pvMax && a.ia.mode !== 'combat')) { for (const a of s.agents) if (vivant(a)) a.ia = { mode: 'combat', t: 0 }; fixerMenace(Math.max(2, MENACE.niveau)); }
+      // arrivés au bout : on ferme les parapluies, on rentre
+      if (!s.arrive && vivant(s.tete) && Math.hypot(s.tete.x - s.dest.x, s.tete.y - s.dest.y) < 12) {
+        s.arrive = true; s.tFin = s.t;
+        dire(s.tete, s.avecIvanka ? ['Répétition terminée. Le jour où il fera sec, on recommence. Pour de vrai.'] : ['Voilà. Maintenant je rentre, j\'ai des tomates qui m\'attendent.']);
+      }
+      if (s.arrive && s.t - s.tFin > 5 && !s.disperse) {
+        s.disperse = true;
+        for (const p of [s.tete, ...s.file]) if (vivant(p)) { p.look = { ...p.look, parapluie: null }; partir(p); }
+        for (const a of s.agents) if (vivant(a) && a.ia.mode !== 'combat') partir(a);
+      }
+      return s.t < 200 && !(s.disperse && loin(s.tete, 400)) && !(s.t > 40 && !s.vu);
+    },
+    fin(s) { if (M.ivankaScene === s.tete) M.ivankaScene = null; if (s.avecIvanka && vivant(s.tete)) M.persos = M.persos.filter((p) => p !== s.tete); }
   }
 };
 
+function parlerVeillee(s) {
+  if (!parler) return;
+  const options = [];
+  if (ETAT.argent >= 50 && !s.donne) options.push({ t: 'Laisser 50 € pour l\'enterrement.', effet: () => { s.donne = true; payer(50); ETAT.conscience.aumones++; if (ivankaPres()) relation('ivanka', 2); }, suite: [['?', s.nom + ', ' + s.age + ' ans.'], ['Sa sœur', 'Cinquante euros, pour un inconnu. Il aurait aimé vous connaître. Il aimait les gens bizarres.']] });
+  if (!s.bougie) options.push({ t: 'Allumer une bougie.', effet: () => { s.bougie = true; const b = { type: 'bougie', x: s.bougies[0].x + 2, y: s.bougies[0].y + 2 }; s.bougies.push(b); props.push(b); }, suite: [['?', 'Tu allumes une bougie. Elle tremble, puis elle tient. Tu restes une minute sans rien dire, comme les autres.']] });
+  if (s.fusillade && !s.demande) options.push({ t: 'Demander à quoi il ressemblait, le type en noir.', effet: () => { s.demande = true; }, suite: [['Sa sœur', 'Grand. Une capuche. Les mains dans les poches, après. C\'est ce que dit la voisine. Il a même pas couru. Il a marché.'], ['?', 'Tu remontes ta capuche. Puis tu la baisses. Puis tu ne sais plus quoi faire de tes mains.']] });
+  options.push({ t: 'Rien.', suite: [['Sa sœur', 'Merci d\'être passé. Les gens passent plus. Ils changent de trottoir, comme si c\'était contagieux.']] });
+  parler([{ qui: 'Sa sœur', question: s.fusillade ? 'Vous le connaissiez ? Non. Personne le connaissait. Il était juste là quand ils ont tiré.' : 'Vous le connaissiez ? Il connaissait tout le monde. Ça compte pas non plus, ça.', options }], { sansBandes: true });
+}
+function parlerParapluies(s) {
+  if (!parler) return;
+  const qui = s.avecIvanka ? 'ivanka' : 'Baba Rada';
+  const options = [];
+  if (!ETAT.choix.parapluie) options.push({ t: 'Prendre un parapluie et marcher avec eux.', effet: () => { choix('parapluie', true); relation('ivanka', s.avecIvanka ? 5 : 3); }, suite: [[qui, s.avecIvanka ? 'Tiens. Le tien. J\'ai peint un zéro dessus. C\'est le seul chiffre qu\'ils peuvent pas faire baisser.' : 'Tiens, mon garçon. Ivanka a peint un zéro dessus, pour toi. Elle dit que tu comprendras. Moi j\'ai rien compris, mais il est joli.']] });
+  options.push({ t: 'Marcher à côté, sans parapluie.', effet: () => relation('ivanka', 2), suite: [[qui, 'Comme tu veux. À côté, c\'est déjà dedans.']] });
+  options.push({ t: 'Les regarder passer.', suite: [[qui, 'Regarde bien. Un jour, tu raconteras.']] });
+  parler([{ qui, question: s.avecIvanka ? 'Tu viens ? On a un parapluie de trop. On en a toujours un de trop, pour ceux qui arrivent en retard.' : 'Ivanka n\'est pas là, elle est avec toi, je sais. Alors c\'est moi qui marche devant. Tu viens ?', options }], { sansBandes: true });
+}
 function rendre(s) {
   if (s.rendu) return;
   s.rendu = true;
@@ -249,13 +459,19 @@ export function majEvenements(dt, enMission) {
   if (enMission || MENACE.niveau > 0 || M.dedans) return;
   attente -= dt;
   if (attente > 0) return;
-  const noms = Object.keys(SCENES).filter((n) => !dejaVu.includes(n));
-  const nom = noms[Math.floor(H() * noms.length)];
+  const noms = Object.keys(SCENES).filter((n) => !dejaVu.includes(n) && (!SCENES[n].possible || SCENES[n].possible()));
+  // les scènes liées à l'histoire passent devant, tant qu'on ne les a pas encore vues
+  const vues = ETAT.scenesVues || (ETAT.scenesVues = []);
+  const neuves = noms.filter((n) => SCENES[n].histoire && !vues.includes(n));
+  const tirage = neuves.length && H() < 0.75 ? neuves : noms;
+  const nom = tirage[Math.floor(H() * tirage.length)];
+  if (!nom) { attente = 20; return; }
   const s = SCENES[nom].debut();
   if (!s) { attente = 6; return; }
   actif = { nom, def: SCENES[nom], s };
+  if (!vues.includes(nom)) vues.push(nom);
 }
-export function annulerEvenement() { if (actif) { nettoyer(actif.s); actif = null; attente = 40; } }
+export function annulerEvenement() { if (actif) { if (actif.def.fin) { try { actif.def.fin(actif.s); } catch (e) { console.warn('BOBI : fin de scène', e); } } nettoyer(actif.s); actif = null; attente = 40; } }
 // pour les essais (?essai) : déclencher une scène précise et regarder où elle en est
-export function forcerScene(nom) { if (actif) annulerEvenement(); const s = SCENES[nom] && SCENES[nom].debut(); if (s) actif = { nom, def: SCENES[nom], s }; return !!s; }
+export function forcerScene(nom) { if (actif) annulerEvenement(); const s = SCENES[nom] && SCENES[nom].debut(); if (s) { actif = { nom, def: SCENES[nom], s }; (ETAT.scenesVues ||= []).includes(nom) || ETAT.scenesVues.push(nom); } return !!s; }
 export function sceneActive() { return actif && { nom: actif.nom, s: actif.s }; }

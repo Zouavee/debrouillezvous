@@ -92,7 +92,7 @@ export function majPieton(p, dt) {
   p.recul = Math.max(0, p.recul - dt * 4);
   p.coup = Math.max(0, (p.coup || 0) - dt);
   p.cadence = Math.max(0, (p.cadence || 0) - dt);
-  if (p.drone) return drone(p, dt);
+  if (p.drone) return p.planer ? planer(p, dt) : drone(p, dt);
   if (p.retraite) { const pt = pente(champs.pied, p.x, p.y, 3, -1); if (pt) marcherVers(p, pt[0], pt[1], p.vitesse, dt); return; }
   switch (ia.mode) {
     case 'flane': return flaner(p, dt);
@@ -437,6 +437,12 @@ function compagnon(p, dt) {
 }
 
 /* ---------- Drones du CAC 40 (niveau 4 et plus) ---------- */
+function planer(p, dt) {
+  const c = p.planer, k = 1 - Math.exp(-dt * 1.6);
+  const tx = c.x + Math.cos(M.t * 0.9) * 3, ty = c.y + Math.sin(M.t * 1.3) * 2;
+  p.x += (tx - p.x) * k; p.y += (ty - p.y) * k;
+  if (c.regarde) p.ang = Math.atan2(c.regarde.y - p.y, c.regarde.x - p.x);
+}
 function drone(p, dt) {
   const e = joueurEntite();
   p.ia.a = (p.ia.a || H() * 6) + dt * 0.8;

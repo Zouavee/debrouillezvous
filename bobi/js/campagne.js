@@ -3,7 +3,7 @@
    Les conséquences passent par des actes que le joueur se rappelle avoir faits, jamais par des compteurs cachés. */
 import { M, bus, lieux, sortir, entrer, tuer } from './monde.js';
 import { ETAT, relation, gagner, payer, choix } from './etat.js';
-import { creer, vehicule, R, fin, position, dire as parler, differer, pointLibre } from './histoire.js';
+import { creer, vehicule, R, fin, position, dire as parler, differer, pointLibre, parlerArchiQg } from './histoire.js';
 import { fixerMenace, MENACE } from './menace.js';
 import { notifier } from './hud.js';
 import { H } from './util.js';
@@ -84,7 +84,7 @@ export const CAMPAGNE = [
         ['architecte', "Je répare des radios."],
         ['?', "Sur l'établi, il y a quinze radios ouvertes. Aucune ne marche."]
       ]),
-      code(() => { const a = R.mission.archi; if (a) { a.parler = () => parler(RUE.archiQg[Math.floor(H() * RUE.archiQg.length)], { sansBandes: true }); a.parlerTexte = 'parler à l\'Architecte'; a.garde = true; a.mission = false; a.invulnerable = true; a.compagnon = false; R.archiQg = a; R.mission.entites = R.mission.entites.filter((x) => x !== a); } })
+      code(() => { const a = R.mission.archi; if (a) { a.parler = () => parlerArchiQg(); a.parlerTexte = 'parler à l\'Architecte'; a.garde = true; a.mission = false; a.invulnerable = true; a.compagnon = false; R.archiQg = a; R.mission.entites = R.mission.entites.filter((x) => x !== a); } })
     ],
     recompense: { argent: 300, arme: 'dissuasif' }, apres: () => { import('./histoire.js').then((h) => h.garageVoiture()); },
     morale: 'Tu es revenu dans la ville que tu as quittée sans prévenir. Elle non plus ne t\'a pas prévenu.'
@@ -1066,6 +1066,69 @@ export const RUE = {
     if (C().odile === 'cachee') l.push([['architecte', "Ta mère m'a appelé de chez la grand-mère d'Ivanka. Elle a une radio qui marche. Elle dit que c'est la première fois en trois ans qu'elle entend les infos sans moi."]]);
     if (C().sacha === 'tue') l.push([['architecte', "Malika est passée au garage. Elle n'a rien dit. Elle a posé une boîte de gâteaux sur l'établi et elle est repartie. Je sais pas ce que ça voulait dire. Je les ai pas mangés."]]);
     return l;
+  },
+  // ce que Bastien raconte du passé, un souvenir par soirée, dans l'ordre où le joueur peut l'entendre
+  get souvenirs() {
+    const c = C();
+    return [
+      { id: 'local', si: () => fait('arrivee'), lignes: [
+        ['architecte', "Le local de Rabelais, il y a onze ans. Un radiateur sur deux, une machine à café qu'Hélène réparait avec un trombone."],
+        ['architecte', "Toi, t'avais dix-sept ans. Tu faisais l'atelier rap du jeudi et tu piquais les feutres de l'atelier dessin. Tu crois que je l'ai pas vu ? Tout le monde l'a vu. On trouvait ça bon signe. Un gamin qui vole des feutres, il a quelque chose à écrire."]] },
+      { id: 'registre', si: () => fait('dividende'), lignes: [
+        ['architecte', "Au début, le Registre, c'était un cahier. Qui doit quoi à qui, dans l'escalier. Deux cents euros pour un loyer, quatre-vingts pour des lunettes."],
+        ['architecte', "La cote mesurait ce qu'on avait rendu, ce qu'on avait donné, et le temps passé pour les autres. Le temps, gamin. On comptait le temps qu'on donnait. Personne fait ça. Personne l'a jamais fait."],
+        ['mercure', "Et maintenant ?"],
+        ['architecte', "Maintenant ils ont gardé les colonnes. Ils ont juste changé le verbe."]] },
+      { id: 'hymne', si: () => fait('canape'), lignes: [
+        ['architecte', "Tu as écrit Article 15 en une nuit, sur le capot du camion de Sacha. Hélène l'a mis en sonnerie sur son téléphone. Je l'entends encore quand un portable sonne dans le bus."],
+        ['mercure', "Je chante plus."],
+        ['architecte', "Tu fredonnes. Faux, toujours au même endroit, le deuxième couplet. C'est comme ça que je sais que t'es pas complètement parti."]] },
+      { id: 'helene', si: () => fait('mainInvisible') && !fait('chambre15'), lignes: [
+        ['architecte', "Hélène écrivait la nuit, avec des mitaines, parce que le local était pas chauffé. Elle disait qu'un système qu'on peut pas lire peut pas être juste."],
+        ['architecte', "Et puis elle a..."],
+        ['?', "Il ne finit pas. Il ne finit jamais, sur Hélène. Toi, tu sais qu'elle n'a rien vendu. Tu sais qui a signé. Tu ne dis rien. La pluie tape sur la tôle à ta place."]] },
+      { id: 'sacha', si: () => fait('quinze'), lignes: [
+        ['architecte', "Sacha conduisait le camion de l'asso. Il chantait faux exprès pour faire rire ta mère dans l'escalier."],
+        ['architecte', "Il passe plus. Il a une voiture neuve, une berline grise, garée en bas de la tour 4. À Rabelais, une voiture neuve, je me méfie. Je me méfie de moi de me méfier. Mais je me méfie."]] },
+      { id: 'gardefou', si: () => fait('quinze') && !fait('chambre15'), lignes: [
+        ['architecte', "Il y a six ans, des types ont vidé la caisse commune. Trois mille euros. Pour nous c'était la fin du monde."],
+        ['architecte', "Après, il a fallu mettre... des garde-fous. Des règles. Quelqu'un les a écrites."],
+        ['?', "Il rallume sa cigarette, qu'il ne finira pas. Il ne dit pas qui."]] },
+      { id: 'dépréciation', si: () => fait('chambre15'), lignes: [
+        ['architecte', "Le Garde-fou, c'est moi. Je l'ai appelé dépréciation, pour rire, parce que c'était le mot des banquiers. J'ai ri tout seul. Hélène a voté contre."],
+        ['architecte', "Tout ce qu'ils font aujourd'hui, ils le font avec une fonction de vingt lignes que j'ai écrite un dimanche, en mangeant des chips. Tu veux savoir ce que ça fait ? Ça fait rien. C'est ça, le pire. Ça fait rien du tout."]] },
+      { id: 'signature', si: () => fait('chambre15'), lignes: c.aveuBastien === 'dit'
+        ? [['architecte', "Tu me l'as dit, à la clinique. La signature. J'y pense tous les jours."], ['architecte', "Je t'en veux. Et je comprends. Les deux tiennent dans la même poitrine. Je savais pas que c'était possible avant toi."]]
+        : [['architecte', "Quelqu'un a signé, il y a trois ans. Un jour tu me diras qui. Ou je le devinerai."], ['architecte', "Je préférerais que tu me le dises. Deviner, à mon âge, ça fatigue."]] },
+      { id: 'pluie', si: () => fait('assemblee'), lignes: [
+        ['architecte', "La nuit où t'es parti, il a fait sec. La dernière nuit sèche. Depuis, il pleut parce qu'ils le paient."],
+        ['architecte', "Quand j'étais gamin, il pleuvait une semaine sur trois. Ils ont acheté les deux autres. Ils ont acheté le temps qu'il fait, et on a dit merci, parce qu'on croyait que c'était pour les nappes phréatiques."]] },
+      { id: 'prix', si: () => fait('blackMonday'), lignes: [
+        ['architecte', "Ma mère disait qu'une vie, ça vaut ce qu'on est prêt à perdre pour elle."],
+        ['mercure', "Et le Marché ?"],
+        ['architecte', "Le Marché dit autre chose. Le Marché a tort. Mais il a une meilleure calculatrice que ma mère."]] }
+    ];
+  },
+  // une bière sur le canapé : ce qu'on se dit quand on ne travaille pas
+  canape() {
+    if (fait('trahison')) return [
+      ['?', "Il ne boit pas sa bière. Il la tient, comme on tient la main de quelqu'un à l'hôpital."],
+      ['architecte', "Si ça tourne mal, je veux que tu saches un truc. Le canapé est à toi. Le ressort aussi. C'est mon testament. Il est court, mais il est sincère."],
+      { qui: 'mercure', question: 'Le canapé, le ressort, la pluie sur la tôle.', options: [
+        { t: 'Ça va pas mal tourner.', effet: () => relation('architecte', 1), suite: [['architecte', "T'as toujours menti mieux que moi. C'est pour ça qu'on t'a fait président."]] },
+        { t: 'On sera deux sur le canapé. Après.', effet: () => relation('architecte', 3), suite: [['architecte', "Deux sur ce canapé ? Il tiendra pas. Mais d'accord. Après."]] },
+        { t: 'Ne rien dire. Boire.', effet: () => relation('architecte', 2), suite: [['?', "Vous buvez. La bière est tiède. C'est la meilleure de l'année."]] }
+      ] }
+    ];
+    if (fait('chambre15')) return [
+      ['?', "Il a gardé le bracelet de la clinique. Il le fait tourner autour de son poignet en regardant la télé éteinte."],
+      ['architecte', "Quarante euros de l'heure. J'ai fait le calcul de ce que j'ai coûté. C'est plus que ce que j'ai gagné en dix ans."],
+      ['architecte', "Donc, selon eux, je vaux moins que ma convalescence. C'est vexant. C'est surtout faux. Enfin, je crois."]
+    ];
+    return [
+      ['?', "Il ouvre deux bières avec le bord de l'établi. La pluie tape sur la tôle. Pendant dix minutes, personne ne parle, et c'est le meilleur moment de la semaine."],
+      ['architecte', "Tu sais ce qui me manque ? Les soirées où on parlait de rien. On croyait que c'était du temps perdu. C'était le seul qu'on avait."]
+    ];
   }
 };
 
@@ -1086,6 +1149,7 @@ const destins = (fin) => {
   else if (c.ivankaPartie) l.push("Ivanka est partie avec Baba Rada. Une carte postale est arrivée au Garage 15 : un ciel bleu, rien au dos.");
   else if (libere && fin !== 'krachSang') l.push("Ivanka a fait sa manif des parapluies. Trois cents personnes, parapluies ouverts sous un ciel sec. Personne ne les a refermés.");
   else l.push("Ivanka enlève toujours les voitures de ceux qu'on va saisir. Ça ne s'est pas arrêté. Ça ne s'arrête pas.");
+  if (c.parapluie && !c.mortivanka) l.push("Le parapluie avec un zéro peint dessus est accroché dans l'entrée du Garage 15. Personne ne s'en sert. Personne ne le jette.");
   if (c.vivreIvanka && !c.mortivanka && !c.ivankaPartie) l.push("Aux Prébendes, la fissure en forme de Loire a changé de forme. Ivanka dit que non. Elle ment.");
   // Bastien
   if (c.mortarchitecte) l.push("Sur le parapet du pont Wilson, quelqu'un a posé une casquette. Elle y est toujours, mouillée ou pas.");

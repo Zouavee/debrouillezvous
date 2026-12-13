@@ -531,6 +531,7 @@ function lumieres() {
     if (v.feu > 0) l.push({ x: v.x, y: v.y, r: 50 + H() * 10, c: 'os', i: 0.9 });
   }
   for (const p of M.persos) if (p.drone && !p.mort) l.push({ x: p.x + 6, y: p.y + 20, r: 46, c: 'blanc', i: 0.8 });
+  for (const b of M.bougies || []) l.push({ x: b.x, y: b.y, r: 20, c: 'os', i: 0.45 + Math.sin(M.t * 9 + b.x) * 0.08 });
   const j = M.joueur;
   if (j) { const e = j.vehicule || j; l.push({ x: e.x, y: e.y, r: 84, c: 'sombre', i: 0.55 }); }
   for (const f of M.flashs) l.push({ x: f.x, y: f.y, r: f.r, c: f.c, i: f.i * (f.vie / f.max) });

@@ -16,7 +16,7 @@ import { H } from './util.js';
 import * as audio from './audio.js';
 import * as histoire from './histoire.js';
 import { majVie, brancher as brancherVie } from './vie.js';
-import { majEvenements } from './evenements.js';
+import { majEvenements, brancher as brancherEvenements } from './evenements.js';
 import { majQuartier, brancher as brancherQuartier } from './quartier.js';
 import { majLieux, brancher as brancherLieux } from './lieux.js';
 import { majCourse, annulerCourse } from './courses.js';
@@ -40,6 +40,7 @@ function demarrer() {
   systemes.missions = (dt) => histoire.maj(dt);
   systemes.vie = (dt) => { majVie(dt); if (JEU.etat === 'jeu') { majEvenements(dt, !!histoire.R.mission); majQuartier(dt, !!histoire.R.mission); majLieux(dt, !!histoire.R.mission); majCourse(dt); } };
   brancherVie({ parler: histoire.dire });
+  brancherEvenements({ parler: histoire.dire });
   // un mini-jeu (billard, arcade) recouvre l'écran : la ville s'arrête derrière
   brancherLieux({ parler: histoire.dire, differer: histoire.differer, ecranMini: (oui) => { if (oui) { JEU.ecran = 'mini'; M.pause = true; E.relacher(); } else if (JEU.ecran === 'mini') { JEU.ecran = null; M.pause = false; E.relacher(); } } });
   brancherQuartier({ parler: histoire.dire, compagnons: () => histoire.R.compagnons || {}, enScene: () => histoire.enDialogue(), differer: histoire.differer });

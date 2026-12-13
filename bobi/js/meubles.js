@@ -191,7 +191,7 @@ export function meubler(b, sorte, h) {
     }
     // les lieux de l'histoire
     case 'garage': {
-      m('etabli', x0 + 4, y0 + 4, 30, 6); m('ecrans', x0 + 50, y0 + 3, 34, 4); m('canape', x1 - 40, y0 + 6, 20, 8); m('tele', x1 - 35, y0 + 22, 10, 3);
+      m('etabli', x0 + 4, y0 + 4, 30, 6); m('ecrans', x0 + 50, y0 + 3, 34, 4); m('canape', x1 - 40, y0 + 6, 20, 8); m('tele', x1 - 35, y0 + 22, 10, 3); m('billard', x0 + 172, y0 + 106, 28, 15);
       m('armes', x0 + 4, y1 - 14, 6, 10); m('pneus', x1 - 12, y1 - 12, 8, 8, { rond: 1 }); m('baril', x0 + 40, y1 - 10, 6, 6, { rond: 1, feu: 0 });
       break;
     }

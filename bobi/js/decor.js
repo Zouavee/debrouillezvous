@@ -23,6 +23,8 @@ export function dessinerSol(bx, ex) {
     if (p.type === 'meuble') { dessinerMeuble(bx, ex, p, M.t); continue; }
     if (p.type === 'tente' || p.type === 'sacs' || p.type === 'encombrant' || p.type === 'caddie' || p.type === 'epaveRue' || p.type === 'abribus' || p.type === 'brasero' || p.type === 'entree') { dessinerRue(bx, ex, p, M.t); continue; }
     switch (p.type) {
+      case 'bougie': bx.fillStyle = '#d6d2c8'; bx.fillRect(p.x, p.y, 1, 2); ex.fillStyle = Math.sin(M.t * 11 + p.x) > -0.3 ? 'rgba(255,210,140,.95)' : 'rgba(255,190,110,.6)'; ex.fillRect(p.x, p.y - 1, 1, 1); break;
+      case 'photo': bx.fillStyle = '#d6d2c8'; bx.fillRect(p.x - 2, p.y - 2, 5, 4); bx.fillStyle = '#45474c'; bx.fillRect(p.x - 1, p.y - 1, 3, 2); break;
       case 'pompe': bx.fillStyle = 'rgba(0,0,0,.4)'; bx.fillRect(p.x - 3, p.y - 3, 8, 9); bx.fillStyle = '#d6d2c8'; bx.fillRect(p.x - 3, p.y - 4, 6, 8); bx.fillStyle = '#1c7a36'; bx.fillRect(p.x - 3, p.y - 4, 6, 2); bx.fillStyle = '#17181b'; bx.fillRect(p.x + 3, p.y - 1, 2, 1); ex.fillStyle = 'rgba(61,255,107,.85)'; ex.fillRect(p.x - 2, p.y - 1, 4, 1); break;
       case 'borne': bx.fillStyle = '#2b2d31'; bx.fillRect(p.x - 1, p.y - 1, 3, 3); bx.fillStyle = '#9a9890'; bx.fillRect(p.x - 1, p.y - 1, 3, 1); break;
       case 'poubelle': bx.fillStyle = '#1f2024'; bx.fillRect(p.x - 3, p.y - 3, 6, 6); bx.fillStyle = '#45474c'; bx.fillRect(p.x - 3, p.y - 3, 6, 1); if (p.renversee) { bx.fillStyle = '#5c5e63'; bx.fillRect(p.x + 3, p.y, 4, 2); } break;

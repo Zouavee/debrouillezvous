@@ -21,7 +21,7 @@ const choisir = (l) => l[Math.floor(H() * l.length)];
 const fait = (id) => ETAT.missions.includes(id);
 const C = () => ETAT.choix;
 // le temps passe vite quand on s'assoit : l'horloge avance, sans dépasser l'aube
-function passer(heures) {
+export function passer(heures) {
   const h = heureNuit();
   const cible = Math.min(29.9, h + heures);
   M.heure = cible >= 24 ? cible - 24 : cible;
@@ -331,6 +331,8 @@ export function majLieux(dt, enMission) {
   if (j.tenue !== (ETAT.tenue && TENUES[ETAT.tenue] ? ETAT.tenue : 'capuche')) appliquerTenue(j);
   majEssence(j);
   majStarters(j, enMission);
+  const pp = ETAT.choix.parapluie && j.arme === 'poing' && !j.vehicule ? '#d6d2c8' : null;
+  if ((j.look.parapluie || null) !== pp) j.look = { ...j.look, parapluie: pp };
   // la radio du salon s'éteint quand on sort de la pièce
   if (M.radioMaison && (!M.dedans || !['Garage 15', 'Chez Ivanka'].includes(M.dedans.nom))) radioMaison(false);
   // le Krach : on n'entre pas sans passer par le videur

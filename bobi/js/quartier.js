@@ -177,7 +177,7 @@ function devant(b, d = 16) {
 }
 const ROUTINES = {
   ivanka: {
-    present: () => fait('depanneuse') && ETAT.relations.ivanka > 0 && !ETAT.choix.mortivanka && !ETAT.choix.ivankaPartie && !crochets.compagnons().ivanka,
+    present: () => fait('depanneuse') && ETAT.relations.ivanka > 0 && !ETAT.choix.mortivanka && !ETAT.choix.ivankaPartie && !crochets.compagnons().ivanka && !(M.ivankaScene && !M.ivankaScene.mort && M.persos.includes(M.ivankaScene)),
     ou: (h) => (sortieActive() ? { x: M.sortieIvanka.x, y: M.sortieIvanka.y, quoi: 'elle t\'attend : ' + M.sortieIvanka.nom } : h < 27.75 && lieux.parkingGare ? { x: lieux.parkingGare.x - 24, y: lieux.parkingGare.y + 6, quoi: 'à la fourrière' } : h < 28.6 ? { ...enTuile(117, 29), quoi: 'sur le quai, sous le pont Wilson' } : lieux.appartIvanka ? { x: lieux.appartIvanka.x, y: lieux.appartIvanka.y, quoi: 'chez elle, aux Prébendes' } : null),
     creer: (o) => ajouterPerso({ x: o.x, y: o.y, faction: 'civil', type: 'ivanka', look: LOOKS.ivanka, pv: 180, pvMax: 180, nom: 'Ivanka', vitesse: 52 }),
     parler: (p) => parlerIvanka(p)

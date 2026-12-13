@@ -660,10 +660,14 @@ function meteo(m, W, Hh) {
   gouttes.length = Math.min(gouttes.length, n);
   const dt = m.dt, vent = mt.vent;
   bx.fillStyle = 'rgba(200,205,210,.32)';
+  // sous un toit, il ne pleut pas : on n'en dessine aucune goutte au-dessus de la pièce où se trouve Mercure
+  const abri = m.dedans, ax0 = abri ? abri.x * TS - camX + W / 2 : 0, ay0 = abri ? abri.y * TS - camY + Hh / 2 : 0, ax1 = abri ? ax0 + abri.w * TS : 0, ay1 = abri ? ay0 + abri.h * TS : 0;
+  const sec = (x, y) => abri && x > ax0 && x < ax1 && y > ay0 && y < ay1;
   for (const g of gouttes) {
     g.y += g.v * dt; g.x += vent * g.v * dt * 0.25 - m.camera.vx * dt * 0.15;
     if (g.y > Hh) { g.y -= Hh + 8; g.x = Math.random() * W; }
     if (g.x < 0) g.x += W; if (g.x > W) g.x -= W;
+    if (sec(g.x, g.y)) continue;
     bx.fillRect(Math.round(g.x), Math.round(g.y), 1, Math.round(g.l));
     if (g.l > 6) bx.fillRect(Math.round(g.x + vent), Math.round(g.y + g.l), 1, 1);
   }
@@ -671,6 +675,7 @@ function meteo(m, W, Hh) {
   bx.fillStyle = 'rgba(210,215,220,.35)';
   for (let i = 0; i < n * 0.25; i++) {
     const x = (Math.random() * W) | 0, y = (Math.random() * Hh) | 0;
+    if (sec(x, y)) continue;
     bx.fillRect(x, y, 1, 1); if (Math.random() < 0.3) { bx.fillRect(x - 1, y + 1, 1, 1); bx.fillRect(x + 1, y + 1, 1, 1); }
   }
   if (mt.eclair > 0) { bx.fillStyle = `rgba(225,230,235,${mt.eclair * 0.45})`; bx.fillRect(0, 0, W, Hh); }

@@ -16,6 +16,7 @@ import * as audio from './audio.js';
 import { H } from './util.js';
 import { CAMPAGNE, CONTRATS, NOMS, FINS, BOUTIQUE, IVANKA, RUE } from './campagne.js';
 import { sortiePossible, proposerSortie } from './quartier.js';
+import { billard, passer } from './lieux.js';
 
 const $ = (s) => document.getElementById(s);
 let ctx = null;
@@ -738,18 +739,31 @@ function majReperes() {
    ====================================================================== */
 R.compagnons = {};
 let tBavard = 30;
+// au Garage 15, hors des missions : un mot, puis le passé, une bière sur le canapé, ou une partie de billard
+export function parlerArchiQg() {
+  const l = RUE.archiQg;
+  const accueil = l[Math.floor(H() * l.length)][0][1];
+  const vus = ETAT.souvenirs || (ETAT.souvenirs = []);
+  const souvenir = RUE.souvenirs.find((s) => !vus.includes(s.id) && (!s.si || s.si()));
+  const options = [];
+  if (souvenir) options.push({ t: 'Parler du passé.', effet: () => { vus.push(souvenir.id); relation('architecte', 1); }, suite: souvenir.lignes });
+  if (R.nuitCanape !== ETAT.jour) options.push({ t: 'Une bière sur le canapé (une heure passe).', effet: () => { R.nuitCanape = ETAT.jour; M.joueur.pv = Math.min(M.joueur.pvMax, M.joueur.pv + 20); passer(1); }, suite: () => RUE.canape() });
+  options.push({ t: 'Une partie de billard, sur la table du fond.', effet: () => billard('L\'Architecte', 0.72, 0) });
+  options.push({ t: 'Rien. Je passais.', effet: () => {} });
+  parler([{ qui: 'architecte', question: accueil, options }], { sansBandes: true });
+}
 function majArchiQg() {
   const hospitalise = ETAT.missions.includes('deuxCerveaux') && !ETAT.missions.includes('chambre15');
   const doit = ETAT.missions.includes('arrivee') && !ETAT.choix.mortarchitecte && !hospitalise && !(R.compagnons.architecte && !R.compagnons.architecte.mort) && !(R.mission && ['personne', 'arrivee', 'chambre15'].includes(R.mission.def.id));
   let a = R.archiQg, la = a && !a.mort && M.persos.includes(a);
   if (doit && !la) {
     const rentre = M.persos.find((p) => p.type === 'architecte' && !p.mort && !p.compagnon && p !== a);
-    if (rentre) { rentre.garde = true; rentre.mission = false; rentre.invulnerable = true; rentre.parler = () => parler(RUE.archiQg[Math.floor(H() * RUE.archiQg.length)], { sansBandes: true }); rentre.parlerTexte = 'parler à l\'Architecte'; R.archiQg = rentre; return; }
+    if (rentre) { rentre.garde = true; rentre.mission = false; rentre.invulnerable = true; rentre.parler = () => parlerArchiQg(); rentre.parlerTexte = 'parler à l\'Architecte'; R.archiQg = rentre; return; }
   }
   if (doit && !la) {
     const p = creer({ qui: 'architecte', ou: 'qg', dx: -10, ia: { mode: 'immobile' } });
     p.ang = Math.PI / 2; p.compagnon = false; p.garde = true; p.mission = false; p.invulnerable = true;
-    p.parler = () => parler(RUE.archiQg[Math.floor(H() * RUE.archiQg.length)], { sansBandes: true }); p.parlerTexte = 'parler à l\'Architecte';
+    p.parler = () => parlerArchiQg(); p.parlerTexte = 'parler à l\'Architecte';
     if (R.mission) R.mission.entites = R.mission.entites.filter((x) => x !== p);
     R.archiQg = p;
   } else if (!doit && a && M.persos.includes(a)) { M.persos = M.persos.filter((p) => p !== a); R.archiQg = null; }
