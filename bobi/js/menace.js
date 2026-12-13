@@ -45,7 +45,7 @@ bus.on('mort', ({ victime, tueur }) => {
   if (tueur !== M.joueur && !(tueur && tueur.vehicule && tueur.vehicule.conducteur === M.joueur)) return;
   if (victime.faction === 'civil') { ETAT.conscience.civils++; if (temoin(victime.x, victime.y)) ajouterMenace(0.65, 'meurtre'); }
   else if (victime.faction === 'cac40') { ETAT.conscience.agents++; ajouterMenace(0.9, 'agent abattu'); }
-  else if (victime.faction === 'ennemi') ETAT.conscience.morts++;
+  else if (victime.faction === 'ennemi') ETAT.conscience.ennemis = (ETAT.conscience.ennemis || 0) + 1;
 });
 bus.on('blesse', ({ cible, source }) => {
   if (source !== M.joueur || cible.mort) return;
@@ -120,7 +120,7 @@ export function majMenace(dt) {
   }
   MENACE.refuge = !!refuge;
   // la ville réagit au niveau 5 : coupures, pannes
-  M.panne = MENACE.niveau >= 5 && Math.sin(M.t * 0.7) > 0.6;
+  M.panne = !!M.panneForcee || (MENACE.niveau >= 5 && Math.sin(M.t * 0.7) > 0.6);
   forces(dt);
   feux(dt);
 }
@@ -249,6 +249,7 @@ export function laverie(b) {
   const j = M.joueur, v = j.vehicule;
   if (!v || !b || b.nom !== 'Laverie Offshore') return false;
   if (MENACE.niveau === 0) return 'propre';
+  if (MENACE.min > 0) return 'impose';
   if (MENACE.vu) return 'vu';
   const prix = 350 * MENACE.niveau;
   if (ETAT.argent < prix) return 'pauvre';

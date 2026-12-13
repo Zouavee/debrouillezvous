@@ -90,6 +90,8 @@ export function dessinerPerso(g, e, p, t, pluie = 0) {
   if (p.allonge || p.aTerre) { dessinerAllonge(g, p, k); g.restore(); if (p.aTerre && Math.floor(t * 3) % 2) { e.fillStyle = '#3dff6b'; e.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 9, 2, 2); } return; }
   g.rotate(p.ang + (L.vouté ? Math.sin(t * 1.3 + p.id) * 0.22 : 0));
   g.scale(k, k);
+  // à genoux : plus bas, tassé, et un repère qui palpite au-dessus de lui
+  if (p.agenou) { g.scale(0.8, 0.8); if (Math.floor(t * 2.5) % 2) { e.fillStyle = '#ebe8e1'; e.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 10, 2, 2); } }
   const pas = p.bouge ? Math.sin(p.anim * 2.4) : 0;
   const respire = Math.sin(t * 2 + p.id) * 0.12;
   // ombre

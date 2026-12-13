@@ -9,6 +9,7 @@ import { H, clamp, dist, angleDiff } from './util.js';
 const abonnes = {};
 export const bus = {
   on(nom, f) { (abonnes[nom] = abonnes[nom] || []).push(f); },
+  off(nom, f) { if (abonnes[nom]) abonnes[nom] = abonnes[nom].filter((g) => g !== f); },
   emit(nom, d) { for (const f of abonnes[nom] || []) f(d); }
 };
 
@@ -115,6 +116,15 @@ export function blesser(cible, n, source, type = 'balle') {
     n *= type === 'explosion' ? 0.55 : 0.38;
     cible.tBlesse = M.t;
     if (source && source.x != null) cible.impact = { x: source.x, y: source.y, t: M.t };
+  }
+  // un personnage clé ne passe pas de debout à mort d'un seul coup : il tombe à genoux, et le choix reste possible
+  if (cible.genou && !cible.agenou && !cible.vehicule && cible.pv - n <= cible.pvMax * cible.genou) {
+    cible.pv = Math.max(1, Math.min(cible.pv, cible.pvMax * cible.genou));
+    cible.agenou = true; cible.invulnerable = true; cible.ia = { mode: 'immobile' }; cible.bouge = false; cible.touche = 0.15;
+    cible.dernierAgresseur = source;
+    bus.emit('blesse', { cible, source, n, type });
+    bus.emit('agenou', { p: cible, source });
+    return;
   }
   if (cible.blindage > 0 && type !== 'chute') { const a = Math.min(cible.blindage, n * 0.6); cible.blindage -= a; n -= a; }
   cible.pv -= n;

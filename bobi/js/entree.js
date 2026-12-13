@@ -7,7 +7,7 @@ export let disposition = /^fr/i.test(navigator.language || '') ? 'azerty' : 'qwe
 
 const ACTIONS = {
   haut: ['KeyW', 'ArrowUp'], bas: ['KeyS', 'ArrowDown'], gauche: ['KeyA', 'ArrowLeft'], droite: ['KeyD', 'ArrowRight'],
-  frein: ['Space'], courir: ['ShiftLeft', 'ShiftRight'], vehicule: ['KeyF', 'Enter'], agir: ['KeyE'],
+  frein: ['Space'], courir: ['ShiftLeft', 'ShiftRight'], vehicule: ['KeyF'], agir: ['KeyE'],
   recharger: ['KeyR'], pause: ['Escape', 'KeyP'], carte: ['Tab'], telephone: ['KeyT'], klaxon: ['KeyH'],
   compagnon: ['KeyC'], armeSuivante: ['KeyX'], radio: ['KeyR'], tir: ['ControlLeft'], passer: ['Space', 'Enter', 'KeyE'],
   arme1: ['Digit1'], arme2: ['Digit2'], arme3: ['Digit3'], arme4: ['Digit4'], arme5: ['Digit5'], arme6: ['Digit6']
@@ -39,6 +39,8 @@ export const E = {
   tient(a) { for (const c of ACTIONS[a]) if (bas.has(c)) return true; return false; },
   vient(a) { for (const c of ACTIONS[a]) if (appuis.has(c)) return true; return false; },
   touche(code) { return appuis.has(code); },
+  // une touche lue hors simulation (menus) : on la consomme pour ne pas la relire à l'image suivante
+  consommer(...codes) { for (const c of codes) appuis.delete(c); },
   fin() { appuis.clear(); souris.clic = false; souris.molette = 0; },
   relacher() { bas.clear(); appuis.clear(); souris.bas = false; },
   // pour les essais automatisés

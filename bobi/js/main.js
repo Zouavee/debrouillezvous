@@ -122,7 +122,8 @@ export function sauverPartie() {
   ETAT.pv = Math.max(30, j.pv);
   ETAT.blindage = j.blindage || 0;
   ETAT.arme = j.arme;
-  sauver();
+  // pendant une mission, on garde la photo d'avant la mission : recharger ne fait ni perdre ni payer deux fois
+  sauver(histoire.etatDeSauvegarde() || undefined);
 }
 
 /* ---------- Écrans par-dessus le jeu ---------- */
@@ -153,7 +154,7 @@ function remplirCommandes() {
     [nomTouche('deplacer') + ' ou flèches', 'marcher, conduire'], ['souris', 'viser'], ['clic', 'tirer, frapper'], ['Maj', 'courir'], ['Espace', 'frein à main'],
     ['F', 'monter, descendre, voler une voiture'], ['E', 'parler, lire, agir'], ['R', 'recharger (à pied), changer de radio (en voiture)'],
     ['molette, X, 1 à 6', 'changer d\'arme'], ['H', 'klaxon'], ['C', 'dire au compagnon d\'attendre ou de suivre'], ['T', 'téléphone : missions, messages, achats'],
-    ['Tab', 'carte'], ['Échap, P', 'pause']
+    ['Tab', 'carte (clic : poser un point de route, clic droit : l\'effacer)'], ['Espace, Entrée', 'passer une réplique ; pendant un appel, Entrée seulement'], ['Échap, P', 'pause']
   ];
   const dl = $('touches');
   dl.textContent = '';
@@ -169,9 +170,10 @@ function naviguerMenu() {
   const bs = [...n.querySelectorAll('button:not([disabled])')];
   if (!bs.length) return;
   let i = bs.findIndex((b) => b.classList.contains('sel'));
-  if (E.touche('ArrowDown') || E.touche('KeyS')) i = (i + 1) % bs.length;
-  else if (E.touche('ArrowUp') || E.touche('KeyW')) i = (i - 1 + bs.length) % bs.length;
-  else if (E.touche('Enter') || E.touche('Space')) { (bs[i] || bs[0]).click(); return; }
+  const lu = (...c) => { const ok = c.some((k) => E.touche(k)); if (ok) E.consommer(...c); return ok; };
+  if (lu('ArrowDown', 'KeyS')) i = (i + 1) % bs.length;
+  else if (lu('ArrowUp', 'KeyW')) i = (i - 1 + bs.length) % bs.length;
+  else if (lu('Enter', 'Space')) { (bs[i] || bs[0]).click(); return; }
   else return;
   bs.forEach((b) => b.classList.remove('sel'));
   (bs[i] || bs[0]).classList.add('sel');
@@ -196,7 +198,7 @@ export function etape(dt) {
   if (!M.pause) majDifferes(dt);
   // touches hors simulation
   if (JEU.etat === 'jeu') {
-    if (E.vient('pause') && !histoire.enDialogue()) { if (JEU.ecran) fermerEcrans(); else ouvrirEcran('pause'); }
+    if (E.vient('pause') && !histoire.enDialogue() && JEU.ecran !== 'finMission' && JEU.ecran !== 'generique') { if (JEU.ecran) fermerEcrans(); else ouvrirEcran('pause'); }
     if (E.vient('carte') && !histoire.enDialogue()) { if (JEU.ecran === 'carte') fermerEcrans(); else if (!JEU.ecran) ouvrirEcran('carte'); }
     if (E.vient('telephone') && !histoire.enDialogue() && (!JEU.ecran || JEU.ecran === 'telephone')) histoire.telephone(JEU.ecran !== 'telephone');
   }

@@ -148,7 +148,7 @@ function commerce(p, b) {
   if (role === 'epicier') options.push({ t: 'Une boisson et un paquet de chips (4 €, +12)', effet: acheter(4, soin(12)) }, { t: 'Des pansements (12 €, +25)', effet: acheter(12, soin(25)) });
   if (role === 'pharmacien') options.push({ t: 'Soins complets (45 €)', effet: acheter(45, () => { j.pv = j.pvMax; }) });
   if (role === 'barman') options.push({ t: 'Un verre (6 €, une rumeur)', effet: acheter(6, () => { soin(5)(); setTimeout(() => bulle(p, RUMEURS[Math.floor(H() * RUMEURS.length)], 7), 200); }) });
-  if (role === 'buraliste') options.push({ t: 'Un ticket à gratter (2 €)', effet: acheter(2, () => { const r = H(); const gain = r < 0.01 ? 2000 : r < 0.06 ? 100 : r < 0.25 ? 4 : 0; if (gain) { gagner(gain); notifier('Gagné', gain + ' €. Le buraliste te regarde comme un traître.'); } else bulle(p, 'Perdu. Comme d\'habitude. Comme tout le monde.'); }) });
+  if (role === 'buraliste') options.push({ t: 'Un ticket à gratter (2 €)', effet: acheter(2, () => { const r = H(); const gain = r < 0.001 ? 500 : r < 0.03 ? 20 : r < 0.15 ? 4 : 0; if (gain) { gagner(gain); notifier('Gagné', gain + ' €. Le buraliste te regarde comme un traître.'); } else bulle(p, 'Perdu. Comme d\'habitude. Comme tout le monde.'); }) });
   if (role === 'veilleur') options.push({ t: 'Une chambre pour la nuit (60 €, sauvegarde)', effet: acheter(60, () => { j.pv = j.pvMax; bus.emit('dormir'); notifier('Hôtel', 'Matelas qui sent la cigarette. Partie sauvegardée.'); }) });
   if (role === 'guichetier') options.push({ t: 'Retirer de l\'argent (frais : 4 €)', effet: acheter(4, () => bulle(p, 'Votre solde est consultable. Il est insuffisant.')) });
   if (role === 'dede') {

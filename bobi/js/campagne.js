@@ -16,6 +16,9 @@ const vivant = (qui) => !ETAT.choix['mort' + qui];
 const fait = (id) => ETAT.missions.includes(id);
 const appel = (de, lignes) => ({ type: 'appel', de, lignes });
 const dialogue = (lignes, o = {}) => ({ type: 'dialogue', lignes, ...o });
+const sacha = () => M.persos.find((p) => p.type === 'sacha');
+// où qu'il tombe, le Liquidateur reste mort : les missions suivantes le savent
+bus.on('mort', ({ victime }) => { if (victime && victime.type === 'liquidateur') choix('mortliquidateur', true); });
 const code = (f, jusque) => ({ type: 'code', f, jusque });
 
 /* ======================================================================
@@ -48,7 +51,7 @@ export const CAMPAGNE = [
         ['mercure', 'Je me fais jamais remarquer.'],
         ['architecte', 'Tu viens de voler une voiture devant douze témoins et une caméra. Ta Comète est au fond. Le Glock est sur l\'établi. Le canapé, c\'est pour dormir. Pas pour pleurer. Pleurer, c\'est le jeudi.']
       ]),
-      code(() => { const a = R.mission.archi; if (a) { a.parler = () => parler(RUE.archiQg[Math.floor(H() * RUE.archiQg.length)], { sansBandes: true }); a.parlerTexte = 'parler à l\'Architecte'; a.garde = true; R.archiQg = a; R.mission.entites = R.mission.entites.filter((x) => x !== a); } })
+      code(() => { const a = R.mission.archi; if (a) { a.parler = () => parler(RUE.archiQg[Math.floor(H() * RUE.archiQg.length)], { sansBandes: true }); a.parlerTexte = 'parler à l\'Architecte'; a.garde = true; a.mission = false; a.invulnerable = true; a.compagnon = false; R.archiQg = a; R.mission.entites = R.mission.entites.filter((x) => x !== a); } })
     ],
     recompense: { argent: 300, arme: 'dissuasif' }, apres: () => { import('./histoire.js').then((h) => h.garageVoiture()); },
     morale: 'On ne t\'a rien donné. Tu as tout pris. Bienvenue chez toi.'
@@ -145,7 +148,7 @@ export const CAMPAGNE = [
         ] }
       ]),
       code(() => { const c = R.mission.comete; c.verrouille = false; }),
-      { type: 'voiture', texte: 'Monte dans la Comète.', si: () => true },
+      { type: 'voiture', texte: 'Monte dans la Comète.', modele: 'comete', si: () => true },
       code(() => { if (ETAT.choix.ivanka1 === 'cafe') { const iv = R.mission.iv; iv.faction = 'allie'; iv.arme = 'liquidite'; iv.armes.liquidite = { chargeur: 30, reserve: 999 }; iv.ia = { mode: 'compagnon' }; iv.compagnon = true; R.compagnons.ivanka = iv; R.mission.entites = R.mission.entites.filter((x) => x !== iv); fixerMenace(2); } }),
       { type: 'aller', cible: 'appartPorte', texte: 'Ramène Ivanka chez elle, aux Prébendes. Les gars de la fourrière vous collent.', vehicule: true, rayon: 34, si: () => ETAT.choix.ivanka1 === 'cafe' },
       dialogue([
@@ -192,7 +195,7 @@ export const CAMPAGNE = [
       ]),
       { type: 'aller', cible: 'plumereau', texte: 'Place Plumereau. Le gala.', rayon: 120 },
       { type: 'eliminer', texte: 'Liquide Montaigu-Sablier. Il a trois gardes et une voiture de sport.', fuiteMax: 1300,
-        cibles: [{ qui: 'civil', nom: 'Montaigu-Sablier', look: 'president', pv: 90, ou: 'plumereau', dx: 20, ia: { mode: 'cible', vue: 90, cri: 'cible' } }],
+        cibles: [{ qui: 'civil', nom: 'Montaigu-Sablier', look: 'president', pv: 90, ou: 'plumereau', dx: 20, genou: 0.6, ia: { mode: 'cible', vue: 90, cri: 'cible' } }],
         gardes: [{ qui: 'garde', ou: 'plumereau', dx: 0, dy: -20 }, { qui: 'garde', ou: 'plumereau', dx: 40, dy: 10 }, { qui: 'gardeLourd', ou: 'plumereau', dx: -20, dy: 25 }],
         vehicules: [{ type: 'goldenboy', ou: 'plumereau', dx: 80, dy: -60, pour: 0, ang: 0 }] },
       code(() => {}, (m) => {
@@ -275,7 +278,7 @@ export const CAMPAGNE = [
       { type: 'aller', cible: 'entrepot', texte: 'L\'Entrepôt Bertin, sur la rive nord.', rayon: 40 },
       { type: 'pirater', ou: { lieu: 'entrepot', dy: 0 }, duree: 40, texte: 'L\'Architecte copie la mémoire du Marché. Tiens la porte.',
         vagues: [[{ qui: 'garde', ou: 'entrepot', dx: -200, dy: 40 }, { qui: 'garde', ou: 'entrepot', dx: 200, dy: 40 }], [{ qui: 'gardeLourd', ou: 'entrepot', dx: -180, dy: 60 }, { qui: 'garde', ou: 'entrepot', dx: 150, dy: 50 }, { qui: 'garde', ou: 'entrepot', dx: 0, dy: 90 }], [{ qui: 'garde', ou: 'entrepot', dx: -120, dy: 70 }, { qui: 'garde', ou: 'entrepot', dx: 120, dy: 70 }, { qui: 'gardeLourd', ou: 'entrepot', dx: 0, dy: 110 }]] },
-      code(() => { const l = creer({ qui: 'liquidateur', ou: 'entrepot', dx: 120, dy: 50, invulnerable: true }); R.mission.liq = l; l.ia = { mode: 'combat', t: 0, cibleForcee: R.compagnons.architecte }; }),
+      code(() => { const a = R.compagnons.architecte; const l = creer({ qui: 'liquidateur', ou: 'entrepot', dx: 120, dy: 50, invulnerable: true }); R.mission.liq = l; l.ia = { mode: 'immobile', regarde: a ? { x: a.x, y: a.y } : null }; if (a) { if (a.vehicule) sortir(a); a.aTerre = true; a.invulnerable = true; a.pv = Math.max(1, a.pv * 0.3); } for (const p of M.persos) if (p.mission && p !== l && (p.faction === 'ennemi' || p.faction === 'cac40') && !p.mort) { p.faction = 'neutre'; p.retraite = true; p.ia = { mode: 'flane', t: 5, dir: 0, base: { x: p.x, y: p.y }, pause: 0 }; } }),
       dialogue([['liquidateur', 'Bonsoir, messieurs. Je ne tue pas les gens. Je solde des positions. Ne le prenez pas personnellement : personne ne le prend personnellement, au bout du compte.'], ['?', 'Une détonation. L\'Architecte tombe.'], ['liquidateur', 'Celle-ci est soldée. On se reverra, Mercure. Quand tu vaudras plus cher.']], { sansBandes: false }),
       code(() => { const l = R.mission.liq; if (l) { l.ia = { mode: 'aller', cible: { x: l.x + 400, y: l.y } }; l.invisible = false; differer(2.5, () => { if (l) l.invisible = true; }); } }),
       { type: 'reveiller', qui: 'architecte', duree: 35, texte: 'L\'Architecte saigne. Relève-le (E).', echec: 'L\'Architecte est mort sur le quai, la clé USB dans la main.' },
@@ -356,8 +359,8 @@ export const CAMPAGNE = [
         ['mercure', 'Sacha. Il m\'a appris à faire un démarrage à la pince.'],
         ['architecte', 'Maintenant il conduit le Président. Personne ne sait où il dort. Sauf peut-être la Duchesse, rue de la Fuye. Elle sait tout de tous les chauffeurs de la Cote.']
       ]),
-      code(() => { R.mission.duch = creer({ qui: 'civil', nom: 'La Duchesse', look: 'ivanka', t: [223, 70], ia: { mode: 'immobile' } }); R.mission.duch.look = { ...R.mission.duch.look, corps: '#0d0e10', cheveux: '#5c5850', accent: '#3dff6b', talons: 1 }; }),
-      { type: 'aller', cible: { t: [223, 70] }, texte: 'Rue de la Fuye. Trouve la Duchesse.', aPied: true, rayon: 20 },
+      code(() => { M.persos = M.persos.filter((p) => p.nomme !== 'duchesse'); R.mission.duch = creer({ qui: 'civil', nom: 'La Duchesse', look: 'ivanka', t: [223, 88], ia: { mode: 'immobile' } }); R.mission.duch.nomme = 'duchesse'; R.mission.duch.look = { ...R.mission.duch.look, corps: '#0d0e10', cheveux: '#5c5850', accent: '#3dff6b', talons: 1 }; }),
+      { type: 'aller', cible: { t: [223, 88] }, texte: 'Rue de la Fuye. Trouve la Duchesse.', aPied: true, rayon: 22 },
       dialogue([
         ['duchesse', 'Mercure. Le seul homme de la ville qui me regarde dans les yeux. Et encore, c\'est parce qu\'il cherche quelqu\'un d\'autre.'],
         ['mercure', 'Sacha. Chauffeur du Président.'],
@@ -370,19 +373,19 @@ export const CAMPAGNE = [
       ]),
       { type: 'aller', cible: 'cite', texte: 'Cité Rabelais, de l\'autre côté du Cher.', rayon: 80 },
       { type: 'eliminer', texte: 'Sacha et ses gardes. Il faut le prendre vivant, ou pas.', fuiteMax: 1400,
-        cibles: [{ qui: 'sacha', ou: 'cite', dy: 4, jamaisFuir: true, pv: 160 }],
+        cibles: [{ qui: 'sacha', ou: 'cite', dy: 4, jamaisFuir: true, pv: 160, genou: 0.2, finGenou: true }],
         gardes: [{ qui: 'garde', ou: 'cite', dx: -30, dy: -10 }, { qui: 'garde', ou: 'cite', dx: 30, dy: -10 }, { qui: 'gardeLourd', ou: 'cite', dx: 0, dy: -30 }, { qui: 'garde', ou: 'cite', dx: 50, dy: 20 }] },
-      dialogue([
+      dialogue(() => (sacha() && !sacha().mort ? [
         ['?', 'Sacha est à terre, adossé au pied de la tour où il a grandi.'],
         ['sacha', 'Vas-y. T\'es venu pour ça.'],
         ['mercure', 'Pourquoi ?'],
         ['sacha', 'Ma mère avait 400 euros de retraite et un dossier de dépréciation. La Cote m\'a proposé de racheter son nom. J\'ai vendu le vôtre à la place.'],
         ['sacha', 'Je regrette rien. Je regrette juste que ce soit toi qui viennes.'],
         { qui: 'mercure', question: 'Le canon est sur sa tempe. La pluie coule dessus.', cle: 'sacha', options: [
-          { t: 'Tirer.', v: 'tue', effet: () => { ETAT.conscience.cibles++; relation('architecte', 3); }, suite: [['?', 'Un coup. Les fenêtres de la tour s\'allument une par une. Personne ne descend.']] },
-          { t: 'Baisser l\'arme.', v: 'epargne', effet: () => { ETAT.conscience.epargnes++; relation('ivanka', 6); }, suite: [['mercure', 'Va voir ta mère. Et la prochaine fois que la Cote te propose un marché, souviens-toi de ce soir.'], ['sacha', 'Je te dois une porte, Mercure. La porte de service de la Tour Indice. Le jour où tu y vas, je l\'ouvre.']] }
+          { t: 'Tirer.', v: 'tue', effet: () => { ETAT.conscience.cibles++; relation('architecte', 3); const p = sacha(); if (p) { p.genou = 0; p.invulnerable = false; tuer(p, M.joueur, 'balle'); } }, suite: [['?', 'Un coup. Les fenêtres de la tour s\'allument une par une. Personne ne descend.']] },
+          { t: 'Baisser l\'arme.', v: 'epargne', effet: () => { ETAT.conscience.epargnes++; relation('ivanka', 6); const p = sacha(); if (p) { p.genou = 0; p.agenou = false; p.invulnerable = false; p.faction = 'neutre'; p.epargne = true; p.ia = { mode: 'fuit', t: 30, danger: { x: M.joueur.x, y: M.joueur.y } }; } }, suite: [['mercure', 'Va voir ta mère. Et la prochaine fois que la Cote te propose un marché, souviens-toi de ce soir.'], ['sacha', 'Je te dois une porte, Mercure. La porte de service de la Tour Indice. Le jour où tu y vas, je l\'ouvre.']] }
         ] }
-      ])
+      ] : (choix('sacha', 'tue'), ETAT.conscience.cibles++, [['?', 'Sacha est mort au pied de la tour où il a grandi. Il n\'a rien eu le temps de dire. Personne n\'a jamais le temps, ici.']])))
     ],
     recompense: { argent: 3500 },
     morale: () => ETAT.choix.sacha === 'tue' ? 'Une dette de payée. Une mère de plus qui attend quelqu\'un qui ne rentrera pas.' : 'Tu l\'as laissé vivre avec ça. C\'est parfois la pire des peines. Parfois la seule qui change quelqu\'un.'
@@ -396,18 +399,18 @@ export const CAMPAGNE = [
         ['liquidateur', 'Alors je viendrai chez toi. Et chez la fille de la fourrière. Je fais des déplacements.']
       ]),
       { type: 'aller', cible: 'parkingHalles', texte: 'Le parking des Halles. Seul.', rayon: 50 },
-      code(() => { for (const p of Object.values(R.compagnons)) if (p) { p.ia.attendre = true; } R.mission.boss = creer({ qui: 'liquidateur', ou: 'parkingHalles', dx: 60, jamaisFuir: true }); R.mission.boss.jamaisFuir = true; }),
+      code(() => { for (const p of Object.values(R.compagnons)) if (p) { p.ia.attendre = true; } R.mission.boss = creer({ qui: 'liquidateur', ou: 'parkingHalles', dx: 60, jamaisFuir: true, genou: 0.15 }); R.mission.boss.jamaisFuir = true; }),
       dialogue([['liquidateur', 'Tu vaux plus cher qu\'au début, Mercure. Je suis content pour toi. Ça va me faire une belle ligne dans le bilan.']], { sansBandes: true }),
-      code(() => {}, (m) => { const b = m.boss; if (!b) return true; if (b.pv < b.pvMax * 0.15 && !b.mort) { b.invulnerable = true; b.ia = { mode: 'immobile' }; b.agenou = true; return true; } if (b.mort) return true; return false; }),
-      dialogue([
+      code(() => {}, (m) => { const b = m.boss; return !b || b.agenou || b.mort; }),
+      dialogue(() => (R.mission.boss && R.mission.boss.mort ? (choix('liquidateur', 'tue'), ETAT.conscience.cibles++, [['?', 'Le Liquidateur est mort dans l\'huile de vidange, sans un mot. Pour une fois, il n\'a rien eu à solder.']]) : [
         ['liquidateur', 'Fin de position. Bien joué.'],
         ['liquidateur', 'Tu sais combien je touchais ? Le salaire d\'un cadre moyen, plus les frais, plus une mutuelle qui ne rembourse pas les balles. Personne ne devient tueur pour l\'argent, Mercure. On le devient parce qu\'on est bon à ça, et que le reste du monde paie encore plus mal.'],
         { qui: 'mercure', question: 'Le Liquidateur, à genoux dans l\'huile de vidange.', cle: 'liquidateur', options: [
           { t: 'Finir le travail.', v: 'tue', effet: () => { ETAT.conscience.cibles++; }, suite: [['liquidateur', 'Position soldée.'], ['?', 'Il ne ferme pas les yeux. Il fait ses comptes jusqu\'au bout.']] },
           { t: 'Le laisser partir.', v: 'epargne', effet: () => { ETAT.conscience.epargnes++; }, suite: [['liquidateur', 'Mauvais placement, Mercure. Mais je n\'oublie jamais un créancier.']] }
         ] }
-      ]),
-      code(() => { const b = R.mission.boss; if (!b) return; if (ETAT.choix.liquidateur === 'tue') { b.invulnerable = false; tuer(b, M.joueur, 'balle'); } else { b.invulnerable = true; b.ia = { mode: 'aller', cible: { x: b.x - 300, y: b.y } }; } for (const p of Object.values(R.compagnons)) if (p) p.ia.attendre = false; })
+      ])),
+      code(() => { const b = R.mission.boss; if (!b) return; b.genou = 0; if (ETAT.choix.liquidateur === 'tue') { b.invulnerable = false; tuer(b, M.joueur, 'balle'); } else { b.agenou = false; b.invulnerable = true; b.faction = 'neutre'; b.retraite = true; b.ia = { mode: 'flane', t: 5, dir: 0, base: { x: b.x, y: b.y }, pause: 0 }; } for (const p of Object.values(R.compagnons)) if (p) p.ia.attendre = false; })
     ],
     recompense: { argent: 5000 },
     morale: () => ETAT.choix.liquidateur === 'tue' ? 'Le meilleur tueur de la ville est mort dans un parking. Ils en recruteront un autre. Moins cher.' : 'Tu as épargné l\'homme qui solde les vies. Il le sait. Eux aussi.'
@@ -431,7 +434,7 @@ export const CAMPAGNE = [
       { type: 'stopMinuteur' },
       { type: 'vagues', texte: 'Ils sont encore là. Fais-les payer.', si: () => ETAT.choix.sauve === 'architecte', vagues: [[{ qui: 'garde', ou: 'entrepot', dx: -40, dy: 30 }, { qui: 'garde', ou: 'entrepot', dx: 40, dy: 30 }, { qui: 'gardeLourd', ou: 'entrepot', dx: 0, dy: 50 }], [{ qui: 'agent', ou: 'entrepot', dx: -90, dy: 50 }, { qui: 'agent', ou: 'entrepot', dx: 90, dy: 50 }]] },
       { type: 'vagues', texte: 'Ils sont dans l\'escalier. Fais-les payer.', si: () => ETAT.choix.sauve === 'ivanka', vagues: [[{ qui: 'garde', ou: 'appartPorte', dx: -30, dy: -20 }, { qui: 'garde', ou: 'appartPorte', dx: 30, dy: 20 }, { qui: 'gardeLourd', ou: 'appartPorte', dx: -10, dy: 40 }], [{ qui: 'agent', ou: 'appartPorte', dx: -60, dy: 0 }, { qui: 'agent', ou: 'appartPorte', dx: 60, dy: 0 }]] },
-      code(() => { MENACE.min = 0; if (ETAT.choix.sauve === 'architecte') { if (ETAT.relations.ivanka >= 30) choix('mortivanka', true); relation('architecte', 15); } else { choix('mortarchitecte', true); relation('ivanka', 25); } }),
+      code(() => { MENACE.min = 0; if (ETAT.choix.sauve === 'architecte') { if (ETAT.relations.ivanka >= 30) { choix('mortivanka', true); if (ETAT.logement === 'prebendes') { ETAT.logement = 'garage'; ETAT.loyer = 0; notifier('Rue des Prébendes', 'Le bail est à son nom. Le propriétaire a changé la serrure le lendemain. Il a gardé la caution.'); } } relation('architecte', 15); } else { choix('mortarchitecte', true); relation('ivanka', 25); } }),
       dialogue(() => ETAT.choix.sauve === 'ivanka'
         ? [['ivanka', 'T\'es venu. T\'es venu, toi.'], ['mercure', 'L\'Architecte...'], ['?', 'Le téléphone sonne. Le Fantôme. Elle ne dit qu\'un mot : « Loire. » Puis elle raccroche.'], ['ivanka', 'C\'est pas toi qui l\'as tué, Mercure. C\'est eux. Répète-le jusqu\'à ce que tu y croies.']]
         : ETAT.relations.ivanka >= 30
@@ -448,21 +451,24 @@ export const CAMPAGNE = [
         ? [['?', 'Un terrain vague sous le périphérique. Un homme en long manteau t\'attend, appuyé sur une OPA noire.'], ['liquidateur', 'Ils m\'ont remplacé. Par des drones. Un abonnement mensuel, sans charges sociales, sans arrêt maladie. Vingt ans de maison. Ils m\'ont offert un pot de départ. Le pot était empoisonné. Je l\'ai rendu au DRH.'], ['liquidateur', 'Le convoi du Président passe cette nuit. Dans la limousine, la clé du Marché. Je veux ma revanche. Toi, tu veux la clé.'], { qui: 'mercure', question: 'Le Liquidateur tend la main.', cle: 'pacte', options: [{ t: 'Lui donner ta parole.', v: 'parole', suite: [['liquidateur', 'Une parole. Ça fait longtemps qu\'on ne m\'en avait pas donné une. D\'habitude, on me donne des noms.']] }, { t: '« Je te dois rien. On verra après. »', v: 'rien', suite: [['liquidateur', 'Honnête. C\'est presque pire.']] }] }]
         : [['?', 'Un terrain vague sous le périphérique. Le Courtier t\'attend, trempé, sans parapluie, sans sourire.'], ['courtier', 'Ils ont gelé mes comptes. Moi. Le Courtier. Je suis devenu un risque.'], ['courtier', 'Le convoi du Président passe cette nuit. Dans la limousine, la clé du Marché. Je sais quand, je sais où. Tu sais tirer.'], { qui: 'mercure', question: 'Le Courtier veut une part.', cle: 'pacte', options: [{ t: 'Le payer d\'avance : 5 000 €.', v: 'parole', effet: () => { payer(5000); relation('courtier', 25); }, suite: [['courtier', 'Un client qui paie d\'avance. Je vais pleurer.']] }, { t: 'Le menacer.', v: 'rien', effet: () => relation('courtier', -25), suite: [['courtier', 'D\'accord. D\'accord. On est associés. Façon de parler.']] }] }]),
       code(() => { const qui = ETAT.choix.liquidateur === 'epargne' ? 'liquidateur' : 'courtier'; const p = creer({ qui, ou: 'terrainVague', dx: 20, faction: 'allie', arme: qui === 'liquidateur' ? 'pompe' : 'dissuasif', compagnon: true, pv: qui === 'liquidateur' ? 400 : 120 }); p.ia = { mode: 'compagnon' }; R.compagnons.allie = p; R.mission.entites = R.mission.entites.filter((x) => x !== p); }),
-      { type: 'aller', cible: { t: [131, 150] }, texte: 'Avenue de Grammont. Le convoi y passe dans une minute.', rayon: 60 },
-      { type: 'eliminer', texte: 'Arrête le convoi : les deux OPA d\'escorte, et la limousine.', fuiteMax: 1500,
-        cibles: [{ qui: 'garde', nom: 'Chauffeur du Président', t: [131, 175] }, { qui: 'gardeLourd', t: [131, 178] }, { qui: 'gardeLourd', t: [131, 172] }],
-        gardes: [{ qui: 'agent', t: [126, 180] }, { qui: 'agent', t: [136, 180] }] },
-      { type: 'ramasser', ou: { t: [131, 175] }, texte: 'La clé du Marché, dans la limousine.', nom: 'Clé du Marché', detail: 'Une clé USB en or. Évidemment.' },
+      { type: 'minuteur', duree: 150, echec: 'Le convoi est reparti. La clé du Marché avec. Le Président n\'a même pas levé les yeux de son téléphone.' },
+      { type: 'aller', cible: { t: [131, 150] }, texte: 'Avenue de Grammont. Le convoi est arrêté au feu, il ne le restera pas.', rayon: 60 },
+      { type: 'eliminer', texte: 'Le convoi : le chauffeur et les deux gardes d\'escorte. La limousine est blindée, pas eux.', fuiteMax: 1500,
+        cibles: [{ qui: 'garde', nom: 'Chauffeur du Président', t: [133, 175] }, { qui: 'gardeLourd', t: [129, 181] }, { qui: 'gardeLourd', t: [129, 169] }],
+        gardes: [{ qui: 'agent', t: [126, 180] }, { qui: 'agent', t: [136, 180] }],
+        vehicules: [{ type: 'limousine', t: [131, 175], ang: Math.PI / 2, invulnerable: true }, { type: 'opa', t: [131, 169], ang: Math.PI / 2 }, { type: 'opa', t: [131, 181], ang: Math.PI / 2 }] },
+      { type: 'stopMinuteur' },
+      { type: 'ramasser', ou: { t: [133, 174] }, texte: 'La clé du Marché, dans la boîte à gants de la limousine.', nom: 'Clé du Marché', detail: 'Une clé USB en or. Évidemment.' },
       code(() => {
         const allie = R.compagnons.allie;
         const trahit = ETAT.choix.pacte !== 'parole' || (allie && allie.type === 'courtier' && ETAT.relations.courtier < 40);
         if (!allie || !trahit) return;
-        choix('trahi', true);
+        choix('trahi', true); choix('traitre', allie.type);
         allie.faction = 'ennemi'; allie.compagnon = false; allie.ia = { mode: 'combat', t: 0 }; delete R.compagnons.allie; R.mission.entites.push(allie); R.mission.traitre = allie;
         if (allie.type === 'liquidateur') { allie.pv = allie.pvMax = 500; allie.boss = true; allie.jamaisFuir = true; }
       }),
       dialogue(() => ETAT.choix.trahi ? (R.mission.traitre && R.mission.traitre.type === 'liquidateur' ? [['liquidateur', 'Tu ne m\'as rien promis. Moi non plus. Donne-moi la clé, Mercure. Je la revends à la Tour et je prends ma retraite.']] : [['courtier', 'Désolé, associé. La Tour paie mieux que toi. Elle paie toujours mieux. C\'est pour ça qu\'elle gagne.']]) : [['?', 'Ton allié te regarde, la clé dans ta main. Il ne bouge pas. Il tient parole.']]),
-      { type: 'eliminer', texte: 'Il t\'a trahi. Règle ça.', si: () => !!ETAT.choix.trahi, cibles: [], fuiteMax: 2000 },
+      { type: 'eliminer', texte: 'Il t\'a trahi. Règle ça.', si: () => !!ETAT.choix.trahi, cibles: [], ciblesMission: (mm) => (mm.traitre ? [mm.traitre] : []), fuiteMax: 2000 },
       code(() => {}, (m) => !m.traitre || m.traitre.mort),
       code(() => { const a = R.compagnons.allie; if (a) { a.ia = { mode: 'aller', cible: lieux.terrainVague }; a.compagnon = false; delete R.compagnons.allie; } choix('allie', ETAT.choix.trahi ? null : (ETAT.choix.liquidateur === 'epargne' ? 'liquidateur' : 'courtier')); })
     ],
@@ -481,7 +487,7 @@ export const CAMPAGNE = [
         ['comptable', 'Détruis-les. Tu as quatre minutes avant qu\'il ne relocalise sa mémoire. Pour une fois, la casse est remboursée.'],
         ['radio', 'Radio Dividende, flash : panne géante sur les marchés tourangeaux. Les feux rouges ne répondent plus. Les distributeurs donnent des billets au hasard. Les analystes parlent de « lundi noir ». Nous sommes jeudi.']
       ], { sansBandes: true }),
-      code(() => { M.panne = true; fixerMenace(3, { min: 3 }); }),
+      code(() => { M.panneForcee = true; fixerMenace(3, { min: 3 }); }),
       { type: 'minuteur', duree: 240, echec: 'Le Marché a relocalisé sa mémoire. Il a tout vu. Il t\'attend.' },
       { type: 'detruire', texte: 'Détruis les trois relais du Marché (camions blindés).', cibles: [{ t: [62, 84], ang: 0 }, { t: [205, 124], ang: 0 }, { t: [160, 56], ang: 0 }] },
       { type: 'stopMinuteur' },
@@ -543,7 +549,12 @@ export const CAMPAGNE = [
         [{ qui: 'gardeLourd', t: [224, 182] }, { qui: 'gardeLourd', t: [234, 182] }, { qui: 'agent', t: [229, 170] }, { qui: 'agent', t: [236, 176] }],
         [{ qui: 'gardeLourd', t: [229, 176] }, { qui: 'garde', t: [222, 172] }, { qui: 'garde', t: [236, 172] }, { qui: 'gardeLourd', t: [229, 184] }]
       ] },
-      code(() => { if (ETAT.choix.plan === 'seul' || ETAT.choix.liquidateur === 'epargne' && ETAT.choix.allie !== 'liquidateur') { R.mission.boss = creer({ qui: 'liquidateur', t: [229, 182], jamaisFuir: true }); R.mission.boss.jamaisFuir = true; if (ETAT.choix.plan === 'seul') { R.mission.boss.pv = R.mission.boss.pvMax = 900; } } }),
+      code(() => {
+        const vivant = !ETAT.choix.mortliquidateur && ETAT.choix.liquidateur !== 'tue';
+        if (vivant && (ETAT.choix.plan === 'seul' || ETAT.choix.liquidateur === 'epargne' && ETAT.choix.allie !== 'liquidateur')) { R.mission.boss = creer({ qui: 'liquidateur', t: [229, 182], jamaisFuir: true }); R.mission.boss.jamaisFuir = true; if (ETAT.choix.plan === 'seul') { R.mission.boss.pv = R.mission.boss.pvMax = 900; } }
+        // seul, et le Liquidateur déjà mort : c'est la garde rapprochée du Président qui tient le dernier étage
+        else if (ETAT.choix.plan === 'seul') { R.mission.boss = creer({ qui: 'gardeLourd', t: [229, 182], nom: 'Le Dernier Rempart', boss: true, jamaisFuir: true, pv: 900 }); R.mission.boss.jamaisFuir = true; }
+      }),
       code(() => {}, (m) => {
         // seul, Mercure tombe : c'est la fin des rebelles qui n'écoutent personne
         if (ETAT.choix.plan === 'seul' && M.joueur.pv < 35) { M.joueur.invulnerable = true; return true; }
@@ -574,15 +585,15 @@ function appelFantome(t) { return ['fantome', t]; }
 
 // la liquidation : Montaigu-Sablier supplie si on l'approche
 bus.on('blesse', ({ cible, source }) => {
-  if (!R.mission || R.mission.def.id !== 'liquidation' || source !== M.joueur || cible.nom !== 'Montaigu-Sablier' || cible.supplie) return;
+  if (!R.mission || R.mission.def.id !== 'liquidation' || source !== M.joueur || cible.nom !== 'Montaigu-Sablier' || cible.supplie || cible.mort || cible.pv <= 0) return;
   if (cible.pv < cible.pvMax * 0.6 && !cible.vehicule) {
     cible.supplie = true; cible.invulnerable = true; cible.ia = { mode: 'immobile' };
     parler([
       ['sablier', 'Attendez ! Attendez. Vingt mille euros. En liquide, dans le coffre de ma voiture. Le triple de ce qu\'on vous paie. J\'ai aussi des actions, deux enfants et un labrador. Prenez le labrador, il est coté.'],
       ['sablier', 'Je disparais. Je pars à Genève, je ne reviens jamais. Vous n\'avez qu\'à dire que je suis mort. Personne ne vérifie, à la Cote.'],
       { qui: 'mercure', question: 'Montaigu-Sablier, à genoux sur les pavés mouillés de Plumereau.', cle: 'sablier', options: [
-        { t: 'Prendre l\'argent. Le laisser partir.', v: 'paye', effet: () => { cible.epargne = true; cible.invulnerable = false; cible.ia = { mode: 'fuit', t: 60, danger: M.joueur }; ETAT.conscience.epargnes++; } },
-        { t: 'Le contrat, c\'est le contrat.', v: 'tue', effet: () => { cible.invulnerable = false; tuer(cible, M.joueur, 'balle'); } }
+        { t: 'Prendre l\'argent. Le laisser partir.', v: 'paye', effet: () => { cible.genou = 0; cible.agenou = false; cible.epargne = true; cible.invulnerable = false; cible.faction = 'neutre'; cible.ia = { mode: 'fuit', t: 60, danger: M.joueur }; ETAT.conscience.epargnes++; } },
+        { t: 'Le contrat, c\'est le contrat.', v: 'tue', effet: () => { cible.genou = 0; cible.invulnerable = false; tuer(cible, M.joueur, 'balle'); } }
       ] }
     ]);
   }
@@ -723,7 +734,9 @@ export const FINS = {
       'À 6 h, pour la première fois depuis des années, il a cessé de pleuvoir. Le Marché ne calculait plus rien. Le ciel, si.',
       () => ETAT.choix.vivreIvanka && !ETAT.choix.mortivanka ? 'Ivanka attendait sur le quai, deux cafés à la main. Elle a dit : « Il est bleu. Je t\'avais dit que c\'était con. »' : 'Sur le quai, Mercure a regardé le ciel changer de couleur. Personne à côté de lui. C\'était quand même beau.',
       () => !ETAT.choix.mortarchitecte ? 'L\'Architecte a écrasé sa dernière cigarette. Il a dit qu\'il arrêtait. Personne ne l\'a cru.' : 'Quelqu\'un a posé une casquette DBV sur le parapet du pont Wilson. Elle y est toujours.',
-      () => ETAT.choix.sacha === 'epargne' ? 'Sacha conduit un taxi, maintenant. Il ne fait pas payer les gens de la cité Rabelais.' : 'Le Courtier a ouvert une agence de conseil en transition. Il facture très cher.',
+      () => ETAT.choix.sacha === 'epargne' ? 'Sacha conduit un taxi, maintenant. Il ne fait pas payer les gens de la cité Rabelais.' : 'Au pied de la tour Rabelais, quelqu\'un a repeint le prénom de Sacha. La mairie l\'efface. Il revient.',
+      () => ETAT.choix.traitre === 'courtier' ? 'Le Courtier n\'a jamais ouvert son agence. La Tour paie mieux que toi, mais elle paie en retard, et lui n\'avait plus le temps.' : 'Le Courtier a ouvert une agence de conseil en transition. Il facture très cher. Il ne rappelle jamais.',
+      () => ETAT.choix.duchesse === 'paye' ? 'La Duchesse a barré ton nom sur sa liste. Elle dit que c\'est le seul qu\'elle ait jamais barré.' : 'La Duchesse a gardé ton nom sur sa liste. Elle passera. Elle passe toujours.',
       'Le CAC 40 a perdu 15 % à l\'ouverture. Il s\'en remettra. Mais pas aujourd\'hui. Aujourd\'hui, il fait jour.'
     ]
   },
@@ -750,7 +763,8 @@ export const FINS = {
     texte: [
       'Mercure s\'est assis dans le fauteuil. Le cuir était encore chaud.',
       'La première semaine, il a baissé les loyers de la cité Rabelais. La deuxième, le Marché a recommandé de les remonter. La troisième, il a lu les tableaux.',
-      () => ETAT.choix.vivreIvanka ? 'Ivanka est partie un mardi. Elle a laissé la clé sous la fissure en forme de Loire.' : 'Personne n\'est parti. Personne n\'était resté.',
+      () => ETAT.choix.vivreIvanka && !ETAT.choix.mortivanka ? 'Ivanka est partie un mardi. Elle a laissé la clé sous la fissure en forme de Loire.' : 'Personne n\'est parti. Personne n\'était resté.',
+      () => ETAT.choix.confiance === 'personne' ? 'Il n\'avait fait confiance à personne. Le fauteuil, lui, l\'a mis en confiance tout de suite.' : 'L\'Architecte n\'est jamais venu au dernier étage. Il a envoyé une seule phrase : « Tu lis les tableaux, maintenant. »',
       'Il pleut sur Tours. Les gens consomment plus quand il pleut. Les tableaux disent : continue.'
     ]
   },
@@ -761,6 +775,7 @@ export const FINS = {
       'Radio Dividende a annoncé « un incident maîtrisé ». Les marchés ont salué le retour au calme.',
       'Le CAC 40 garde la ville. La pluie continue. Le Marché a ajouté une ligne à son tableau : « rébellion : non rentable ».',
       'Il était trop rebelle pour demander de l\'aide. C\'était sa force. C\'est ce qui l\'a tué.',
+      () => ETAT.choix.rdv1 === 'tendre' && !ETAT.choix.mortivanka ? 'Rue des Prébendes, une fille regarde une fissure en forme de Loire au plafond. Elle attend un appel qui ne viendra pas.' : 'Au Garage 15, la radio est restée allumée toute la nuit. Personne pour l\'éteindre.',
       'Recommence. Cette fois, ne pars pas seul.'
     ]
   }

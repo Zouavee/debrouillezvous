@@ -88,9 +88,12 @@ Sur la page publique : chaque passage expliqué est surligné ; un clic ouvre l'
 - Circulation (feux, freinage derrière le joueur et devant les piétons), livreurs à vélo, passants (parapluies sous la pluie), prostituées, crackheads, sans-abri, dealers, file de la banque alimentaire, pigeons et rats. Météo variable : nuits sèches, brouillard, averses, orages ; certaines missions imposent leur temps.
 - Indice de menace du CAC 40 (5 niveaux) : filature discrète au 1, arrestation au 2 (y compris en voiture), tirs, barrages, drones au-dessus. Refuges : parkings, garage. La Laverie Offshore efface l'indice contre de l'argent.
 - Campagne en cinq chapitres (17 missions), 4 contrats, 2 rendez-vous avec Ivanka (on peut emménager chez elle), des choix qui comptent (tuer ou épargner, qui sauver, à qui se fier) et quatre fins : Article 15 (l'aube se lève, la pluie s'arrête), Krach, Rachat, Liquidé (Mercure meurt seul, le CAC 40 garde la ville). Trop de passants tués et la bonne fin se retourne.
-- Économie : missions, contrats, loyer, dette à 4 % la nuit, factures de clinique, amendes, réparations, achats (voitures, armes) depuis le téléphone (T).
+- Économie : missions, contrats, loyer, dette à 4 % la nuit, amendes, réparations, achats (voitures, armes) depuis le téléphone (T).
+- Mourir ne fait rien perdre : en mission, retour au début de l'étape en cours dans l'état d'avant (argent, armes, munitions, choix, voiture, ennemis et compagnons remis en place) ; hors mission, retour au dernier moment calme. Une sauvegarde prise pendant une mission enregistre l'état d'avant la mission.
+- Scènes de rue qui arrivent sans le joueur et continuent sans lui : vol à l'arraché, expulsion, contrôle qui dérape, accrochage (`bobi/js/evenements.js`). Les appels défilent pendant qu'on conduit ; les cinématiques ont leurs bandes noires.
+- Personnages clés (Montaigu-Sablier, Sacha, le Liquidateur) : ils tombent à genoux au lieu de mourir d'un coup, pour que le choix reste possible.
 - Son entièrement synthétisé ; autoradio : DBV Radio (les vrais sons et jingles du site) et Radio Dividende (12 pubs et infos satiriques, fabriquées par `python3 outils/bobi-radio.py`).
-- Code : `bobi/js/` (carte.js la ville, rendu.js l'image, monde.js la simulation, ia.js les comportements, menace.js le CAC 40, histoire.js le moteur des missions, campagne.js toute l'écriture, meubles.js et vie.js les intérieurs et la rue). Pour tester en local : un serveur statique, puis /bobi/?essai (sauvegarde séparée, `window.BOBI` dans la console).
+- Code : `bobi/js/` (carte.js la ville, rendu.js l'image, monde.js la simulation, ia.js les comportements, menace.js le CAC 40, histoire.js le moteur des missions et les points de contrôle, campagne.js toute l'écriture, meubles.js et vie.js les intérieurs et la rue, evenements.js les scènes de rue). Pour tester en local : un serveur statique, puis /bobi/?essai (sauvegarde séparée, `window.BOBI` dans la console).
 
 ## Jingles
 

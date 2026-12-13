@@ -14,7 +14,7 @@ export function etatNeuf() {
     missions: [], enCours: null, chapitre: 1,
     choix: {},
     relations: { architecte: 55, ivanka: 0, courtier: 40, comptable: 40, fantome: 0, traitre: 0 },
-    conscience: { civils: 0, agents: 0, cibles: 0, epargnes: 0, aumones: 0, arrestations: 0, morts: 0 },
+    conscience: { civils: 0, agents: 0, ennemis: 0, cibles: 0, epargnes: 0, aumones: 0, arrestations: 0, morts: 0 },
     tampons: [], caisses: [], secrets: [], cartes: [],
     position: null, tempsJoue: 0, fin: null, record: {}
   };
@@ -29,7 +29,7 @@ export function charger() {
   return false;
 }
 export function existe() { try { return !!localStorage.getItem(CLE); } catch (e) { return false; } }
-export function sauver() { try { localStorage.setItem(CLE, JSON.stringify(ETAT)); return true; } catch (e) { return false; } }
+export function sauver(e = ETAT) { try { localStorage.setItem(CLE, JSON.stringify(e)); return true; } catch (x) { return false; } }
 export function nouvellePartie() { ETAT = etatNeuf(); }
 export function effacer() { try { localStorage.removeItem(CLE); } catch (e) {} ETAT = etatNeuf(); }
 

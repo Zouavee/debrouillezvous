@@ -1,9 +1,9 @@
 /* L'histoire de BOBI : le moteur des missions, les dialogues, le téléphone, les fins.
    Une mission = une suite d'étapes (aller, parler, tuer, survivre, filer, livrer, choisir...).
-   Les choix s'inscrivent dans ETAT.choix et les relations ; les fins les relisent toutes. */
+   Les choix s'inscrivent dans ETAT.choix et les relations ; les missions suivantes et l'épilogue les relisent. */
 import { M, bus, ajouterPerso, ajouterVehicule, entrer, sortir, autour, estVehicule, bulle, lieux, voit, tuer } from './monde.js';
 import { LOOKS, lookCivil } from './persos.js';
-import { TS, T, tuile, batimentEn, OX, OY } from './carte.js';
+import { TS, T, tuile, batimentEn, OX, OY, solideCase } from './carte.js';
 import { ctrl } from './joueur.js';
 import { E } from './entree.js';
 import { ETAT, sauver, gagner, payer, relation, choix as noterChoix } from './etat.js';
@@ -23,11 +23,18 @@ export function init(o) { ctx = o; }
 /* ======================================================================
    Dialogues
    ====================================================================== */
-const D = { actif: false, file: [], fin: null, ligne: null, ecrit: 0, choix: null, sel: 0 };
+const D = { actif: false, file: [], fin: null, ligne: null, ecrit: 0, choix: null, sel: 0, attente: [] };
 export function enDialogue() { return D.actif && (!D.roulant || !!D.choix); }
 export function parler(lignes, o = {}) {
   return new Promise((ok) => {
-    D.actif = true; D.file = lignes.slice(); D.fin = ok; D.o = o;
+    // un dialogue en cours n'est jamais écrasé : le suivant attend son tour
+    if (D.actif) { D.attente.push({ lignes, o, ok }); return; }
+    demarrerDialogue(lignes, o, ok);
+  });
+}
+function demarrerDialogue(lignes, o, ok) {
+  {
+    D.actif = true; D.file = lignes.slice(); D.fin = ok; D.o = o; D.choix = null;
     // un appel ou une conversation en voiture : on garde les mains sur le volant, les sous-titres défilent seuls
     D.roulant = !!o.enRoulant;
     $('dialogue').classList.toggle('roulant', D.roulant);
@@ -37,8 +44,10 @@ export function parler(lignes, o = {}) {
     document.body.classList.toggle('cinema', !o.sansBandes);
     if (o.vise) M.camera.vise = o.vise;
     ligneSuivante();
-  });
+  }
 }
+// couper net (reprise au point de contrôle, échec) : rien ne se résout, la file est vidée
+function couperDialogues() { D.attente = []; D.fin = null; D.choix = null; if (D.actif) finirDialogue(); }
 function ligneSuivante() {
   const l = D.file.shift();
   $('dChoix').textContent = '';
@@ -58,7 +67,7 @@ function ligneSuivante() {
   if (D.ligne.o.vise) M.camera.vise = D.ligne.o.vise;
 }
 function montrerChoix(l) {
-  D.choix = l;
+  D.choix = l; D.ligne = null;
   if (D.roulant) ctrl.actif = false;
   $('dQui').textContent = l.qui ? (l.qui in NOMS ? NOMS[l.qui] : l.qui) : 'Mercure';
   $('dTexte').textContent = l.question || '';
@@ -85,13 +94,15 @@ function choisir(op) {
   ligneSuivante();
 }
 function finirDialogue() {
-  D.actif = false;
+  D.actif = false; D.choix = null; D.ligne = null;
   document.body.classList.remove('cinema');
   $('dialogue').hidden = true;
   M.camera.vise = null;
   if (!M.cinematique) ctrl.actif = true;
   const f = D.fin; D.fin = null;
   if (f) f();
+  const n = D.attente.shift();
+  if (n) demarrerDialogue(n.lignes, n.o, n.ok);
 }
 // la machine à écrire, et la touche pour passer
 function majDialogue(dt) {
@@ -114,7 +125,7 @@ function majDialogue(dt) {
   if (D.roulant) { D.lu += dt; if (D.lu > 1.4 + t.length * 0.045 || E.touche('Enter')) ligneSuivante(); return; }
   if (E.vient('passer') || E.touche('Enter')) ligneSuivante();
 }
-$('dialogue').addEventListener('click', (e) => { if (e.target.closest('button')) return; if (!D.ligne) return; if (D.ecrit < D.ligne.texte.length) { D.ecrit = D.ligne.texte.length; $('dTexte').textContent = D.ligne.texte; } else ligneSuivante(); });
+$('dialogue').addEventListener('click', (e) => { if (e.target.closest('button') || D.choix) return; if (!D.ligne) return; if (D.ecrit < D.ligne.texte.length) { D.ecrit = D.ligne.texte.length; $('dTexte').textContent = D.ligne.texte; } else ligneSuivante(); });
 
 /* ======================================================================
    Personnages de mission
@@ -149,6 +160,8 @@ export function creer(def) {
   if (def.parler) { p.parler = def.parler; p.parlerTexte = def.parlerTexte || 'parler'; }
   if (def.jamaisFuir) p.jamaisFuir = true;
   if (def.invulnerable) p.invulnerable = true;
+  if (def.genou) p.genou = def.genou;
+  if (def.finGenou) p.finGenou = true;
   if (def.force) p.force = def.force;
   if (R.mission) R.mission.entites.push(p);
   return p;
@@ -168,6 +181,21 @@ export function position(o) {
   return { x: o.x, y: o.y };
 }
 function entite() { return M.joueur.vehicule || M.joueur; }
+// un point où l'on peut se tenir : si la case est un mur, la case libre la plus proche
+function pointLibre(p) {
+  const tx = Math.floor(p.x / TS), ty = Math.floor(p.y / TS);
+  if (!solideCase(tx, ty)) return p;
+  for (let r = 1; r <= 5; r++) {
+    let meilleur = null, md = 1e9;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || solideCase(tx + dx, ty + dy)) continue;
+      const x = (tx + dx + 0.5) * TS, y = (ty + dy + 0.5) * TS, d = Math.hypot(x - p.x, y - p.y);
+      if (d < md) { md = d; meilleur = { x, y }; }
+    }
+    if (meilleur) return meilleur;
+  }
+  return p;
+}
 function distanceA(p) { const e = entite(); return Math.hypot(p.x - e.x, p.y - e.y); }
 
 /* ======================================================================
@@ -197,16 +225,18 @@ const ETAPES = {
   },
   voiture: {
     debut(e) { M.objectif = e.texte || 'Trouve une voiture. F pour monter, n\'importe laquelle.'; },
-    maj(e) { return !!M.joueur.vehicule && (!e.modele || M.joueur.vehicule.type === e.modele); }
+    // la voiture demandée, sauf si elle n'existe plus (brûlée, à la casse) : alors n'importe laquelle
+    maj(e) { const v = M.joueur.vehicule; return !!v && (!e.modele || v.type === e.modele || !M.vehicules.some((x) => x.type === e.modele && !x.detruit)); }
   },
   ramasser: {
     debut(e, m) { const p = position(e.ou); m.objet = { type: 'objet', x: p.x, y: p.y, mission: true, nom: e.nom }; M.objets.push(m.objet); M.marqueurs = [{ x: p.x, y: p.y }]; M.objectif = e.texte; m.pris = false; m.ecoute = (o) => { if (o === m.objet) { m.pris = true; notifier(e.nom || 'Récupéré', e.detail || ''); } }; bus.on('objetMission', m.ecoute); },
     maj(e, m) { return m.pris; },
-    fin(e, m) { M.marqueurs = []; }
+    fin(e, m) { M.marqueurs = []; if (m.ecoute) bus.off('objetMission', m.ecoute); }
   },
   eliminer: {
     debut(e, m) {
       m.cibles = (e.cibles || []).map((d) => { const p = creer(d); p.cible = true; return p; });
+      if (e.ciblesMission) for (const p of e.ciblesMission(m.mission)) if (p && !p.mort) { p.cible = true; m.cibles.push(p); }
       if (e.gardes) for (const d of e.gardes) creer(d);
       if (e.vehicules) for (const d of e.vehicules) { const v = vehicule(d); if (d.pour != null) m.cibles[d.pour].ia.vehicule = v; }
       M.objectif = e.texte;
@@ -214,7 +244,7 @@ const ETAPES = {
     maj(e, m) {
       M.marqueurs = m.cibles.filter((p) => !p.mort).map((p) => ({ x: (p.vehicule || p).x, y: (p.vehicule || p).y }));
       for (const p of m.cibles) if (!p.mort && distanceA(p.vehicule || p) > (e.fuiteMax || 1100)) echouer(e.echecFuite || 'La cible s\'est échappée.');
-      return m.cibles.every((p) => p.mort || p.epargne);
+      return m.cibles.every((p) => p.mort || p.epargne || (p.finGenou && p.agenou));
     },
     fin() { M.marqueurs = []; }
   },
@@ -245,7 +275,7 @@ const ETAPES = {
   compagnon: {
     debut(e, m) {
       const qui = e.qui;
-      if (e.part) { const p = R.compagnons[qui]; if (p) { if (p.vehicule) sortir(p); p.ia = { mode: 'aller', cible: position(e.vers || 'qg') }; p.compagnon = false; delete R.compagnons[qui]; } return; }
+      if (e.part) { const p = R.compagnons[qui]; if (p) { if (p.vehicule) sortir(p); p.ia = { mode: 'aller', cible: position(e.vers || 'qg') }; p.compagnon = false; p.garde = false; p.mission = false; delete R.compagnons[qui]; } return; }
       if (R.compagnons[qui] && !R.compagnons[qui].mort) return;
       const j = M.joueur;
       const p = creer({ qui, x: j.x - 14, y: j.y + 10, ...(e.def || {}) });
@@ -282,7 +312,7 @@ const ETAPES = {
     debut(e, m) { m.cible = position(e.vers); M.marqueurs = [{ ...m.cible, rayon: 28 }]; M.objectif = e.texte; m.v = M.joueur.vehicule; m.pvDepart = m.v ? m.v.pv : 0; },
     maj(e, m) {
       const ent = entite();
-      if (e.fragile && M.joueur.vehicule) { const v = M.joueur.vehicule; if (m.v !== v) { m.v = v; m.pvDepart = v.pv; } m.casse = (m.casse || 0) + Math.max(0, (m.pvPrec || v.pv) - v.pv); m.pvPrec = v.pv; if (m.casse > e.fragile) echouer(e.echecFragile || 'Le colis n\'a pas aimé la route.'); M.invite = 'Colis : ' + Math.max(0, Math.round(100 - m.casse / e.fragile * 100)) + ' %'; }
+      if (e.fragile && M.joueur.vehicule) { const v = M.joueur.vehicule; if (m.v !== v) { m.v = v; m.pvDepart = v.pv; m.pvPrec = v.pv; } m.casse = (m.casse || 0) + Math.max(0, (m.pvPrec || v.pv) - v.pv); m.pvPrec = v.pv; if (m.casse > e.fragile) echouer(e.echecFragile || 'Le colis n\'a pas aimé la route.'); M.invite = 'Colis : ' + Math.max(0, Math.round(100 - m.casse / e.fragile * 100)) + ' %'; }
       return Math.hypot(ent.x - m.cible.x, ent.y - m.cible.y) < 28 && (!e.vehicule || M.joueur.vehicule) && vitesse(ent.mod ? ent : { vx: 0, vy: 0 }) < 50;
     },
     fin() { M.marqueurs = []; M.invite = null; }
@@ -301,7 +331,7 @@ const ETAPES = {
   infiltrer: {
     debut(e, m) {
       m.gardes = e.gardes.map((d) => { const p = creer({ ...d, ia: { mode: 'immobile', regarde: d.regarde ? position(d.regarde) : null } }); p.ronde = d.ronde ? d.ronde.map(position) : null; p.iRonde = 0; p.vue = d.vue || 95; return p; });
-      m.points = e.points.map(position); m.i = 0; m.alerte = false; M.objectif = e.texte;
+      m.points = e.points.map(position); m.i = 0; m.alerte = false; M.objectif = e.texte; M.discretion = true;
     },
     maj(e, m, dt) {
       const j = M.joueur;
@@ -317,7 +347,7 @@ const ETAPES = {
         if (g.soupcon > 1 || g.pv < g.pvMax) { m.alerte = true; break; }
       }
       if (m.alerte && !m.alerteFaite) {
-        m.alerteFaite = true; M.invite = null;
+        m.alerteFaite = true; M.invite = null; M.discretion = false;
         for (const g of m.gardes) if (!g.mort) g.ia = { mode: 'combat', t: 0 };
         bus.emit('alerteInfiltration');
         if (e.siRepere === 'echec') echouer(e.echecRepere || 'Repéré. L\'opération est grillée.');
@@ -332,14 +362,24 @@ const ETAPES = {
       } else if (!m.alerte && !m.gardes.some((g) => g.soupcon > 0.05)) M.invite = null;
       return m.i >= m.points.length;
     },
-    fin() { M.marqueurs = []; M.invite = null; }
+    fin() { M.marqueurs = []; M.invite = null; M.discretion = false; }
   },
   pirater: {
-    debut(e, m) { m.reste = e.duree; m.cible = position(e.ou); M.objectif = e.texte; const a = R.compagnons.architecte; if (a) { a.ia = { mode: 'aller', cible: m.cible, ensuite: { mode: 'immobile' } }; } lancerVague(e, m); m.vague = 0; },
+    debut(e, m) {
+      m.reste = e.duree; m.cible = pointLibre(position(e.ou)); M.objectif = e.texte; m.tCoince = 0; m.dPrec = 1e9;
+      const a = R.compagnons.architecte;
+      if (a) { if (a.vehicule) sortir(a); a.ia = { mode: 'aller', cible: m.cible, ensuite: { mode: 'immobile' }, pirate: true }; }
+      lancerVague(e, m); m.vague = 0;
+    },
     maj(e, m, dt) {
       const a = R.compagnons.architecte;
       if (!a || a.mort) { echouer('L\'Architecte est tombé. Plus personne pour parler aux machines.'); return false; }
-      const pres = Math.hypot(a.x - m.cible.x, a.y - m.cible.y) < 12;
+      if (a.vehicule) sortir(a);
+      const da = Math.hypot(a.x - m.cible.x, a.y - m.cible.y);
+      const pres = da < 12;
+      // il ne trouve pas le chemin (un mur, une voiture) : au bout de trois secondes sans progrès, il y est
+      if (!pres) { if (da > m.dPrec - 0.5) m.tCoince += dt; else m.tCoince = 0; m.dPrec = Math.min(m.dPrec, da); if (m.tCoince > 3) { a.x = m.cible.x; a.y = m.cible.y; } }
+      if (!pres && (!a.ia || a.ia.mode !== 'aller')) a.ia = { mode: 'aller', cible: m.cible, ensuite: { mode: 'immobile' }, pirate: true };
       if (pres && !a.aTerre) m.reste -= dt;
       M.minuteur = Math.max(0, m.reste);
       M.invite = pres ? 'Piratage : ' + Math.round((1 - m.reste / e.duree) * 100) + ' %' : 'L\'Architecte rejoint la machine...';
@@ -363,7 +403,7 @@ const ETAPES = {
       m.reste -= dt; M.minuteur = m.reste;
       M.marqueurs = [{ x: p.x, y: p.y }];
       if (m.reste <= 0) { p.invulnerable = false; tuer(p, null, 'saigne'); echouer(e.echec || 'Trop tard.'); return false; }
-      if (Math.hypot(M.joueur.x - p.x, M.joueur.y - p.y) < 14 && !M.joueur.vehicule) { M.invite = '<b>E</b> le relever'; if (E.vient('agir')) { p.aTerre = false; p.invulnerable = false; p.pv = p.pvMax * 0.4; return true; } }
+      if (Math.hypot(M.joueur.x - p.x, M.joueur.y - p.y) < 22 && !M.joueur.vehicule) { M.invite = '<b>E</b> le relever'; if (E.vient('agir')) { p.aTerre = false; p.invulnerable = false; p.pv = p.pvMax * 0.4; return true; } }
       else M.invite = null;
       return false;
     },
@@ -380,6 +420,8 @@ export function lancerMission(def) {
   if (R.mission) return;
   audio.son('mission');
   const m = { def, i: -1, etape: null, entites: [], t: 0, minuteur: null, debut: Date.now(), argentDebut: ETAT.argent, morts: ETAT.conscience.civils + ETAT.conscience.agents };
+  if (M.joueur) { ETAT.heure = M.heure; ETAT.arme = M.joueur.arme; ETAT.blindage = M.joueur.blindage || 0; }
+  m.depart = JSON.parse(JSON.stringify(ETAT));
   R.mission = m;
   ETAT.enCours = def.id;
   if (def.meteo) M.meteoForcee = def.meteo;
@@ -421,7 +463,7 @@ function nettoyer(m) {
     else if (x !== M.joueur) { x.garde = false; if (x.vehicule) sortir(x); M.persos = M.persos.filter((p) => p !== x); }
   }
   M.objets = M.objets.filter((o) => !o.mission);
-  M.marqueurs = []; M.objectif = ''; M.minuteur = null; M.invite = null; M.alerteMission = false;
+  M.marqueurs = []; M.objectif = ''; M.minuteur = null; M.invite = null; M.alerteMission = false; M.discretion = false; M.panneForcee = false;
   if (!M.aube) M.meteoForcee = null;
   MENACE.min = 0;
 }
@@ -429,7 +471,7 @@ function reussir() {
   const m = R.mission;
   const def = m.def;
   nettoyer(m);
-  R.mission = null;
+  R.mission = null; R.repereArme = false;
   ETAT.enCours = null;
   if (!ETAT.missions.includes(def.id)) ETAT.missions.push(def.id);
   const r = typeof def.recompense === 'function' ? def.recompense() : def.recompense || {};
@@ -456,7 +498,7 @@ export function echouer(raison) {
   audio.son('echec');
   differer(0.7, () => {
     if (R.mission !== m) return;
-    if (D.actif) { D.fin = null; finirDialogue(); }
+    couperDialogues();
     ecranFin(m.def, false, [['Raison', raison]], m.def.moraleEchec || 'Personne ne te le reprochera. Personne ne se souviendra de toi non plus.');
   });
 }
@@ -464,7 +506,7 @@ export function echouer(raison) {
 function abandonner(m) {
   const def = m.def;
   nettoyer(m);
-  R.mission = null; R.echec = false; ETAT.enCours = null;
+  R.mission = null; R.echec = false; ETAT.enCours = null; R.repereArme = false;
   for (const k of Object.keys(R.compagnons)) { const p = R.compagnons[k]; if (p && (p.mort || def.proteger && def.proteger.includes(k))) { if (p.vehicule) sortir(p); M.persos = M.persos.filter((q) => q !== p); delete R.compagnons[k]; } }
 }
 
@@ -526,6 +568,7 @@ function remettre(ph) {
     entrer(j, v);
   }
   poserObjets();
+  R.repereArme = false;
   M.dernierBruit = null; M.balles = [];
   M.camera.x = ph.x; M.camera.y = ph.y;
   M.ralenti = 1;
@@ -536,7 +579,7 @@ function remettre(ph) {
 // reprendre la mission au début de l'étape en cours
 function reprendreEtape(m) {
   const p = m.point;
-  if (D.actif) { D.fin = null; finirDialogue(); }
+  couperDialogues();
   const e = m.etape;
   if (e && ETAPES[e.type].fin) ETAPES[e.type].fin(e, m.etat);
   const j = remettre(p);
@@ -555,7 +598,8 @@ function reprendreEtape(m) {
     if (!M.persos.includes(q)) M.persos.push(q);
     if (g.v && !g.v.detruit && M.vehicules.includes(g.v)) entrer(q, g.v, g.place || 'conducteur');
   }
-  m.minuteur = p.minuteur; m.texteMinuteur = p.texteMinuteur; M.minuteur = p.minuteur == null ? null : p.minuteur;
+  // un minuteur presque vide au point de contrôle, c'est un échec garanti : on laisse au moins 45 secondes
+  m.minuteur = p.minuteur == null ? null : Math.max(p.minuteur, 45); m.texteMinuteur = p.texteMinuteur; M.minuteur = m.minuteur;
   // les compagnons qui étaient là reviennent, debout
   p.compagnons.forEach((k, i) => {
     let c = R.compagnons[k];
@@ -578,6 +622,7 @@ function reprendreEtape(m) {
   sauverPartie();
 }
 // le joueur est tombé (ou s'est fait saisir) : on fige la mission le temps de l'écran
+export function etatDeSauvegarde() { return R.mission && R.mission.depart ? R.mission.depart : null; }
 export function gelerMission() { if (R.mission) R.echec = true; return !!R.mission; }
 export function revenir() {
   const m = R.mission;
@@ -632,15 +677,14 @@ function majReperes() {
     .concat(contrats.filter((c) => R.contratActif === c.id).map((c) => ({ ...position(c.lieu), lettre: 'C', def: c })));
   if (R.rdv && !ETAT.missions.includes(R.rdv.id)) M.reperes.push({ ...position(R.rdv.lieu), lettre: 'I', def: R.rdv });
   const e = entite();
-  for (const r of M.reperes) {
-    if (Math.hypot(r.x - e.x, r.y - e.y) < 22 && !R.mission && !D.actif) {
-      if (r.def.aPied && M.joueur.vehicule) { M.invite = 'Descends pour commencer : ' + r.def.titre; return; }
-      if (MENACE.niveau > 0) { M.invite = 'Sème d\'abord le CAC 40.'; return; }
-      M.invite = null;
-      lancerMission(r.def);
-      return;
-    }
-  }
+  const proche = M.reperes.find((r) => Math.hypot(r.x - e.x, r.y - e.y) < 22);
+  // on arrive sur la carte (chargement, réapparition, fin de mission) : il faut d'abord s'éloigner du repère
+  if (!proche) { R.repereArme = true; if (R.inviteRepere) { R.inviteRepere = false; M.invite = null; } return; }
+  if (!R.repereArme || R.mission || D.actif) return;
+  if (proche.def.aPied && M.joueur.vehicule) { M.invite = 'Descends pour commencer : ' + proche.def.titre; R.inviteRepere = true; return; }
+  if (MENACE.niveau > 0) { M.invite = 'Sème d\'abord le CAC 40.'; R.inviteRepere = true; return; }
+  if (R.inviteRepere) { R.inviteRepere = false; M.invite = null; }
+  lancerMission(proche.def);
 
 }
 
@@ -649,8 +693,21 @@ function majReperes() {
    ====================================================================== */
 R.compagnons = {};
 let tBavard = 30;
+function majArchiQg() {
+  const doit = ETAT.missions.includes('arrivee') && !ETAT.choix.mortarchitecte && !(R.compagnons.architecte && !R.compagnons.architecte.mort) && !(R.mission && ['personne', 'arrivee'].includes(R.mission.def.id));
+  const a = R.archiQg, la = a && !a.mort && M.persos.includes(a);
+  if (doit && !la) {
+    const p = creer({ qui: 'architecte', ou: 'qg', dx: -10, ia: { mode: 'immobile' } });
+    p.ang = Math.PI / 2; p.compagnon = false; p.garde = true; p.mission = false; p.invulnerable = true;
+    p.parler = () => parler(RUE.archiQg[Math.floor(H() * RUE.archiQg.length)], { sansBandes: true }); p.parlerTexte = 'parler à l\'Architecte';
+    if (R.mission) R.mission.entites = R.mission.entites.filter((x) => x !== p);
+    R.archiQg = p;
+  } else if (!doit && a && M.persos.includes(a)) { M.persos = M.persos.filter((p) => p !== a); R.archiQg = null; }
+}
+let tArchi = 0;
 function majCompagnons(dt) {
   if (!ctx || ctx.JEU.etat !== 'jeu') return;
+  tArchi -= dt; if (tArchi <= 0) { tArchi = 1; majArchiQg(); }
   // C : attendre ou suivre
   if (E.vient('compagnon')) for (const p of Object.values(R.compagnons)) if (p && !p.mort) { p.ia.attendre = !p.ia.attendre; bulle(p, p.ia.attendre ? ['J\'attends. Pas trop longtemps.', 'Je bouge pas.', 'Va. Je couvre.'][Math.floor(H() * 3)] : ['Je te suis.', 'On y va.', 'Enfin.'][Math.floor(H() * 3)]); }
   // en voiture, ils parlent
@@ -670,8 +727,8 @@ function majCompagnons(dt) {
     const p = R.compagnons[k];
     if (!p) continue;
     // tu descends, ils descendent : personne ne reste assis dans une voiture arrêtée pendant une fusillade
-    if (p.vehicule && p.place === 'passager' && p.vehicule !== j.vehicule && !p.mort && vitesse(p.vehicule) < 30) { sortir(p); p.ia = { mode: 'compagnon', attendre: false }; }
-    if (p.mort && !R.mission) { delete R.compagnons[k]; notifier(NOMS[k] + ' est tombé', 'Tu l\'as laissé seul une seconde de trop.'); if (k === 'ivanka') relation('ivanka', -30); }
+    if (p.vehicule && p.place === 'passager' && p.vehicule !== j.vehicule && !p.mort && vitesse(p.vehicule) < 30) { sortir(p); if (!p.ia || p.ia.mode === 'compagnon') p.ia = { mode: 'compagnon', attendre: false }; }
+    if (p.mort && !R.mission) { delete R.compagnons[k]; const nom = NOMS[k] || p.nom || 'Ton allié'; notifier(nom + (k === 'ivanka' ? ' est tombée' : ' est tombé'), k === 'ivanka' ? 'Tu l\'as laissée seule une seconde de trop.' : 'Tu l\'as laissé seul une seconde de trop.'); if (k === 'ivanka') relation('ivanka', -30); }
   }
 }
 bus.on('mort', ({ victime, tueur }) => {
@@ -690,14 +747,16 @@ bus.on('aumone', () => { relation('ivanka', 1); if (R.compagnons.ivanka) bulle(R
    Nouvelle partie, reprise
    ====================================================================== */
 export function nouvellePartie() {
-  R.calme = null; R.mission = null; R.echec = false;
+  R.calme = null; R.mission = null; R.echec = false; R.repereArme = false;
   creerJoueur(lieux.parvis.x, lieux.parvis.y + 8);
   M.camera.x = M.joueur.x; M.camera.y = M.joueur.y;
   M.heure = 23.25;
   differer(1.2, () => { if (!R.mission && !ETAT.missions.includes(CAMPAGNE[0].id)) lancerMission(CAMPAGNE[0]); });
 }
 export function reprendre() {
-  R.calme = null; R.echec = false;
+  R.calme = null; R.echec = false; R.repereArme = false;
+  R.contratActif = ETAT.contratActif && !ETAT.missions.includes(ETAT.contratActif) ? ETAT.contratActif : null;
+  R.rdv = IVANKA.rendezVous.find((d) => d.id === ETAT.rdvId && !ETAT.missions.includes(d.id)) || null;
   const qg = ETAT.logement === 'prebendes' ? lieux.appartIvanka || lieux.qg : lieux.qg;
   creerJoueur(qg.x, qg.y);
   M.camera.x = qg.x; M.camera.y = qg.y;
@@ -730,7 +789,7 @@ bus.on('agir', (c) => {
   if (z.action === 'dormir') {
     sauverPartie();
     M.joueur.pv = M.joueur.pvMax;
-    parler([['mercure', ETAT.logement === 'prebendes' ? 'Ivanka dort déjà. Elle dort toujours mieux que moi.' : 'Le canapé du garage. Ressort numéro quatre dans le rein gauche. Chez moi.'], ['?', 'Partie sauvegardée. La pluie, elle, ne s\'arrête pas.']], { sansBandes: true });
+    parler([['mercure', ETAT.logement === 'prebendes' && !ETAT.choix.mortivanka ? 'Ivanka dort déjà. Elle dort toujours mieux que moi.' : 'Le canapé du garage. Ressort numéro quatre dans le rein gauche. Chez moi.'], ['?', 'Partie sauvegardée. La pluie, elle, ne s\'arrête pas.']], { sansBandes: true });
   }
   if (z.action === 'etabli') {
     const v = M.vehicules.find((x) => x.mienne && Math.hypot(x.x - z.x, x.y - z.y) < 140);
@@ -756,6 +815,7 @@ setInterval(() => {
   if (r === 'propre') notifier('Laverie Offshore', 'Votre véhicule est déjà blanc comme un compte aux Caïmans.');
   else if (r === 'vu') notifier('Laverie Offshore', 'Pas devant les témoins, monsieur. Revenez quand personne ne regarde.');
   else if (r === 'pauvre') notifier('Laverie Offshore', 'L\'opacité a un coût. Vous ne l\'avez pas.');
+  else if (r === 'impose') notifier('Laverie Offshore', 'Ce dossier-là est suivi en haut lieu, monsieur. Même nous, on ne le blanchit pas.');
   else if (typeof r === 'number') { notifier('Laverie Offshore', 'Nouvelle peinture, nouvelle identité fiscale. ' + r + ' €. Indice effacé.', { vert: true }); audio.son('ramasse'); }
 }, 300);
 
@@ -794,10 +854,10 @@ function pageTel(page) {
     bouton('Missions', disponibles().length + ' en attente', () => pageTel('missions'));
     if (ETAT.missions.includes('horsbilan')) bouton('Contrats', 'le Courtier a du travail', () => pageTel('contrats'));
     bouton('Le Mauvais Coin', 'voitures d\'occasion, sans questions', () => pageTel('voitures'));
-    bouton('Armurerie du Comptable', 'livrée au garage', () => pageTel('armes'));
-    if (ETAT.relations.ivanka > 0) bouton('Ivanka', ETAT.relations.ivanka >= 60 ? 'elle répond toujours' : 'elle répond parfois', () => pageTel('ivanka'));
+    bouton('Armurerie du Comptable', 'livrée en main propre, sans facture', () => pageTel('armes'));
+    if (ETAT.relations.ivanka > 0 && !ETAT.choix.mortivanka) bouton('Ivanka', ETAT.relations.ivanka >= 60 ? 'elle répond toujours' : 'elle répond parfois', () => pageTel('ivanka'));
     bouton('Conscience', 'ce que tu as fait', () => pageTel('conscience'));
-    bouton('Sauvegarder', 'sur cet appareil', () => { sauverPartie(); notifier('Sauvegardé', 'La nuit ' + ETAT.jour + ' est gardée en mémoire.'); telephone(false); });
+    bouton('Sauvegarder', R.mission ? 'telle qu\'avant la mission en cours' : 'sur cet appareil', () => { sauverPartie(); notifier('Sauvegardé', R.mission ? 'Enregistré tel qu\'avant « ' + R.mission.def.titre + ' ». Si tu quittes, la mission reprendra du début.' : 'La nuit ' + ETAT.jour + ' est gardée en mémoire.'); telephone(false); });
   }
   if (page === 'missions') {
     titre('Missions');
@@ -812,7 +872,7 @@ function pageTel(page) {
     for (const c of CONTRATS) {
       if (ETAT.missions.includes(c.id)) { bouton(c.titre, 'soldé', () => {}, true); continue; }
       if (!(c.requis || []).every((r) => ETAT.missions.includes(r))) continue;
-      bouton(c.titre, c.resume + ' Prime : ' + c.prime + ' €', () => { R.contratActif = c.id; M.gps = position(c.lieu); notifier('Contrat accepté', c.titre + '. Va au repère C.'); telephone(false); });
+      bouton(c.titre, c.resume + ' Prime : ' + c.prime + ' €', () => { R.contratActif = c.id; ETAT.contratActif = c.id; M.gps = position(c.lieu); notifier('Contrat accepté', c.titre + '. Va au repère C.'); telephone(false); });
     }
     bouton('Retour', '', () => pageTel('accueil'));
   }
@@ -824,6 +884,7 @@ function pageTel(page) {
         if (!a) { if (ETAT.argent < it.prix) { notifier('Refusé', 'Le vendeur a ri. Fort.'); return; } payer(it.prix); ETAT.vehicules.push(it.type); }
         ETAT.vehicule = it.type;
         M.vehicules = M.vehicules.filter((v) => !v.mienne || v.conducteur === M.joueur);
+        for (const v of M.vehicules) if (v.mienne) v.mienne = false;
         notifier(it.nom, 'Elle t\'attend au Garage 15.');
         garageVoiture();
         pageTel('voitures');
@@ -852,13 +913,13 @@ function pageTel(page) {
     msg('Ivanka', r >= 60 ? 'T\'es où ? Je m\'inquiète. Me le fais pas répéter.' : r >= 25 ? 'Si c\'est pour une virée, je finis à 4 h. Si c\'est pour un cadavre, oublie-moi.' : 'Qui t\'a donné ce numéro ?');
     if (!R.compagnons.ivanka && !R.mission && r >= 25) bouton('Viens avec moi', 'elle te rejoint', () => { const j = M.joueur; const p = creer({ qui: 'ivanka', x: j.x + 30, y: j.y }); p.ia = { mode: 'compagnon' }; R.compagnons.ivanka = p; telephone(false); bulle(p, 'J\'étais à deux rues. Comme toujours.'); });
     if (R.compagnons.ivanka) bouton('Rentre', 'elle repart', () => { const p = R.compagnons.ivanka; if (p.vehicule) sortir(p); p.ia = { mode: 'aller', cible: lieux.appartIvanka || lieux.qg }; p.compagnon = false; p.garde = false; delete R.compagnons.ivanka; telephone(false); });
-    for (const d of IVANKA.rendezVous) if (!ETAT.missions.includes(d.id) && r >= (d.min || 0) && (d.requis || []).every((x) => ETAT.missions.includes(x))) bouton(d.titre, d.resume, () => { M.gps = position(d.lieu); R.rdv = d; notifier('Rendez-vous', d.titre + '. Repère posé.'); telephone(false); });
+    for (const d of IVANKA.rendezVous) if (!ETAT.missions.includes(d.id) && r >= (d.min || 0) && (d.requis || []).every((x) => ETAT.missions.includes(x))) bouton(d.titre, d.resume, () => { M.gps = position(d.lieu); R.rdv = d; ETAT.rdvId = d.id; notifier('Rendez-vous', d.titre + '. Repère posé.'); telephone(false); });
     bouton('Retour', '', () => pageTel('accueil'));
   }
   if (page === 'conscience') {
     titre('Conscience');
     const c = ETAT.conscience;
-    msg('BOBI', `Passants tués : ${c.civils}. Agents tués : ${c.agents}. Contrats exécutés : ${c.cibles}. Épargnés : ${c.epargnes}. Pièces données : ${c.aumones}. Réveils à la clinique : ${c.morts}. Saisies : ${c.arrestations}.`);
+    msg('BOBI', `Passants tués : ${c.civils}. Agents tués : ${c.agents}. Gardes abattus : ${c.ennemis || 0}. Contrats exécutés : ${c.cibles}. Épargnés : ${c.epargnes}. Pièces données : ${c.aumones}. Fois où tu es tombé : ${c.morts}. Saisies : ${c.arrestations}.`);
     msg('BOBI', `Architecte : ${ETAT.relations.architecte}. Ivanka : ${ETAT.relations.ivanka}. Courtier : ${ETAT.relations.courtier}.`);
     msg('BOBI', `Tampons Article 15 : ${ETAT.tampons.length} / 15. Dette : ${ETAT.dette} €.`);
     bouton('Retour', '', () => pageTel('accueil'));
@@ -872,6 +933,8 @@ function pageTel(page) {
    ====================================================================== */
 export function fin(cle) {
   ETAT.fin = cle;
+  // mort seul dans la Tour : la partie n'est pas finie, la dernière nuit attend qu'on la rejoue autrement
+  if (FINS[cle] && FINS[cle].mort) { ETAT.fin = null; ETAT.missions = ETAT.missions.filter((id) => id !== 'derniereCotation'); delete ETAT.choix.plan; }
   sauverPartie();
   epilogue(cle, false);
 }

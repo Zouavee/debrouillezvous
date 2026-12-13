@@ -221,6 +221,8 @@ export function alerter(x, y, rayon, cause) {
 /* ---------- Combat à pied (agents, hommes de main, compagnons armés) ---------- */
 function ennemiDe(p) {
   if (p.faction === 'allie') {
+    // en infiltration, un compagnon ne tire pas le premier
+    if (M.discretion) return null;
     // un compagnon vise ceux qui visent le joueur
     let meilleur = null, md = 220;
     for (const q of autour(p.x, p.y, 220, (e) => !estVehicule(e) && !e.mort && (e.faction === 'cac40' || e.faction === 'ennemi') && !e.invisible)) {
