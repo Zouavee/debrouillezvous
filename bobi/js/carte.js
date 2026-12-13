@@ -369,6 +369,35 @@ function construire() {
   lieuxDeRue();
   amenager();
   rueReelle();
+  ouvrirPassages();
+}
+
+/* ---------- Des passages là où le remplissage avait tout fermé ----------
+   Le remplissage de la ville avait entouré deux endroits de barres d'immeubles sans une seule ouverture :
+   la place de la cité Rabelais (la tour 4, la file de la banque alimentaire, plusieurs missions) et le terrain
+   vague sous le périphérique (une mission du chapitre IV). On retire quelques barres : au nord de la cité, face
+   à la tour 4 (assez large pour une voiture), à l'ouest de la cité, et à l'est du terrain vague, sur la rue.
+   Fait tout à la fin, pour ne rien changer au tirage du reste de la ville. */
+function ouvrirPassages() {
+  const passages = [[199, 220, 6, 2], [181, 222, 3, 5], [-32, 48, 1, 6]].map(([x, y, w, h]) => [x + OX, y + OY, w, h]);
+  for (const [zx, zy, zw, zh] of passages) {
+    for (const b of batiments) {
+      if (b.interieur || b.nom || !b.w) continue;
+      if (b.x >= zx + zw || b.x + b.w <= zx || b.y >= zy + zh || b.y + b.h <= zy) continue;
+      for (let j = b.y; j < b.y + b.h; j++) for (let i = b.x; i < b.x + b.w; i++) if (dans(i, j)) { sol[idx(i, j)] = T.PAVES; proprio[idx(i, j)] = -1; }
+      // ce qui était accroché à ses murs tombe avec lui
+      for (let k = props.length - 1; k >= 0; k--) {
+        const q = props[k];
+        if (q.type !== 'affiche' && q.type !== 'enseigne') continue;
+        const tx = Math.floor(q.x / TS), ty = Math.floor(q.y / TS);
+        if (tx >= b.x - 1 && tx <= b.x + b.w && ty >= b.y - 1 && ty <= b.y + b.h) props.splice(k, 1);
+      }
+      b.w = 0; b.h = 0; b.retire = true;
+    }
+  }
+  // la place de la cité n'avait aucune lumière, puisque personne ne pouvait y entrer : quatre réverbères,
+  // dont un qui clignote (c'est la cité)
+  for (const [x, y] of [[188, 223], [202, 222], [214, 223], [200, 228]]) if (tuile(x + OX, y + OY) === T.PAVES) propA('lampadaire', x + OX, y + OY, { solide: 1, r: 2, place: 1 });
 }
 
 /* ---------- Les intérieurs : meubles, entrées éclairées ---------- */

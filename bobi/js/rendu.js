@@ -352,7 +352,7 @@ function ajouterGrille(grille, x0, y0, x1, y1, v) {
 export const lumieresFixes = [];
 export function preparer() {
   preparerTuiles();
-  for (const b of batiments) ajouterGrille(grilleB, b.x * TS, b.y * TS, (b.x + b.w) * TS, (b.y + b.h) * TS, b);
+  for (const b of batiments) if (b.w && b.h) ajouterGrille(grilleB, b.x * TS, b.y * TS, (b.x + b.w) * TS, (b.y + b.h) * TS, b);
   const R = hasard(0x1a3);
   for (const p of props) {
     if (p.type === 'lampadaire') {
