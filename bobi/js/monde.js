@@ -111,6 +111,7 @@ export function blesser(cible, n, source, type = 'balle') {
     return;
   }
   if (cible.mort || cible.invulnerable) return;
+  if (cible === M.joueur && M.scene) return;
   // le joueur encaisse mieux que les figurants : c'est un jeu, pas une statistique
   if (cible === M.joueur && source !== M.joueur) {
     n *= type === 'explosion' ? 0.55 : 0.38;
@@ -141,9 +142,9 @@ export function tuer(p, source, type) {
   M.traces.push({ type: 'flaque', x: p.x, y: p.y, r: 2, max: 5 + H() * 3, a: 0.85, t: M.t });
   // ce qu'il laisse tomber
   if (p !== M.joueur) {
-    if (p.arme && p.arme !== 'poing' && H() < 0.7) M.objets.push({ type: 'arme', arme: p.arme, x: p.x + 4, y: p.y + 3, mun: Math.ceil((ARMES[p.arme].chargeur || 1) * (1 + H())) });
+    if (p.arme && p.arme !== 'poing' && H() < 0.7) M.objets.push({ type: 'arme', lache: true, t: M.t, arme: p.arme, x: p.x + 4, y: p.y + 3, mun: Math.ceil((ARMES[p.arme].chargeur || 1) * (1 + H())) });
     const sous = p.argent != null ? p.argent : (p.faction === 'cac40' ? 40 + Math.floor(H() * 160) : Math.floor(H() * 45));
-    if (sous > 0) M.objets.push({ type: 'argent', x: p.x - 3, y: p.y - 2, valeur: sous });
+    if (sous > 0) M.objets.push({ type: 'argent', lache: true, t: M.t, x: p.x - 3, y: p.y - 2, valeur: sous });
   }
   bus.emit('mort', { victime: p, tueur: source, type });
 }

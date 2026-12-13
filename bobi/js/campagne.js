@@ -17,6 +17,11 @@ const fait = (id) => ETAT.missions.includes(id);
 const appel = (de, lignes) => ({ type: 'appel', de, lignes });
 const dialogue = (lignes, o = {}) => ({ type: 'dialogue', lignes, ...o });
 const sacha = () => M.persos.find((p) => p.type === 'sacha');
+// à genoux, le chef ; ses hommes décrochent : la scène qui suit ne se joue pas sous les balles
+bus.on('agenou', ({ p }) => {
+  if (!R.mission || !['sacha', 'liquidateur'].includes(p.type)) return;
+  for (const q of M.persos) if (q.mission && q !== p && !q.mort && (q.faction === 'ennemi' || q.faction === 'cac40')) { q.faction = 'neutre'; q.retraite = true; q.ia = { mode: 'flane', t: 5, dir: 0, base: { x: q.x, y: q.y }, pause: 0 }; }
+});
 // où qu'il tombe, le Liquidateur reste mort : les missions suivantes le savent
 bus.on('mort', ({ victime }) => { if (victime && victime.type === 'liquidateur') choix('mortliquidateur', true); });
 const code = (f, jusque) => ({ type: 'code', f, jusque });
@@ -551,6 +556,8 @@ export const CAMPAGNE = [
       ] },
       code(() => {
         const vivant = !ETAT.choix.mortliquidateur && ETAT.choix.liquidateur !== 'tue';
+        // seul, Mercure ne meurt pas d'un coup de fusil au hasard : il tombe, et la fin se joue
+        if (ETAT.choix.plan === 'seul') M.joueur.genou = 0.34;
         if (vivant && (ETAT.choix.plan === 'seul' || ETAT.choix.liquidateur === 'epargne' && ETAT.choix.allie !== 'liquidateur')) { R.mission.boss = creer({ qui: 'liquidateur', t: [229, 182], jamaisFuir: true }); R.mission.boss.jamaisFuir = true; if (ETAT.choix.plan === 'seul') { R.mission.boss.pv = R.mission.boss.pvMax = 900; } }
         // seul, et le Liquidateur déjà mort : c'est la garde rapprochée du Président qui tient le dernier étage
         else if (ETAT.choix.plan === 'seul') { R.mission.boss = creer({ qui: 'gardeLourd', t: [229, 182], nom: 'Le Dernier Rempart', boss: true, jamaisFuir: true, pv: 900 }); R.mission.boss.jamaisFuir = true; }
@@ -584,9 +591,9 @@ export const CAMPAGNE = [
 function appelFantome(t) { return ['fantome', t]; }
 
 // la liquidation : Montaigu-Sablier supplie si on l'approche
-bus.on('blesse', ({ cible, source }) => {
-  if (!R.mission || R.mission.def.id !== 'liquidation' || source !== M.joueur || cible.nom !== 'Montaigu-Sablier' || cible.supplie || cible.mort || cible.pv <= 0) return;
-  if (cible.pv < cible.pvMax * 0.6 && !cible.vehicule) {
+bus.on('agenou', ({ p: cible }) => {
+  if (!R.mission || R.mission.def.id !== 'liquidation' || cible.nom !== 'Montaigu-Sablier' || cible.supplie || cible.mort) return;
+  {
     cible.supplie = true; cible.invulnerable = true; cible.ia = { mode: 'immobile' };
     parler([
       ['sablier', 'Attendez ! Attendez. Vingt mille euros. En liquide, dans le coffre de ma voiture. Le triple de ce qu\'on vous paie. J\'ai aussi des actions, deux enfants et un labrador. Prenez le labrador, il est coté.'],

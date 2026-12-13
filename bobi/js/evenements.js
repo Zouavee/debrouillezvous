@@ -148,7 +148,7 @@ const SCENES = {
       } else s.vise = Math.max(0, s.vise - dt);
       // touchés, ils ripostent ; tombés, le gamin s'en va en te remerciant à sa façon
       if (!s.fini && debout.some((a) => a.pv < a.pvMax)) { s.fini = true; for (const a of debout) a.ia = { mode: 'combat', t: 0 }; }
-      if (s.agents.every((a) => !vivant(a)) && !s.merci && vivant(s.gamin)) {
+      if (s.agents.every((a) => a.mort) && !s.merci && vivant(s.gamin)) {
         s.merci = true; s.fini = true;
         dire(s.gamin, ['Je te connais pas. Je t\'ai jamais vu. Merci.', 'T\'es malade. Merci quand même.', 'Ils vont revenir à dix. Mais merci.']);
         s.gamin.ia = { mode: 'fuit', t: 10, danger: { x: s.gamin.x, y: s.gamin.y + 1 } };

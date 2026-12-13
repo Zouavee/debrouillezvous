@@ -39,6 +39,8 @@ function demarrerDialogue(lignes, o, ok) {
     D.roulant = !!o.enRoulant;
     $('dialogue').classList.toggle('roulant', D.roulant);
     if (!D.roulant) ctrl.actif = false;
+    // une scène qui prend la main : le joueur ne peut pas y mourir (il ne peut pas se défendre)
+    M.scene = !D.roulant;
     $('dialogue').hidden = false;
     $('dialogue').querySelector('.bandes').hidden = !!o.sansBandes;
     document.body.classList.toggle('cinema', !o.sansBandes);
@@ -88,17 +90,17 @@ function choisir(op) {
   const l = D.choix;
   D.choix = null;
   if (l.cle) noterChoix(l.cle, op.v);
-  if (op.effet) op.effet();
+  if (op.effet) { try { op.effet(); } catch (e) { console.warn('BOBI : effet de choix', e); } }
   if (op.suite) D.file.unshift(...(typeof op.suite === 'function' ? op.suite() : op.suite));
   if (D.roulant && !M.cinematique) ctrl.actif = true;
   ligneSuivante();
 }
 function finirDialogue() {
-  D.actif = false; D.choix = null; D.ligne = null;
+  D.actif = false; D.choix = null; D.ligne = null; M.scene = false;
   document.body.classList.remove('cinema');
   $('dialogue').hidden = true;
   M.camera.vise = null;
-  if (!M.cinematique) ctrl.actif = true;
+  if (!M.cinematique && !(M.joueur && M.joueur.tombe)) ctrl.actif = true;
   const f = D.fin; D.fin = null;
   if (f) f();
   const n = D.attente.shift();
@@ -492,6 +494,7 @@ function reussir() {
   ], typeof def.morale === 'function' ? def.morale() : def.morale);
   MENACE.maxAtteint = 0;
   sauverPartie();
+  R.calme = photo();
   if (def.fin) differer(0.4, () => def.fin());
 }
 export function echouer(raison) {
@@ -508,6 +511,14 @@ export function echouer(raison) {
 // on laisse tomber : la mission est démontée, les compagnons morts ou à protéger rentrent chez eux
 function abandonner(m) {
   const def = m.def;
+  if (m.etape && ETAPES[m.etape.type].fin) ETAPES[m.etape.type].fin(m.etape, m.etat);
+  // laisser tomber ou recommencer : on revient à l'état d'avant la mission (rien n'est payé deux fois)
+  if (m.depart) {
+    const d = copie(m.depart), morts = ETAT.conscience.morts;
+    for (const k of ['argent', 'dette', 'armes', 'arme', 'blindage', 'choix', 'relations', 'conscience', 'tampons', 'caisses', 'vehicules', 'vehicule', 'logement', 'loyer']) if (d[k] !== undefined) ETAT[k] = d[k];
+    ETAT.conscience.morts = morts;
+    if (M.joueur) { M.joueur.armes = ETAT.armes; if (!ETAT.armes[M.joueur.arme]) M.joueur.arme = 'poing'; }
+  }
   nettoyer(m);
   R.mission = null; R.echec = false; ETAT.enCours = null; R.repereArme = false;
   for (const k of Object.keys(R.compagnons)) { const p = R.compagnons[k]; if (p && (p.mort || def.proteger && def.proteger.includes(k))) { if (p.vehicule) sortir(p); M.persos = M.persos.filter((q) => q !== p); delete R.compagnons[k]; } }
@@ -523,7 +534,8 @@ const copie = (o) => JSON.parse(JSON.stringify(o));
 function photo() {
   const j = M.joueur, v = j.vehicule && j.vehicule.conducteur === j ? j.vehicule : null;
   return {
-    etat: copie({ argent: ETAT.argent, dette: ETAT.dette, armes: ETAT.armes, arme: j.arme, blindage: j.blindage || 0, choix: ETAT.choix, relations: ETAT.relations, conscience: ETAT.conscience, tampons: ETAT.tampons, caisses: ETAT.caisses }),
+    etat: copie({ argent: ETAT.argent, dette: ETAT.dette, armes: ETAT.armes, arme: j.arme, blindage: j.blindage || 0, choix: ETAT.choix, relations: ETAT.relations, conscience: ETAT.conscience, tampons: ETAT.tampons, caisses: ETAT.caisses, vehicules: ETAT.vehicules, vehicule: ETAT.vehicule, logement: ETAT.logement, loyer: ETAT.loyer }),
+    t: M.t,
     x: (v || j).x, y: (v || j).y, ang: (v || j).ang || 0,
     vehicule: v ? { ref: v, type: v.type, couleur: v.couleur, pv: v.pv } : null,
     menace: { niveau: MENACE.niveau, min: MENACE.min }
@@ -534,10 +546,10 @@ function pointDeControle(m) {
   const gens = [], autos = [];
   for (const x of m.entites) {
     if (estVehicule(x)) { if (!x.detruit) autos.push({ v: x, x: x.x, y: x.y, ang: x.ang, pv: x.pv }); }
-    else if (!x.mort && !x.compagnon) gens.push({ p: x, x: x.x, y: x.y, ang: x.ang, pv: x.pv, ia: { ...x.ia }, v: x.vehicule, place: x.place });
+    else if (!x.mort && !x.compagnon) gens.push({ p: x, x: x.x, y: x.y, ang: x.ang, pv: x.pv, ia: { ...x.ia }, v: x.vehicule, place: x.place, etat: { agenou: !!x.agenou, invulnerable: !!x.invulnerable, genou: x.genou || 0, epargne: !!x.epargne, faction: x.faction, supplie: !!x.supplie } });
   }
   return { ...photo(), nbEntites: m.entites.length, objets: M.objets.filter((o) => o.mission), minuteur: m.minuteur, texteMinuteur: m.texteMinuteur,
-    compagnons: Object.keys(R.compagnons).filter((k) => R.compagnons[k] && !R.compagnons[k].mort), gens, autos };
+    compagnons: Object.keys(R.compagnons).filter((k) => R.compagnons[k] && !R.compagnons[k].mort).map((k) => { const c = R.compagnons[k]; return { k, qui: c.type, faction: c.faction, arme: c.arme, pv: c.pvMax, nom: c.nom, attendre: !!(c.ia && c.ia.attendre) }; }), gens, autos };
 }
 let tPhoto = 0;
 function majPhoto(dt) {
@@ -548,12 +560,16 @@ function majPhoto(dt) {
   if (MENACE.niveau === 0 && j.pv > 35 && !(j.vehicule && j.vehicule.feu > 0)) R.calme = photo();
 }
 // remettre le joueur et ses affaires comme sur la photo
-function remettre(ph) {
+function remettre(ph, { histoire = true } = {}) {
   const ancien = M.joueur;
   if (ancien.vehicule) sortir(ancien);
+  couperDialogues();
+  $('ecranMort').hidden = true;
   const s = copie(ph.etat);
   const morts = ETAT.conscience.morts;
-  Object.assign(ETAT, { argent: s.argent, dette: s.dette, armes: s.armes, choix: s.choix, relations: s.relations, conscience: s.conscience, tampons: s.tampons, caisses: s.caisses });
+  Object.assign(ETAT, { argent: s.argent, dette: s.dette, armes: s.armes, tampons: s.tampons, caisses: s.caisses, vehicules: s.vehicules || ETAT.vehicules, vehicule: s.vehicule || ETAT.vehicule, logement: s.logement || ETAT.logement, loyer: s.loyer == null ? ETAT.loyer : s.loyer });
+  // en mission, l'étape rejouée défait ses choix ; hors mission, ce qui est fait est fait
+  if (histoire) Object.assign(ETAT, { choix: s.choix, relations: s.relations, conscience: s.conscience });
   ETAT.conscience.morts = morts;
   ETAT.arme = s.armes[s.arme] ? s.arme : 'poing';
   ETAT.blindage = s.blindage; ETAT.pv = 100;
@@ -591,30 +607,31 @@ function reprendreEtape(m) {
     if (estVehicule(x)) { for (const q of [x.conducteur, ...x.passagers]) if (q && q !== j) sortir(q); M.vehicules = M.vehicules.filter((v) => v !== x); }
     else { if (x.vehicule) sortir(x); M.persos = M.persos.filter((q) => q !== x); }
   }
-  M.objets = M.objets.filter((o) => !o.mission || p.objets.includes(o));
+  M.objets = M.objets.filter((o) => (!o.mission || p.objets.includes(o)) && !(o.lache && o.t >= p.t));
   // ceux qui vivaient au point de contrôle se relèvent, à leur place, sans rancune
   for (const a of p.autos) if (!a.v.detruit && M.vehicules.includes(a.v)) Object.assign(a.v, { x: a.x, y: a.y, ang: a.ang, vx: 0, vy: 0, w: 0, pv: a.pv, feu: 0 });
   for (const g of p.gens) {
     const q = g.p;
     if (q.vehicule) sortir(q);
-    Object.assign(q, { mort: false, tMort: null, pv: g.pv, x: g.x, y: g.y, ang: g.ang, ia: { ...g.ia }, aTerre: false, cadence: 0, rechargement: 0, touche: 0 });
+    Object.assign(q, { mort: false, tMort: null, pv: g.pv, x: g.x, y: g.y, ang: g.ang, ia: { ...g.ia }, aTerre: false, cadence: 0, rechargement: 0, touche: 0 }, g.etat || {});
     if (!M.persos.includes(q)) M.persos.push(q);
     if (g.v && !g.v.detruit && M.vehicules.includes(g.v)) entrer(q, g.v, g.place || 'conducteur');
   }
   // un minuteur presque vide au point de contrôle, c'est un échec garanti : on laisse au moins 45 secondes
   m.minuteur = p.minuteur == null ? null : Math.max(p.minuteur, 45); m.texteMinuteur = p.texteMinuteur; M.minuteur = m.minuteur;
   // les compagnons qui étaient là reviennent, debout
-  p.compagnons.forEach((k, i) => {
+  p.compagnons.forEach((d, i) => {
+    const k = d.k;
     let c = R.compagnons[k];
     if (c && c.vehicule) sortir(c);
     const x = j.x - 14 - i * 10, y = j.y + 12;
     if (!c || c.mort || !M.persos.includes(c)) {
       if (c) M.persos = M.persos.filter((q) => q !== c);
-      c = creer({ qui: k, x, y });
+      c = creer({ qui: d.qui || k, x, y, faction: d.faction, arme: d.arme, pv: d.pv, nom: d.nom, compagnon: true });
       m.entites = m.entites.filter((q) => q !== c);
       R.compagnons[k] = c;
     } else Object.assign(c, { x, y, pv: c.pvMax, aTerre: false });
-    c.ia = { mode: 'compagnon' };
+    c.ia = { mode: 'compagnon', attendre: !!d.attendre };
     if (j.vehicule) entrer(c, j.vehicule, 'passager');
   });
   m.etat = { mission: m };
@@ -625,12 +642,15 @@ function reprendreEtape(m) {
   sauverPartie();
 }
 // le joueur est tombé (ou s'est fait saisir) : on fige la mission le temps de l'écran
-export function etatDeSauvegarde() { return R.mission && R.mission.depart ? R.mission.depart : null; }
+export function etatDeSauvegarde() {
+  if (!R.mission || !R.mission.depart) return null;
+  return { ...R.mission.depart, jour: ETAT.jour, heure: ETAT.heure, contratActif: ETAT.contratActif, rdvId: ETAT.rdvId, enCours: null };
+}
 export function gelerMission() { if (R.mission) R.echec = true; return !!R.mission; }
 export function revenir() {
   const m = R.mission;
   if (m && m.point) { reprendreEtape(m); notifier('Point de contrôle', 'Reprise au début de : ' + (m.def.titre || 'la mission') + '. Tout est comme avant.', { duree: 3200 }); return; }
-  remettre(R.calme || { ...photo(), x: lieux.clinique.x, y: lieux.clinique.y, vehicule: null, menace: { niveau: 0, min: 0 } });
+  remettre(R.calme || { ...photo(), x: lieux.clinique.x, y: lieux.clinique.y, vehicule: null, menace: { niveau: 0, min: 0 } }, { histoire: false });
   sauverPartie();
 }
 function ecranFin(def, ok, details, morale) {
@@ -698,7 +718,11 @@ R.compagnons = {};
 let tBavard = 30;
 function majArchiQg() {
   const doit = ETAT.missions.includes('arrivee') && !ETAT.choix.mortarchitecte && !(R.compagnons.architecte && !R.compagnons.architecte.mort) && !(R.mission && ['personne', 'arrivee'].includes(R.mission.def.id));
-  const a = R.archiQg, la = a && !a.mort && M.persos.includes(a);
+  let a = R.archiQg, la = a && !a.mort && M.persos.includes(a);
+  if (doit && !la) {
+    const rentre = M.persos.find((p) => p.type === 'architecte' && !p.mort && !p.compagnon && p !== a);
+    if (rentre) { rentre.garde = true; rentre.mission = false; rentre.invulnerable = true; rentre.parler = () => parler(RUE.archiQg[Math.floor(H() * RUE.archiQg.length)], { sansBandes: true }); rentre.parlerTexte = 'parler à l\'Architecte'; R.archiQg = rentre; return; }
+  }
   if (doit && !la) {
     const p = creer({ qui: 'architecte', ou: 'qg', dx: -10, ia: { mode: 'immobile' } });
     p.ang = Math.PI / 2; p.compagnon = false; p.garde = true; p.mission = false; p.invulnerable = true;
@@ -937,7 +961,7 @@ function pageTel(page) {
 export function fin(cle) {
   ETAT.fin = cle;
   // mort seul dans la Tour : la partie n'est pas finie, la dernière nuit attend qu'on la rejoue autrement
-  if (FINS[cle] && FINS[cle].mort) { ETAT.fin = null; ETAT.missions = ETAT.missions.filter((id) => id !== 'derniereCotation'); delete ETAT.choix.plan; }
+  if (FINS[cle] && FINS[cle].mort) { ETAT.fin = null; ETAT.missions = ETAT.missions.filter((id) => id !== 'derniereCotation' && id !== 'retournement'); delete ETAT.choix.plan; }
   sauverPartie();
   epilogue(cle, false);
 }

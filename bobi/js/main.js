@@ -35,7 +35,7 @@ function demarrer() {
   systemes.conduite = majConduite;
   systemes.menace = majMenace;
   systemes.missions = (dt) => histoire.maj(dt);
-  systemes.vie = (dt) => { majVie(dt); majEvenements(dt, !!histoire.R.mission); };
+  systemes.vie = (dt) => { majVie(dt); if (JEU.etat === 'jeu') majEvenements(dt, !!histoire.R.mission); };
   brancherVie({ parler: histoire.dire });
   histoire.init({ JEU, ouvrirEcran, fermerEcrans, retourTitre });
   // le joueur existe dès l'écran titre : la ville tourne derrière le titre
@@ -200,7 +200,7 @@ export function etape(dt) {
   if (JEU.etat === 'jeu') {
     if (E.vient('pause') && !histoire.enDialogue() && JEU.ecran !== 'finMission' && JEU.ecran !== 'generique') { if (JEU.ecran) fermerEcrans(); else ouvrirEcran('pause'); }
     if (E.vient('carte') && !histoire.enDialogue()) { if (JEU.ecran === 'carte') fermerEcrans(); else if (!JEU.ecran) ouvrirEcran('carte'); }
-    if (E.vient('telephone') && !histoire.enDialogue() && (!JEU.ecran || JEU.ecran === 'telephone')) histoire.telephone(JEU.ecran !== 'telephone');
+    if (E.vient('telephone') && !histoire.enDialogue() && !(M.joueur && M.joueur.tombe) && (!JEU.ecran || JEU.ecran === 'telephone')) histoire.telephone(JEU.ecran !== 'telephone');
   }
   if (JEU.ecran || JEU.etat === 'titre' || histoire.enDialogue()) naviguerMenu();
   if (JEU.etat === 'titre') survolTitre(dt);

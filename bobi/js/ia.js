@@ -606,14 +606,18 @@ function circuler(v, dt) {
   if (s2 && reste < arret + 50 && !n.bord) {
     ia.mvt = { n, e, s: s2, tourne: angleDiff(Math.atan2(uy, ux), Math.atan2(s2.b.y - s2.a.y, s2.b.x - s2.a.x)), reste, t: M.t, dedans: reste < arret - 6, rouge };
     if (ia.panique <= 0 && !ia.mvt.dedans && !rouge) {
-      const bouche = autour(ex + dx2 * 22, ey + dy2 * 22, 24, estVehicule).some((o) => o !== v && vitesse(o) < 8 && o.ia && o.ia.mode === 'circule');
+      const bouche = (ia.cede || 0) < 6 && autour(ex + dx2 * 22, ey + dy2 * 22, 24, estVehicule).some((o) => o !== v && vitesse(o) < 8 && o.ia && o.ia.mode === 'circule' && o.conducteur);
       if (bouche || doitCeder(v, ia.mvt)) { ia.cede = (ia.cede || 0) + dt; voulue = Math.min(voulue, Math.max(0, (reste - arret) * 2)); }
       else ia.cede = 0;
     }
   }
   // ce qui est devant : une voiture arrêtée, un piéton qui traverse, toi
   const vf = Math.max(0, avancee(v));
-  const { gene, gd } = obstacleDevant(v, tx, ty);
+  // en train de contourner une épave : la cible passe sur l'autre voie, et l'épave ne compte plus
+  if (ia.depasse > 0) { ia.depasse -= dt; const k = Math.max(14, e.decal * 2); tx += uy * k; ty -= ux * k; }
+  const { gene, gd } = obstacleDevant(v, tx, ty, ia.depasse > 0 ? ia.depasseGene : null);
+  ia.depasse = ia.depasse > 0 ? ia.depasse : 0;
+  if (attendreOuContourner(v, gene, dt)) return;
   if (gene && ia.panique <= 0) {
     // on s'arrête à bonne distance : un pare-chocs de marge derrière une voiture, un pas devant un piéton
     voulue = Math.min(voulue, vitesseSure(v, gene, gd));
@@ -717,17 +721,34 @@ function itineraire(v, dt) {
   const sx = x - px, sy = y - py, sl = Math.hypot(sx, sy) || 1;
   const tx = x - (sy / sl) * 12, ty = y + (sx / sl) * 12;
   let voulue = ia.vitesse || 140;
-  const devant = obstacleDevant(v, tx, ty);
+  let cx = tx, cy = ty;
+  if (ia.depasse > 0) { ia.depasse -= dt; cx = tx + (sy / sl) * 26; cy = ty - (sx / sl) * 26; }
+  const devant = obstacleDevant(v, cx, cy, ia.depasse > 0 ? ia.depasseGene : null);
+  if (attendreOuContourner(v, devant.gene, dt)) return;
   if (devant.gene) voulue = Math.min(voulue, vitesseSure(v, devant.gene, devant.gd));
   const feu = feuDevant(v);
   if (feu != null) voulue = Math.min(voulue, feu);
   ia.arretee = voulue < 3;
   if (voulue < 3) { v.cmd = { gaz: avancee(v) > 1 ? -1 : 0, dir: 0, frein: false }; ia.bloque = 0; return; }
   if (debloquer(v, dt)) return;
-  piloter(v, tx, ty, voulue, dt);
+  piloter(v, cx, cy, voulue, dt);
+}
+// arrêté derrière quelque chose qui ne repartira pas (épave, voiture vide, barrage, file figée, piéton planté) :
+// au bout de quelques secondes, on passe à côté. Renvoie true seulement si l'on vient de lancer le contournement
+function attendreOuContourner(v, gene, dt) {
+  const ia = v.ia;
+  if (!gene || vitesse(v) > 4 || vitesse(gene) > 3) { ia.attente = 0; return false; }
+  const veh = estVehicule(gene);
+  // une file au feu rouge n'est pas une épave : on ne double que ce qui est arrêté plus longtemps qu'un cycle de feux
+  const auFeu = veh && gene.ia && gene.ia.mvt && gene.ia.mvt.rouge && M.t - gene.ia.mvt.t < 0.5;
+  const mort = !veh || !gene.conducteur || gene.detruit || !gene.ia || gene.ia.mode !== 'circule' || (!auFeu && (gene.ia.arretT || 0) > 22);
+  ia.attente = mort ? (ia.attente || 0) + dt : 0;
+  if (ia.attente < 2.5 || ia.depasse > 0) return false;
+  ia.attente = 0; ia.depasse = 3.5; ia.depasseGene = gene;
+  return false;
 }
 // le premier obstacle devant (sur l'axe du véhicule et vers le point visé), et sa distance
-function obstacleDevant(v, tx, ty) {
+function obstacleDevant(v, tx, ty, ignore = null) {
   const vf = Math.max(0, avancee(v));
   const portee = 34 + vf * 0.65;
   let gene = null, gd = 1e9;
@@ -737,7 +758,7 @@ function obstacleDevant(v, tx, ty) {
   for (const ang of axes) {
     const ca = Math.cos(ang), sa = Math.sin(ang);
     for (const o of autour(v.x + ca * portee * 0.5, v.y + sa * portee * 0.5, portee)) {
-      if (o === v || o.mort || o.vehicule || o.allonge) continue;
+      if (o === v || o === ignore || o.mort || o.vehicule || o.allonge) continue;
       const dx = o.x - v.x, dy = o.y - v.y;
       const devant = dx * ca + dy * sa;
       const cote = Math.abs(-dx * sa + dy * ca);
