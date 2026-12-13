@@ -121,7 +121,7 @@ export function majPhysique(v, dt, obstacles) {
     if (vf < -8) { vf = approche(vf, 0, 300 * dt); v.frein = true; }
     else vf += m.acc * cmd.gaz * dt * Math.max(0, 1 - Math.max(0, vf) / vmax);
   } else if (cmd.gaz < 0) {
-    if (vf > 8) { vf = approche(vf, 0, 300 * dt / Math.sqrt(m.masse)); v.frein = true; }
+    if (vf > 8) { vf = approche(vf, 0, 300 * dt / Math.sqrt(Math.max(1, m.masse))); v.frein = true; }
     else vf -= m.acc * 0.55 * dt * Math.max(0, 1 + vf / (vmax * 0.33));
   } else vf = approche(vf, 0, (30 + Math.abs(vf) * 0.3) * dt);
   let grip = m.grip * sol;

@@ -243,10 +243,11 @@ function peupler(dt) {
       const e = deDehors ? entrees[Math.floor(H() * entrees.length)] : proches[Math.floor(H() * proches.length)];
       const u = deDehors ? 0.04 : 0.2 + H() * 0.6;
       const nx = e.b.x - e.a.x, ny = e.b.y - e.a.y, l = Math.hypot(nx, ny) || 1;
-      const x = e.a.x + nx * u - (ny / l) * e.decal * -1, y = e.a.y + ny * u + (nx / l) * e.decal * 1;
+      // sur sa voie, à droite du sens de marche (même calcul que la conduite : sinon, contresens sur les rues nord-sud)
+      const x = e.a.x + nx * u - (ny / l) * e.decal, y = e.a.y + ny * u + (nx / l) * e.decal;
       const d = Math.hypot(x - jx, y - jy);
       if (d < (deDehors ? 200 : 300) || d > (deDehors ? 900 : 560)) continue;
-      if (autour(x, y, 40, estVehicule).length) continue;
+      if (autour(x, y, 90, estVehicule).length) continue;
       const type = H() < 0.18 ? 'velo' : CIRCULATION[Math.floor(H() * CIRCULATION.length)];
       const v = ajouterVehicule(type, x, y, Math.atan2(ny, nx));
       const conducteur = ajouterPerso({ faction: 'civil', type: type === 'velo' ? 'livreur' : 'conducteur', look: lookCivil(type === 'corbillard' ? 'costard' : type === 'velo' ? 'livreur' : 'passant'), pv: 50, pvMax: 50 });

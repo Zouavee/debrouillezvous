@@ -429,7 +429,7 @@ function piloter(v, tx, ty, vitesseVoulue, dt, o = {}) {
   const a = Math.atan2(ty - v.y, tx - v.x);
   const ecart = angleDiff(v.ang, a);
   const vf = avancee(v);
-  let gaz = vf < vitesseVoulue ? 1 : vf > vitesseVoulue + 12 ? -1 : 0;
+  let gaz = vf < vitesseVoulue - 2 ? 1 : vf > vitesseVoulue + 6 ? -1 : 0;
   // virage serré à pleine vitesse : on lève le pied
   if (Math.abs(ecart) > 0.9 && vf > 120) gaz = -0.5;
   let dir = clamp(ecart * 2.6, -1, 1);
@@ -445,12 +445,51 @@ function debloquer(v, dt) {
   if (ia.bloque > 1.1) { ia.bloque = 0; ia.recule = 0.9 + H() * 0.5; ia.recDir = H() < 0.5 ? 1 : -1; return true; }
   return false;
 }
+// au carrefour : deux mouvements se coupent-ils ? (on roule à droite ; un angle positif tourne à droite)
+function croise(a, b) {
+  if (a.e === b.e) return false;                       // même file : c'est le suivi qui gère
+  const ia = Math.atan2(a.e.b.y - a.e.a.y, a.e.b.x - a.e.a.x), ib = Math.atan2(b.e.b.y - b.e.a.y, b.e.b.x - b.e.a.x);
+  const rel = Math.abs(angleDiff(ia, ib));
+  const gA = a.tourne < -0.4, gB = b.tourne < -0.4, dA = a.tourne > 0.4, dB = b.tourne > 0.4;
+  if (a.s === b.s) return true;                         // on vise la même rue : un seul à la fois
+  if (rel < 0.5) return false;                          // même sens, deux files
+  if (rel > 2.6) return gA !== gB;                      // face à face : seul un tourne-à-gauche coupe l'autre
+  return !(dA && dB);                                   // perpendiculaires : se coupent, sauf deux tourne-à-droite
+}
+// faut-il céder ? à ceux déjà engagés ; sinon au rond-point, à l'anneau ; sinon le tourne-à-gauche cède ; sinon le plus proche passe
+function doitCeder(v, moi) {
+  const n = moi.n;
+  // entrer sur le rond-point : on cède à tout ce qui tourne déjà et arrive vers nous, même de loin
+  if (!moi.e.anneau && n.entrees.some((x) => x.anneau)) {
+    for (const u of autour(n.x, n.y, 110, estVehicule)) {
+      if (u === v || !u.ia || !u.ia.arete || !u.ia.arete.anneau || u.detruit || vitesse(u) < 8) continue;
+      const vers = (n.x - u.x) * Math.cos(u.ang) + (n.y - u.y) * Math.sin(u.ang);
+      if (vers > -6 && Math.hypot(n.x - u.x, n.y - u.y) < 105) return true;
+    }
+  }
+  for (const u of autour(n.x, n.y, 120, estVehicule)) {
+    const m = u.ia && u.ia.mvt;
+    if (u === v || !m || m.n !== n || M.t - m.t > 0.25 || u.detruit || m.rouge) continue;
+    if (!croise(moi, m)) continue;
+    if (m.dedans) { if ((u.ia.arretT || 0) > 5) continue; return true; }
+    // on attend depuis trop longtemps : on y va, en ne cédant plus qu'à ceux déjà engagés
+    if ((v.ia.cede || 0) > 4) continue;
+    const anA = !!moi.e.anneau, anU = !!m.e.anneau;
+    if (anU !== anA) { if (anU) return true; continue; }
+    const gA = moi.tourne < -0.4, gU = m.tourne < -0.4;
+    if (gA !== gU) { if (gA) return true; continue; }
+    if (vitesse(u) < 4 && m.reste > 40) continue;      // à l'arrêt loin du carrefour : il ne passe pas maintenant
+    if (m.reste < moi.reste - 4 || (Math.abs(m.reste - moi.reste) <= 4 && u.id < v.id)) return true;
+  }
+  return false;
+}
 // la circulation : on suit sa voie, à droite, on s'arrête aux feux et derrière les autres
 function circuler(v, dt) {
   const ia = v.ia;
   let e = ia.arete;
   if (!e) return;
-  if (ia.panique > 0) ia.panique -= dt;
+  // jamais initialisée, la panique valait « undefined » : et « undefined <= 0 » est faux, donc ni feux, ni freinage, ni priorité
+  if (ia.panique > 0) ia.panique -= dt; else ia.panique = 0;
   const ax = e.a.x, ay = e.a.y, bx = e.b.x, by = e.b.y;
   const lx = bx - ax, ly = by - ay, l = Math.hypot(lx, ly) || 1, ux = lx / l, uy = ly / l;
   const ox = -uy * e.decal * -1, oy = ux * e.decal; // à droite du sens de marche
@@ -458,6 +497,8 @@ function circuler(v, dt) {
   const pax = ax + rx * e.decal, pay = ay + ry * e.decal;
   const prog = (v.x - pax) * ux + (v.y - pay) * uy;
   void ox; void oy;
+  // on vient de traverser un carrefour : tant qu'on n'en est pas sorti, on y compte encore
+  if (ia.mvt && ia.mvt.n === e.a && prog < 34) { ia.mvt.t = M.t; ia.mvt.dedans = true; ia.mvt.rouge = false; }
   // la sortie de la ville : la voiture file dans le noir et disparaît
   if (e.b.bord && prog > l - 70) { v.supprimer = true; if (v.conducteur) v.conducteur.supprimer = true; return; }
   // on choisit la rue suivante avant d'arriver au carrefour : le clignotant, c'est dans la tête
@@ -475,43 +516,83 @@ function circuler(v, dt) {
   let tx = pax + ux * avance, ty = pay + uy * avance;
   // dans le dernier bout, on vise déjà l'entrée de la rue suivante pour tourner rond
   const s2 = ia.suivante;
-  let tourne = 0;
+  let tourne = 0, ex = 0, ey = 0, dx2 = 0, dy2 = 0;
   if (s2) {
     const sx = s2.b.x - s2.a.x, sy = s2.b.y - s2.a.y, sl = Math.hypot(sx, sy) || 1;
+    dx2 = sx / sl; dy2 = sy / sl;
     tourne = Math.abs(angleDiff(Math.atan2(uy, ux), Math.atan2(sy, sx)));
-    if (l - prog < 30 && tourne > 0.3) { const k = Math.min(sl, 20); tx = s2.a.x - (sy / sl) * s2.decal + (sx / sl) * k; ty = s2.a.y + (sx / sl) * s2.decal + (sy / sl) * k; }
+    // l'entrée réelle de la voie suivante : décalée à droite, et après la largeur de la rue qu'on quitte
+    // (sans ça, sortir d'une avenue ou du rond-point obligeait à reculer à contresens)
+    const entre = Math.max(e.decal, 8);
+    ex = s2.a.x - dy2 * s2.decal + dx2 * entre; ey = s2.a.y + dx2 * s2.decal + dy2 * entre;
+    if (l - prog < 70 && (ex - v.x) * ux + (ey - v.y) * uy < 6) { ia.arete = s2; ia.suivante = null; return; }
+    if (l - prog < 34 && tourne > 0.3) { tx = ex + dx2 * 16; ty = ey + dy2 * 16; }
   }
   let voulue = Math.min(e.vit, v.mod.vmax * 0.6) * (ia.panique > 0 ? 1.5 : 1);
   // on ralentit avant de tourner, d'autant plus que le virage est serré
   if (l - prog < 75 && !e.anneau && tourne > 0.3) voulue = Math.min(voulue, tourne > 1.2 ? 46 : 62);
   else if (l - prog < 40 && !e.anneau) voulue = Math.min(voulue, 70);
-  // feux
+  // la ligne d'arrêt : avant la voie la plus large de la rue qu'on croise, le nez compris
   const n = e.b;
+  const reste = l - prog;
+  let large = 0;
+  for (const x of n.entrees) if (x.route !== e.route && !x.anneau) large = Math.max(large, x.decal);
+  for (const x of n.sorties) if (x.route !== e.route && !x.anneau) large = Math.max(large, x.decal);
+  // au rond-point, la chaussée de l'anneau est large : on attend avant elle
+  if (!e.anneau && n.entrees.some((x) => x.anneau)) large = Math.max(large, 26);
+  const arret = large + 11 + v.L / 2;
+  // feux
+  let rouge = false;
   if (n.feu && ia.panique <= 0) {
-    const axe = Math.abs(ux) > Math.abs(uy) ? 'h' : 'v';
+    const axe = e.route && e.route.axe ? e.route.axe : Math.abs(ux) > Math.abs(uy) ? 'h' : 'v';
     const vert = (n.feu.phase === 0 && axe === 'v') || (n.feu.phase === 2 && axe === 'h');
-    const reste = l - prog;
-    if (!vert && reste > 30 && reste < 70) voulue = Math.min(voulue, Math.max(0, (reste - 34) * 2));
-    else if (!vert && reste >= 70 && reste < 110) voulue = Math.min(voulue, 60);
+    rouge = !vert && reste > arret - 8;
+    if (!vert && reste > arret - 4 && reste < arret + 40) voulue = Math.min(voulue, Math.max(0, (reste - arret) * 2));
+    else if (!vert && reste >= arret + 40 && reste < arret + 80) voulue = Math.min(voulue, 60);
+  }
+  ia.arretT = vitesse(v) < 3 ? (ia.arretT || 0) + dt : 0;
+  // le carrefour : on annonce son mouvement ; on n'entre pas si quelqu'un y passe et nous coupe la route,
+  // ni si la rue où l'on va est bouchée (on ne reste pas planté au milieu)
+  if (s2 && reste < arret + 50 && !n.bord) {
+    ia.mvt = { n, e, s: s2, tourne: angleDiff(Math.atan2(uy, ux), Math.atan2(s2.b.y - s2.a.y, s2.b.x - s2.a.x)), reste, t: M.t, dedans: reste < arret - 6, rouge };
+    if (ia.panique <= 0 && !ia.mvt.dedans && !rouge) {
+      const bouche = autour(ex + dx2 * 22, ey + dy2 * 22, 24, estVehicule).some((o) => o !== v && vitesse(o) < 8 && o.ia && o.ia.mode === 'circule');
+      if (bouche || doitCeder(v, ia.mvt)) { ia.cede = (ia.cede || 0) + dt; voulue = Math.min(voulue, Math.max(0, (reste - arret) * 2)); }
+      else ia.cede = 0;
+    }
   }
   // ce qui est devant : voiture, piéton, le joueur
   // ce qui est devant : une voiture arrêtée, un piéton qui traverse, toi
   const vf = Math.max(0, avancee(v));
   const portee = 34 + vf * 0.65;
   let gene = null, gd = 1e9;
-  const ca = Math.cos(v.ang), sa = Math.sin(v.ang);
-  for (const o of autour(v.x + ca * portee * 0.5, v.y + sa * portee * 0.5, portee)) {
-    if (o === v || o.mort || o.vehicule || o.allonge) continue;
-    const dx = o.x - v.x, dy = o.y - v.y;
-    const devant = dx * ca + dy * sa;
-    const cote = Math.abs(-dx * sa + dy * ca);
-    const large = estVehicule(o) ? 14 : 11;
-    if (devant > 4 && devant < portee && cote < large && devant < gd) { gd = devant; gene = o; }
+  const axes = [v.ang];
+  const aCible = Math.atan2(ty - v.y, tx - v.x);
+  if (Math.abs(angleDiff(v.ang, aCible)) > 0.15) axes.push(aCible);
+  for (const ang of axes) {
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    for (const o of autour(v.x + ca * portee * 0.5, v.y + sa * portee * 0.5, portee)) {
+      if (o === v || o.mort || o.vehicule || o.allonge) continue;
+      const dx = o.x - v.x, dy = o.y - v.y;
+      const devant = dx * ca + dy * sa;
+      const cote = Math.abs(-dx * sa + dy * ca);
+      const veh = estVehicule(o);
+      const large = veh ? v.l / 2 + o.l / 2 + 4 : 11;
+      // une voiture d'en face, sur sa voie : elle passe, on ne pile pas pour elle
+      if (veh && cote > 9 && Math.cos(o.ang - v.ang) < -0.6) continue;
+      if (devant > 4 && devant < portee && cote < large && devant < gd) { gd = devant; gene = o; }
+    }
   }
   if (gene && ia.panique <= 0) {
     // on s'arrête à bonne distance : un pare-chocs de marge derrière une voiture, un pas devant un piéton
-    const marge = estVehicule(gene) ? (v.L + gene.L) / 2 + 6 : v.L / 2 + 10;
-    voulue = Math.min(voulue, Math.max(0, (gd - marge) * 2.6));
+    const veh = estVehicule(gene);
+    const marge = veh ? (v.L + gene.L) / 2 + 8 : v.L / 2 + 10;
+    const ecart = gd - marge;
+    // ce qu'il faut pour s'arrêter dans l'écart si celui de devant pile : freins à 70 %, et un temps de réaction
+    const freins = 300 / Math.sqrt(Math.max(1, v.mod.masse)) * 0.7;
+    const vDevant = veh ? Math.max(0, gene.vx * Math.cos(v.ang) + gene.vy * Math.sin(v.ang)) : 0;
+    const sure = Math.sqrt(Math.max(0, vDevant * vDevant * 0.6 + 2 * freins * Math.max(0, ecart - 6)));
+    voulue = Math.min(voulue, ecart <= 0 ? 0 : Math.min(sure, ecart * 2.2 + vDevant * 0.6));
     const moi = gene === M.joueur || gene === M.joueur.vehicule;
     if (moi && voulue < 5) {
       ia.klaxon = (ia.klaxon || 0) + dt;
@@ -520,7 +601,7 @@ function circuler(v, dt) {
   } else ia.klaxon = 0;
   if (voulue < 3) {
     // à l'arrêt : on freine pour de bon, on ne manœuvre pas
-    v.cmd = { gaz: vf > 3 ? -1 : 0, dir: 0, frein: false };
+    v.cmd = { gaz: vf > 1 ? -1 : 0, dir: 0, frein: false };
     ia.bloque = 0;
     return;
   }

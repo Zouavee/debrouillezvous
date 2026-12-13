@@ -173,7 +173,7 @@ const SCENES = {
       const e = ok[Math.floor(H() * ok.length)];
       const lx = e.b.x - e.a.x, ly = e.b.y - e.a.y, l = Math.hypot(lx, ly) || 1, ux = lx / l, uy = ly / l;
       // garées de travers sur le bas-côté : la circulation passe, en ralentissant pour regarder
-      const bord = e.decal + 15 * Math.sign(e.decal || 1);
+      const bord = e.decal + 24 * Math.sign(e.decal || 1);
       const mx = e.a.x + lx * 0.5 - uy * bord, my = e.a.y + ly * 0.5 + ux * bord;
       const ang = Math.atan2(uy, ux);
       const v1 = ajouterVehicule(['pigeon', 'depot', 'notable'][Math.floor(H() * 3)], mx, my, ang + 0.25);
