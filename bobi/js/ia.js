@@ -1,0 +1,561 @@
+/* Les cerveaux : passants, gens de la rue, conducteurs, agents du CAC 40, compagnons, cibles.
+   Pour traquer le joueur dans les rues, on garde deux cartes des distances (à pied, en voiture)
+   autour de lui, recalculées en continu : il suffit de descendre la pente pour le rejoindre. */
+import { TS, L, HT, T, tuile, solideCase, roulable, marchable, idx } from './carte.js';
+import { M, autour, estVehicule, voit, blesser, bus, bulle, obstacles, entrer, sortir } from './monde.js';
+import { deplacer } from './persos.js';
+import { tirer, ARMES } from './armes.js';
+import { vitesse, avancee } from './vehicules.js';
+import { H, clamp, angleDiff, dist } from './util.js';
+import { REPLIQUES } from './textes.js';
+import { MENACE } from './menace.js';
+
+/* ---------- Cartes des distances ---------- */
+const FEN = 112;
+export const champs = { pied: { d: new Uint16Array(FEN * FEN), ox: 0, oy: 0, t: -1 }, roue: { d: new Uint16Array(FEN * FEN), ox: 0, oy: 0, t: -1 } };
+const file = new Int32Array(FEN * FEN);
+function calculer(ch, cx, cy, ok) {
+  ch.ox = cx - FEN / 2; ch.oy = cy - FEN / 2;
+  ch.d.fill(65535);
+  const sx = cx - ch.ox, sy = cy - ch.oy;
+  let a = 0, b = 0;
+  ch.d[sy * FEN + sx] = 0; file[b++] = sy * FEN + sx;
+  while (a < b) {
+    const k = file[a++], x = k % FEN, y = (k / FEN) | 0, d = ch.d[k] + 1;
+    for (let n = 0; n < 4; n++) {
+      const nx = x + (n === 0 ? 1 : n === 1 ? -1 : 0), ny = y + (n === 2 ? 1 : n === 3 ? -1 : 0);
+      if (nx < 0 || ny < 0 || nx >= FEN || ny >= FEN) continue;
+      const kk = ny * FEN + nx;
+      if (ch.d[kk] !== 65535) continue;
+      if (!ok(tuile(nx + ch.ox, ny + ch.oy))) continue;
+      ch.d[kk] = d; file[b++] = kk;
+    }
+  }
+}
+let tChamps = 0, bascule = 0;
+export function majChamps(dt) {
+  tChamps -= dt;
+  if (tChamps > 0) return;
+  tChamps = 0.18;
+  const j = M.joueur, e = j.vehicule || j;
+  const tx = Math.floor(e.x / TS), ty = Math.floor(e.y / TS);
+  bascule ^= 1;
+  if (bascule) calculer(champs.pied, tx, ty, (t) => t !== T.VIDE && t !== T.EAU && t !== T.MUR && t !== T.BATI);
+  else calculer(champs.roue, tx, ty, roulable);
+}
+export function distanceChamp(ch, x, y) {
+  const tx = Math.floor(x / TS) - ch.ox, ty = Math.floor(y / TS) - ch.oy;
+  if (tx < 0 || ty < 0 || tx >= FEN || ty >= FEN) return 65535;
+  return ch.d[ty * FEN + tx];
+}
+// le point vers lequel marcher : on descend la pente sur quelques cases (sens = -1 pour fuir)
+export function pente(ch, x, y, pas = 3, sens = 1) {
+  let tx = Math.floor(x / TS) - ch.ox, ty = Math.floor(y / TS) - ch.oy;
+  if (tx < 0 || ty < 0 || tx >= FEN || ty >= FEN) return null;
+  let d = ch.d[ty * FEN + tx];
+  if (d === 65535) return null;
+  for (let s = 0; s < pas; s++) {
+    let meilleur = null, md = d;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      const nx = tx + dx, ny = ty + dy;
+      if (nx < 0 || ny < 0 || nx >= FEN || ny >= FEN) continue;
+      const nd = ch.d[ny * FEN + nx];
+      if (nd === 65535) continue;
+      // en diagonale, il faut que les deux côtés soient libres (pas de coin de mur coupé)
+      if (dx && dy && (ch.d[ty * FEN + nx] === 65535 || ch.d[ny * FEN + tx] === 65535)) continue;
+      if (sens > 0 ? nd < md : nd > md) { md = nd; meilleur = [nx, ny]; }
+    }
+    if (!meilleur) break;
+    [tx, ty] = meilleur; d = md;
+  }
+  return [(tx + ch.ox + 0.5) * TS, (ty + ch.oy + 0.5) * TS];
+}
+
+/* ---------- Paroles ---------- */
+export function dire(p, cat, force) {
+  if (!force && p.tParole && M.t - p.tParole < 7) return;
+  const l = REPLIQUES[cat];
+  if (!l || !l.length) return;
+  p.tParole = M.t;
+  const texte = l[Math.floor(H() * l.length)];
+  bulle(p, texte);
+  bus.emit('parole', { p, texte, cat });
+}
+
+/* ---------- Les piétons ---------- */
+const PREFERE = new Set([T.TROTTOIR, T.PAVES, T.QUAI, T.HERBE, T.PARKING, T.SOL, T.PORTE, T.SABLE, T.PASSAGE]);
+export function majPieton(p, dt) {
+  const ia = p.ia;
+  if (!ia) return;
+  if (p.renverse > 0) return;
+  if (p.etourdi > 0) { p.etourdi -= dt; return; }
+  p.recul = Math.max(0, p.recul - dt * 4);
+  p.coup = Math.max(0, (p.coup || 0) - dt);
+  p.cadence = Math.max(0, (p.cadence || 0) - dt);
+  if (p.drone) return drone(p, dt);
+  if (p.retraite) { const pt = pente(champs.pied, p.x, p.y, 3, -1); if (pt) marcherVers(p, pt[0], pt[1], p.vitesse, dt); return; }
+  switch (ia.mode) {
+    case 'flane': return flaner(p, dt);
+    case 'attend': return attendre(p, dt);
+    case 'allonge': return allonge(p, dt);
+    case 'fuit': return fuir(p, dt);
+    case 'combat': return combat(p, dt);
+    case 'compagnon': return compagnon(p, dt);
+    case 'quemande': return quemander(p, dt);
+    case 'aller': return aller(p, dt);
+    case 'immobile': return immobile(p, dt);
+    case 'cible': return cible(p, dt);
+    case 'arrestation': return arrestation(p, dt);
+    default: return null;
+  }
+}
+function marcherVers(p, x, y, v, dt) {
+  const a = Math.atan2(y - p.y, x - p.x);
+  p.ang += angleDiff(p.ang, a) * Math.min(1, dt * 10);
+  deplacer(p, Math.cos(a) * v, Math.sin(a) * v, dt, obstacles);
+}
+function joueurEntite() { const j = M.joueur; return j.vehicule || j; }
+
+function flaner(p, dt) {
+  const ia = p.ia;
+  ia.t -= dt;
+  const crack = p.type === 'crack';
+  if (ia.pause > 0) { ia.pause -= dt; p.bouge = false; if (crack && H() < dt * 0.3) { p.ang += (H() - 0.5) * 2; } return reagir(p, dt); }
+  if (ia.t <= 0) { ia.t = (crack ? 1 : 3) + H() * (crack ? 2 : 6); ia.dir += (H() - 0.5) * (crack ? 3 : 1.2); if (H() < 0.25) ia.pause = 1 + H() * 3; }
+  const v = p.vitesse * (crack ? 0.55 : 0.6);
+  const ax = p.x + Math.cos(ia.dir) * 8, ay = p.y + Math.sin(ia.dir) * 8;
+  const t = tuile(Math.floor(ax / TS), Math.floor(ay / TS));
+  if (!PREFERE.has(t)) {
+    // on ne traverse pas la route comme ça (sauf les crackheads, qui s'en foutent)
+    if (!(crack && t === T.ROUTE && H() < 0.5)) { ia.dir += Math.PI * (0.5 + H()) * (H() < 0.5 ? 1 : -1); return; }
+  }
+  p.ang += angleDiff(p.ang, ia.dir) * Math.min(1, dt * 8);
+  const x0 = p.x, y0 = p.y;
+  deplacer(p, Math.cos(ia.dir) * v, Math.sin(ia.dir) * v, dt, obstacles);
+  if (Math.hypot(p.x - x0, p.y - y0) < v * dt * 0.3) ia.dir += Math.PI * 0.7;
+  reagir(p, dt);
+}
+function attendre(p, dt) {
+  const ia = p.ia;
+  // elle attend sur son bout de trottoir, fait quelques pas, revient
+  if (!ia.cible || Math.hypot(ia.cible[0] - p.x, ia.cible[1] - p.y) < 3) {
+    p.bouge = false;
+    ia.t -= dt;
+    if (ia.t <= 0) { ia.t = 3 + H() * 5; ia.cible = [ia.base.x + (H() - 0.5) * 30, ia.base.y + (H() - 0.5) * 30]; if (PREFERE.has(tuile(Math.floor(ia.cible[0] / TS), Math.floor(ia.cible[1] / TS))) === false) ia.cible = [ia.base.x, ia.base.y]; }
+  } else marcherVers(p, ia.cible[0], ia.cible[1], 26, dt);
+  reagir(p, dt);
+}
+function allonge(p, dt) {
+  p.bouge = false;
+  const j = M.joueur, e = joueurEntite();
+  if (!j.vehicule && Math.hypot(e.x - p.x, e.y - p.y) < 26 && H() < dt * 0.8) dire(p, p.type === 'clodo' ? 'clodo' : 'crack');
+}
+function immobile(p, dt) { p.bouge = false; reagir(p, dt); if (p.ia.regarde) p.ang = Math.atan2(p.ia.regarde.y - p.y, p.ia.regarde.x - p.x); }
+function fuir(p, dt) {
+  const ia = p.ia;
+  ia.t -= dt;
+  if (ia.t <= 0) { p.ia = { mode: p.type === 'tapin' ? 'attend' : 'flane', t: 0, dir: H() * 6.3, base: ia.base || { x: p.x, y: p.y }, pause: 0 }; return; }
+  const d = ia.danger || joueurEntite();
+  let a = Math.atan2(p.y - d.y, p.x - d.x) + Math.sin(M.t * 2 + p.id) * 0.4;
+  const ax = p.x + Math.cos(a) * 10, ay = p.y + Math.sin(a) * 10;
+  if (solideCase(Math.floor(ax / TS), Math.floor(ay / TS))) a += 1.6 * (p.id % 2 ? 1 : -1);
+  p.ang += angleDiff(p.ang, a) * Math.min(1, dt * 10);
+  deplacer(p, Math.cos(a) * p.vitesse * 1.85, Math.sin(a) * p.vitesse * 1.85, dt, obstacles);
+  if (H() < dt * 0.6) dire(p, 'panique');
+}
+// le crackhead qui te colle pour une pièce
+function quemander(p, dt) {
+  const j = M.joueur, e = joueurEntite();
+  const d = Math.hypot(e.x - p.x, e.y - p.y);
+  p.ia.t -= dt;
+  if (j.vehicule || d > 140 || p.ia.t <= 0) { p.ia = { mode: 'flane', t: 0, dir: H() * 6.3, pause: 0 }; return; }
+  if (d > 18) marcherVers(p, e.x, e.y, p.vitesse * 1.1, dt); else { p.bouge = false; p.ang = Math.atan2(e.y - p.y, e.x - p.x); }
+  if (H() < dt * 0.5) dire(p, 'crack');
+}
+// réactions : un flingue braqué, un tir, une voiture qui fonce
+function reagir(p, dt) {
+  const j = M.joueur, e = joueurEntite();
+  const d = Math.hypot(e.x - p.x, e.y - p.y);
+  if (d > 160) return;
+  if (!j.vehicule && j.arme && j.arme !== 'poing' && d < 70 && j.vise && H() < dt * 2) {
+    if (p.type === 'costard' && H() < 0.3) { dire(p, 'costard'); M.flashs.push({ x: p.x, y: p.y, r: 30, c: 'blanc', i: 1, vie: 0.08, max: 0.08 }); return; }
+    p.ia = { mode: 'fuit', t: 4 + H() * 3, danger: { x: e.x, y: e.y }, base: p.ia.base };
+    return;
+  }
+  if (d < 30 && !j.vehicule && H() < dt * 0.25) {
+    if (p.type === 'tapin') dire(p, 'tapin');
+    else if (p.type === 'crack' && H() < 0.5) { p.ia = { mode: 'quemande', t: 12, base: p.ia.base }; dire(p, 'crack', true); }
+    else if (p.type === 'fetard') dire(p, 'fetard');
+    else if (p.type === 'costard') dire(p, 'costard');
+    else dire(p, 'passant');
+  }
+  if (j.vehicule && d < 50 && vitesse(j.vehicule) < 25 && p.type === 'tapin' && H() < dt * 0.5) dire(p, 'tapinVoiture');
+}
+export function alerter(x, y, rayon, cause) {
+  for (const p of autour(x, y, rayon, (e) => !estVehicule(e) && !e.mort && e.faction === 'civil' && e.ia)) {
+    if (p.ia.mode === 'fuit') continue;
+    if (p.type === 'costard' && H() < 0.25) { dire(p, 'costard'); continue; }
+    if (p.allonge) { p.allonge = false; p.type = 'clodo'; }
+    p.ia = { mode: 'fuit', t: 5 + H() * 4, danger: { x, y }, base: p.ia.base };
+    if (H() < 0.3) dire(p, 'panique');
+  }
+}
+
+/* ---------- Combat à pied (agents, hommes de main, compagnons armés) ---------- */
+function ennemiDe(p) {
+  if (p.faction === 'allie') {
+    // un compagnon vise ceux qui visent le joueur
+    let meilleur = null, md = 220;
+    for (const q of autour(p.x, p.y, 220, (e) => !estVehicule(e) && !e.mort && (e.faction === 'cac40' || e.faction === 'ennemi') && !e.invisible)) {
+      const d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (d < md && voit(p.x, p.y, q.x, q.y)) { md = d; meilleur = q; }
+    }
+    return meilleur;
+  }
+  if (p.ia.cibleForcee && !p.ia.cibleForcee.mort) return p.ia.cibleForcee;
+  const j = M.joueur;
+  // un ennemi tire aussi sur le compagnon s'il est plus près
+  let c = j.vehicule || j;
+  for (const q of M.persos) if (q.faction === 'allie' && !q.mort && !q.vehicule && Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(c.x - p.x, c.y - p.y) * 0.6) c = q;
+  return c;
+}
+function combat(p, dt) {
+  const ia = p.ia;
+  const c = ennemiDe(p);
+  if (!c) { if (p.faction === 'allie') return; ia.mode = 'flane'; return; }
+  const d = Math.hypot(c.x - p.x, c.y - p.y);
+  const vue = voit(p.x, p.y, c.x, c.y);
+  const arme = ARMES[p.arme] || ARMES.poing;
+  const portee = arme.melee ? 14 : arme.roquette ? 260 : arme.plombs ? 110 : 200;
+  ia.t = (ia.t || 0) - dt;
+  // le moral : blessé, il cherche un abri ; à bout, il fuit
+  if (!ia.sous && p.pv < p.pvMax * 0.55 && H() < dt * 0.6 && !p.boss) ia.sous = 'couvert';
+  if (p.pv < p.pvMax * 0.25 && !p.boss && !p.jamaisFuir && H() < dt * 0.4) { ia.sous = 'fuite'; }
+  if (ia.sous === 'fuite') {
+    const pt = pente(champs.pied, p.x, p.y, 3, -1);
+    if (pt) marcherVers(p, pt[0], pt[1], p.vitesse * 1.6, dt);
+    if (H() < dt * 0.4) dire(p, 'agentFuit');
+    return;
+  }
+  if (ia.sous === 'couvert') {
+    if (!ia.abri || ia.t <= 0) { ia.abri = abri(p, c); ia.t = 2 + H() * 2.5; if (!ia.abri) ia.sous = null; }
+    if (ia.abri) {
+      if (Math.hypot(ia.abri[0] - p.x, ia.abri[1] - p.y) > 3) marcherVers(p, ia.abri[0], ia.abri[1], p.vitesse * 1.5, dt);
+      else { p.bouge = false; p.ang = Math.atan2(c.y - p.y, c.x - p.x); if (ia.t < 0.8) ia.sous = 'sortie'; }
+      if (p.arme && vue && H() < dt * 2) tirerSur(p, c, dt);
+      return;
+    }
+  }
+  if (ia.sous === 'sortie' && ia.t <= 0) { ia.sous = H() < 0.5 ? 'couvert' : null; ia.t = 2; }
+  // s'approcher par les rues, puis tenir la distance et tirer
+  if (!vue || d > portee) {
+    const ch = p.faction === 'allie' ? null : champs.pied;
+    const pt = ch ? pente(ch, p.x, p.y, 3) : [c.x, c.y];
+    if (pt) marcherVers(p, pt[0], pt[1], p.vitesse * (d > 160 ? 1.5 : 1.1), dt);
+    else marcherVers(p, c.x, c.y, p.vitesse, dt);
+    return;
+  }
+  p.ang += angleDiff(p.ang, Math.atan2(c.y - p.y, c.x - p.x)) * Math.min(1, dt * (p.boss ? 8 : 5));
+  // un pas de côté de temps en temps : on ne reste pas planté
+  ia.lat = ia.lat || (H() < 0.5 ? 1 : -1);
+  if (H() < dt * 0.5) ia.lat *= -1;
+  const recule = d < portee * 0.4 && !arme.melee ? -1 : 0;
+  const a = p.ang + (Math.PI / 2) * ia.lat;
+  deplacer(p, Math.cos(a) * 18 + Math.cos(p.ang) * 30 * recule, Math.sin(a) * 18 + Math.sin(p.ang) * 30 * recule, dt, obstacles);
+  if (arme.melee) { if (d < 14 && p.cadence <= 0) { p.cadence = arme.cadence * 1.6; p.coup = 0.15; blesser(c, arme.degats * (p.force || 1), p, 'coup'); } else if (d >= 14) marcherVers(p, c.x, c.y, p.vitesse * 1.3, dt); return; }
+  tirerSur(p, c, dt);
+}
+function tirerSur(p, c, dt) {
+  const ia = p.ia;
+  ia.reaction = (ia.reaction == null ? 0.35 + H() * 0.5 : ia.reaction) - dt;
+  if (ia.reaction > 0 || p.cadence > 0 || p.rechargement > 0) { if (p.rechargement > 0) { p.rechargement -= dt; if (p.rechargement <= 0) remplir(p); } return; }
+  const arme = ARMES[p.arme];
+  const m = p.armes[p.arme] || (p.armes[p.arme] = { chargeur: arme.chargeur, reserve: 999 });
+  if (m.chargeur <= 0) { p.rechargement = arme.recharge * 1.2; return; }
+  // on vise là où la cible va être
+  const tvol = Math.hypot(c.x - p.x, c.y - p.y) / (arme.vitesse || 600);
+  const ax = c.x + (c.vx || 0) * tvol, ay = c.y + (c.vy || 0) * tvol;
+  const precision = (p.precision || 0.7) * (c.vehicule || c.mod ? 0.9 : 1);
+  const r = tirer(M, p, Math.atan2(ay - p.y, ax - p.x), { precision });
+  if (r && r.bruit) bus.emit('tir', { tireur: p, x: r.x, y: r.y, arme: p.arme });
+  p.cadence = arme.cadence * (p.boss ? 1.1 : 1.6) * (0.8 + H() * 0.5);
+  if (H() < 0.05) dire(p, p.faction === 'allie' ? 'compagnonCombat' : 'agentTir');
+}
+function remplir(p) { const a = ARMES[p.arme]; if (p.armes[p.arme]) p.armes[p.arme].chargeur = a.chargeur; }
+// un abri : une case libre collée à un mur, que la cible ne voit pas
+function abri(p, c) {
+  const tx = Math.floor(p.x / TS), ty = Math.floor(p.y / TS);
+  let meilleur = null, md = 1e9;
+  for (let dy = -6; dy <= 6; dy++)
+    for (let dx = -6; dx <= 6; dx++) {
+      const x = tx + dx, y = ty + dy;
+      if (solideCase(x, y)) continue;
+      const colle = solideCase(x + 1, y) || solideCase(x - 1, y) || solideCase(x, y + 1) || solideCase(x, y - 1);
+      if (!colle) continue;
+      const px = (x + 0.5) * TS, py = (y + 0.5) * TS;
+      if (voit(c.x, c.y, px, py)) continue;
+      const d = Math.hypot(dx, dy) + Math.hypot(px - c.x, py - c.y) * 0.01;
+      if (d < md) { md = d; meilleur = [px, py]; }
+    }
+  return meilleur;
+}
+// niveaux 1 et 2 : on veut t'attraper, pas te tuer
+function arrestation(p, dt) {
+  const j = M.joueur, e = joueurEntite();
+  const d = Math.hypot(e.x - p.x, e.y - p.y);
+  if (j.vehicule) {
+    // la portière : s'il ne repart pas, ils l'en sortent
+    if (d < 20 && vitesse(j.vehicule) < 30) { p.bouge = false; p.ang = Math.atan2(e.y - p.y, e.x - p.x); bus.emit('agrippe', { p, dt, voiture: true }); if (H() < dt) dire(p, 'arrestation'); return; }
+    const pt = d < 120 && voit(p.x, p.y, e.x, e.y) ? [e.x, e.y] : pente(champs.pied, p.x, p.y, 3);
+    if (pt) marcherVers(p, pt[0], pt[1], p.vitesse * 1.45, dt);
+    return;
+  }
+  if (d < 11) { p.bouge = false; p.ang = Math.atan2(e.y - p.y, e.x - p.x); bus.emit('agrippe', { p, dt }); if (H() < dt) dire(p, 'arrestation'); return; }
+  const pt = voit(p.x, p.y, e.x, e.y) && d < 120 ? [e.x, e.y] : pente(champs.pied, p.x, p.y, 3);
+  if (pt) marcherVers(p, pt[0], pt[1], p.vitesse * 1.45, dt);
+  if (H() < dt * 0.3) dire(p, 'arrestation');
+}
+function aller(p, dt) {
+  const ia = p.ia;
+  if (!ia.cible) return;
+  const d = Math.hypot(ia.cible.x - p.x, ia.cible.y - p.y);
+  if (d < 4) { p.bouge = false; if (ia.ensuite) p.ia = ia.ensuite; return; }
+  marcherVers(p, ia.cible.x, ia.cible.y, ia.vitesse || p.vitesse, dt);
+}
+// une cible de contrat : tranquille tant qu'on ne l'a pas repérée, puis elle fuit ou se bat
+function cible(p, dt) {
+  const ia = p.ia;
+  const e = joueurEntite();
+  const d = Math.hypot(e.x - p.x, e.y - p.y);
+  if (!ia.alerte && (d < (ia.vue || 70) && voit(p.x, p.y, e.x, e.y) || p.pv < p.pvMax)) { ia.alerte = true; bus.emit('cibleAlerte', { p }); dire(p, ia.cri || 'cible', true); }
+  if (!ia.alerte) { p.bouge = false; if (ia.regarde) p.ang = Math.atan2(ia.regarde.y - p.y, ia.regarde.x - p.x); return; }
+  if (ia.vehicule && !p.vehicule && !ia.vehicule.detruit) {
+    const v = ia.vehicule;
+    if (Math.hypot(v.x - p.x, v.y - p.y) < 16) { entrer(p, v); v.ia = { mode: 'fuite', t: 0 }; return; }
+    marcherVers(p, v.x, v.y, p.vitesse * 1.7, dt); return;
+  }
+  if (p.arme) { p.ia = { mode: 'combat', t: 0 }; return; }
+  p.ia.mode = 'fuit'; p.ia.t = 30; p.ia.danger = e;
+}
+
+/* ---------- Compagnons : l'Architecte, Ivanka ---------- */
+function compagnon(p, dt) {
+  const ia = p.ia, j = M.joueur;
+  if (p.aTerre) { p.bouge = false; return; }
+  // monter avec le joueur
+  if (j.vehicule && !p.vehicule) {
+    const v = j.vehicule;
+    if (Math.hypot(v.x - p.x, v.y - p.y) < 22 && vitesse(v) < 40) { entrer(p, v, 'passager'); bus.emit('compagnonMonte', { p, v }); return; }
+    if (Math.hypot(v.x - p.x, v.y - p.y) > 160) { ia.attendVoiture = true; }
+    marcherVers(p, v.x, v.y, p.vitesse * 1.7, dt);
+    return;
+  }
+  if (ia.attendre) { p.bouge = false; const en = ennemiDe(p); if (en && p.arme) { p.ang = Math.atan2(en.y - p.y, en.x - p.x); tirerSur(p, en, dt); } return; }
+  const en = p.arme ? ennemiDe(p) : null;
+  if (en && Math.hypot(en.x - p.x, en.y - p.y) < 200) {
+    p.ang += angleDiff(p.ang, Math.atan2(en.y - p.y, en.x - p.x)) * Math.min(1, dt * 6);
+    tirerSur(p, en, dt);
+    const d = Math.hypot(j.x - p.x, j.y - p.y);
+    if (d > 60) { const pt = pente(champs.pied, p.x, p.y, 2); if (pt) marcherVers(p, pt[0], pt[1], p.vitesse * 1.3, dt); }
+    return;
+  }
+  const d = Math.hypot(j.x - p.x, j.y - p.y);
+  if (d > 26) {
+    const pt = d < 90 && voit(p.x, p.y, j.x, j.y) ? [j.x - Math.cos(j.ang) * 14, j.y - Math.sin(j.ang) * 14] : pente(champs.pied, p.x, p.y, 3);
+    if (pt) marcherVers(p, pt[0], pt[1], p.vitesse * (d > 70 ? 1.8 : 1.1), dt);
+    // trop loin, perdu : il rattrape le coup
+    if (d > 500) { p.x = j.x - Math.cos(j.ang) * 20; p.y = j.y - Math.sin(j.ang) * 20; }
+  } else { p.bouge = false; p.ang += angleDiff(p.ang, j.ang) * Math.min(1, dt * 3); }
+}
+
+/* ---------- Drones du CAC 40 (niveau 4 et plus) ---------- */
+function drone(p, dt) {
+  const e = joueurEntite();
+  p.ia.a = (p.ia.a || H() * 6) + dt * 0.8;
+  const tx = e.x + Math.cos(p.ia.a) * 70, ty = e.y + Math.sin(p.ia.a) * 70;
+  const k = 1 - Math.exp(-dt * 2.2);
+  p.x += (tx - p.x) * k; p.y += (ty - p.y) * k;
+  p.ang = Math.atan2(e.y - p.y, e.x - p.x);
+  p.cadence = Math.max(0, (p.cadence || 0) - dt);
+  if (p.arme && p.cadence <= 0 && H() < dt * 3) {
+    const r = tirer(M, p, p.ang, { precision: 0.55 });
+    if (r) bus.emit('tir', { tireur: p, x: r.x, y: r.y, arme: p.arme });
+    p.cadence = 1.1;
+    if (p.armes[p.arme]) p.armes[p.arme].chargeur = 99;
+  }
+}
+
+/* ---------- Conduite ---------- */
+export function majConduite(v, dt) {
+  const ia = v.ia;
+  if (!ia) { v.cmd = { gaz: 0, dir: 0, frein: true }; return; }
+  if (v.fige > 0) { v.fige -= dt; v.cmd = { gaz: 0, dir: 0, frein: true }; return; }
+  if (v.conducteur && v.conducteur.mort) { v.cmd = { gaz: 0, dir: 0, frein: true }; return; }
+  switch (ia.mode) {
+    case 'circule': return circuler(v, dt);
+    case 'poursuite': return poursuivre(v, dt);
+    case 'fuite': return fuirEnVoiture(v, dt);
+    case 'itineraire': return itineraire(v, dt);
+    case 'arret': v.cmd = { gaz: 0, dir: 0, frein: true }; return;
+    default: v.cmd = { gaz: 0, dir: 0, frein: true };
+  }
+}
+function piloter(v, tx, ty, vitesseVoulue, dt, o = {}) {
+  const a = Math.atan2(ty - v.y, tx - v.x);
+  const ecart = angleDiff(v.ang, a);
+  const vf = avancee(v);
+  let gaz = vf < vitesseVoulue ? 1 : vf > vitesseVoulue + 12 ? -1 : 0;
+  // virage serré à pleine vitesse : on lève le pied
+  if (Math.abs(ecart) > 0.9 && vf > 120) gaz = -0.5;
+  let dir = clamp(ecart * 2.6, -1, 1);
+  if (o.marcheArriere) { gaz = -1; dir = -dir; }
+  v.cmd = { gaz, dir, frein: !!o.frein || (Math.abs(ecart) > 1.4 && vf > 150 && !!o.derapage) };
+}
+// coincé contre un mur : marche arrière en braquant à l'opposé
+function debloquer(v, dt) {
+  const ia = v.ia;
+  const vf = avancee(v);
+  if (ia.recule > 0) { ia.recule -= dt; v.cmd = { gaz: -1, dir: ia.recDir, frein: false }; return true; }
+  if (Math.abs(vf) < 8 && v.cmd.gaz > 0) { ia.bloque = (ia.bloque || 0) + dt; } else ia.bloque = 0;
+  if (ia.bloque > 1.1) { ia.bloque = 0; ia.recule = 0.9 + H() * 0.5; ia.recDir = H() < 0.5 ? 1 : -1; return true; }
+  return false;
+}
+// la circulation : on suit sa voie, à droite, on s'arrête aux feux et derrière les autres
+function circuler(v, dt) {
+  const ia = v.ia;
+  let e = ia.arete;
+  if (!e) return;
+  if (ia.panique > 0) ia.panique -= dt;
+  const ax = e.a.x, ay = e.a.y, bx = e.b.x, by = e.b.y;
+  const lx = bx - ax, ly = by - ay, l = Math.hypot(lx, ly) || 1, ux = lx / l, uy = ly / l;
+  const ox = -uy * e.decal * -1, oy = ux * e.decal; // à droite du sens de marche
+  const rx = -uy, ry = ux;
+  const pax = ax + rx * e.decal, pay = ay + ry * e.decal;
+  const prog = (v.x - pax) * ux + (v.y - pay) * uy;
+  void ox; void oy;
+  // la sortie de la ville : la voiture file dans le noir et disparaît
+  if (e.b.bord && prog > l - 70) { v.supprimer = true; if (v.conducteur) v.conducteur.supprimer = true; return; }
+  if (prog > l - 6) {
+    // au carrefour : une autre rue, jamais demi-tour sauf impasse
+    const n = e.b;
+    let choix = n.sorties.filter((s) => s.b !== e.a);
+    if (!choix.length) choix = n.sorties;
+    const tout = choix.filter((s) => Math.abs(angleDiff(Math.atan2(uy, ux), Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x))) < 0.4);
+    ia.arete = (tout.length && H() < 0.55 ? tout : choix)[Math.floor(H() * (tout.length && H() < 0.55 ? tout.length : choix.length))] || choix[0];
+    return;
+  }
+  const avance = Math.min(l, prog + 26 + Math.min(40, vitesse(v) * 0.2));
+  let tx = pax + ux * avance, ty = pay + uy * avance;
+  // dans le dernier bout, on vise déjà l'entrée de la rue suivante pour tourner rond
+  let voulue = Math.min(e.vit, v.mod.vmax * 0.6) * (ia.panique > 0 ? 1.5 : 1);
+  if (l - prog < 40 && !e.anneau) voulue = Math.min(voulue, 70);
+  // feux
+  const n = e.b;
+  if (n.feu && ia.panique <= 0) {
+    const axe = Math.abs(ux) > Math.abs(uy) ? 'h' : 'v';
+    const vert = (n.feu.phase === 0 && axe === 'v') || (n.feu.phase === 2 && axe === 'h');
+    const reste = l - prog;
+    if (!vert && reste > 30 && reste < 70) voulue = Math.min(voulue, Math.max(0, (reste - 34) * 2));
+    else if (!vert && reste >= 70 && reste < 110) voulue = Math.min(voulue, 60);
+  }
+  // ce qui est devant : voiture, piéton, le joueur
+  // ce qui est devant : une voiture arrêtée, un piéton qui traverse, toi
+  const vf = Math.max(0, avancee(v));
+  const portee = 34 + vf * 0.65;
+  let gene = null, gd = 1e9;
+  const ca = Math.cos(v.ang), sa = Math.sin(v.ang);
+  for (const o of autour(v.x + ca * portee * 0.5, v.y + sa * portee * 0.5, portee)) {
+    if (o === v || o.mort || o.vehicule || o.allonge) continue;
+    const dx = o.x - v.x, dy = o.y - v.y;
+    const devant = dx * ca + dy * sa;
+    const cote = Math.abs(-dx * sa + dy * ca);
+    const large = estVehicule(o) ? 14 : 11;
+    if (devant > 4 && devant < portee && cote < large && devant < gd) { gd = devant; gene = o; }
+  }
+  if (gene && ia.panique <= 0) {
+    // on s'arrête à bonne distance : un pare-chocs de marge derrière une voiture, un pas devant un piéton
+    const marge = estVehicule(gene) ? (v.L + gene.L) / 2 + 6 : v.L / 2 + 10;
+    voulue = Math.min(voulue, Math.max(0, (gd - marge) * 2.6));
+    const moi = gene === M.joueur || gene === M.joueur.vehicule;
+    if (moi && voulue < 5) {
+      ia.klaxon = (ia.klaxon || 0) + dt;
+      if (ia.klaxon > 2 && H() < dt * 0.8) { v.klaxon = 0.4; bus.emit('klaxon', { v }); if (v.conducteur && H() < 0.6) dire(v.conducteur, 'conducteur'); }
+    }
+  } else ia.klaxon = 0;
+  if (voulue < 3) {
+    // à l'arrêt : on freine pour de bon, on ne manœuvre pas
+    v.cmd = { gaz: vf > 3 ? -1 : 0, dir: 0, frein: false };
+    ia.bloque = 0;
+    return;
+  }
+  if (debloquer(v, dt)) return;
+  piloter(v, tx, ty, voulue, dt);
+}
+// les poursuivants : la pente de la carte routière, puis l'éperonnage quand ils te voient
+function poursuivre(v, dt) {
+  const ia = v.ia, j = M.joueur, c = joueurEntite();
+  const d = Math.hypot(c.x - v.x, c.y - v.y);
+  const vue = d < 260 && voit(v.x, v.y, c.x, c.y);
+  // niveau 1 : la filature. On reste loin, on se fait voir sans se faire sentir
+  if (ia.role === 'suivre') {
+    const pt = pente(champs.roue, v.x, v.y, 4);
+    const vc = c.mod ? vitesse(c) : 0;
+    let voulue = d > 240 ? v.mod.vmax * 0.75 : d > 150 ? vc + 25 : d > 110 ? vc * 0.7 : 0;
+    if (voulue < 3) { v.cmd = { gaz: avancee(v) > 3 ? -1 : 0, dir: 0, frein: false }; ia.bloque = 0; return; }
+    if (debloquer(v, dt)) return;
+    piloter(v, pt ? pt[0] : c.x, pt ? pt[1] : c.y, voulue, dt);
+    return;
+  }
+  if (debloquer(v, dt)) return;
+  let tx, ty, voulue = v.mod.vmax * (ia.hargne || 0.9);
+  // à partir du niveau 3, on tire depuis la voiture
+  const cond = v.conducteur;
+  if (MENACE.niveau >= 3 && vue && d < 200 && cond && cond.arme) {
+    cond.cadence = (cond.cadence || 0) - dt;
+    if (cond.cadence <= 0) {
+      cond.x = v.x; cond.y = v.y;
+      const r = tirer(M, cond, Math.atan2(c.y + (c.vy || 0) * 0.2 - v.y, c.x + (c.vx || 0) * 0.2 - v.x), { precision: 0.35 + MENACE.niveau * 0.05 });
+      if (cond.armes[cond.arme]) cond.armes[cond.arme].chargeur = 30;
+      if (r && r.bruit) bus.emit('tir', { tireur: cond, x: r.x, y: r.y, arme: cond.arme });
+      cond.cadence = 0.7 + H() * 0.6;
+    }
+  }
+  // niveau 2 : toi à l'arrêt, ou presque, à côté d'eux : ils descendent te sortir de là
+  if (MENACE.niveau === 2 && j.vehicule && d < 75 && vitesse(j.vehicule) < 28 && ia.descendre) {
+    v.cmd = { gaz: avancee(v) > 3 ? -1 : 0, dir: 0, frein: false };
+    if (vitesse(v) < 30) bus.emit('agentsDescendent', { v });
+    return;
+  }
+  if (vue && d < 170) {
+    // anticiper : viser là où il sera (les couteurs visent devant lui)
+    const k = ia.role === 'couper' ? 0.9 : 0.35;
+    tx = c.x + (c.vx || 0) * k; ty = c.y + (c.vy || 0) * k;
+  } else {
+    const pt = pente(champs.roue, v.x, v.y, 4);
+    if (pt) { tx = pt[0]; ty = pt[1]; } else { tx = c.x; ty = c.y; }
+    if (!pt && d > 700) { v.horsCarte = true; }
+  }
+  // à pied, le joueur : on s'arrête à côté, les agents descendent
+  if (!j.vehicule && d < 80 && ia.descendre) {
+    v.cmd = { gaz: 0, dir: 0, frein: true };
+    if (vitesse(v) < 30) bus.emit('agentsDescendent', { v });
+    return;
+  }
+  piloter(v, tx, ty, voulue, dt, { derapage: true });
+}
+function fuirEnVoiture(v, dt) {
+  if (debloquer(v, dt)) return;
+  const pt = pente(champs.roue, v.x, v.y, 4, -1);
+  const c = joueurEntite();
+  if (pt) piloter(v, pt[0], pt[1], v.mod.vmax, dt, { derapage: true });
+  else piloter(v, v.x - (c.x - v.x), v.y - (c.y - v.y), v.mod.vmax, dt);
+}
+// suivre une liste de points (la voiture qu'on file dans « La main invisible »)
+function itineraire(v, dt) {
+  const ia = v.ia;
+  if (!ia.points || ia.i >= ia.points.length) { v.cmd = { gaz: 0, dir: 0, frein: true }; ia.fini = true; return; }
+  const [x, y] = ia.points[ia.i];
+  if (Math.hypot(x - v.x, y - v.y) < 30) { ia.i++; return; }
+  if (debloquer(v, dt)) return;
+  piloter(v, x, y, ia.vitesse || 140, dt);
+}

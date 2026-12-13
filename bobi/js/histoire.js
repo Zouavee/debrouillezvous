@@ -1,0 +1,764 @@
+/* L'histoire de BOBI : le moteur des missions, les dialogues, le téléphone, les fins.
+   Une mission = une suite d'étapes (aller, parler, tuer, survivre, filer, livrer, choisir...).
+   Les choix s'inscrivent dans ETAT.choix et les relations ; les fins les relisent toutes. */
+import { M, bus, ajouterPerso, ajouterVehicule, entrer, sortir, autour, estVehicule, bulle, lieux, voit, tuer } from './monde.js';
+import { LOOKS, lookCivil } from './persos.js';
+import { TS, T, tuile, batimentEn, OX, OY } from './carte.js';
+import { ctrl } from './joueur.js';
+import { E } from './entree.js';
+import { ETAT, sauver, gagner, payer, relation, choix as noterChoix } from './etat.js';
+import { MENACE, fixerMenace, effacerMenace, laverie, ajouterMenace } from './menace.js';
+import { notifier, annoncer } from './hud.js';
+import { vitesse } from './vehicules.js';
+import { ARMES } from './armes.js';
+import { creerJoueur, donnerArme, sauverPartie, poserObjets } from './main.js';
+import * as audio from './audio.js';
+import { H } from './util.js';
+import { CAMPAGNE, CONTRATS, NOMS, FINS, BOUTIQUE, IVANKA, RUE } from './campagne.js';
+
+const $ = (s) => document.getElementById(s);
+let ctx = null;
+export function init(o) { ctx = o; }
+
+/* ======================================================================
+   Dialogues
+   ====================================================================== */
+const D = { actif: false, file: [], fin: null, ligne: null, ecrit: 0, choix: null, sel: 0 };
+export function enDialogue() { return D.actif; }
+export function parler(lignes, o = {}) {
+  return new Promise((ok) => {
+    D.actif = true; D.file = lignes.slice(); D.fin = ok; D.o = o;
+    ctrl.actif = false;
+    if (M.joueur.vehicule && M.joueur.vehicule.conducteur === M.joueur && !o.enRoulant) M.joueur.vehicule.cmd = { gaz: 0, dir: 0, frein: true };
+    $('dialogue').hidden = false;
+    $('dialogue').querySelector('.bandes').hidden = !!o.sansBandes;
+    if (o.vise) M.camera.vise = o.vise;
+    ligneSuivante();
+  });
+}
+function ligneSuivante() {
+  const l = D.file.shift();
+  $('dChoix').textContent = '';
+  if (!l) { finirDialogue(); return; }
+  if (typeof l === 'function') { const r = l(); if (r === false) { ligneSuivante(); return; } if (Array.isArray(r)) { D.file.unshift(...r); ligneSuivante(); return; } ligneSuivante(); return; }
+  if (l.choix || l.options) { montrerChoix(l); return; }
+  if (!Array.isArray(l)) { ligneSuivante(); return; }
+  const [qui, texte, o] = l;
+  let t = typeof texte === 'function' ? texte() : texte;
+  if (typeof t !== 'string') { console.warn('BOBI : réplique vide', l); t = String(t == null ? '...' : t); }
+  D.ligne = { qui, texte: t, o: o || {} };
+  D.ecrit = 0;
+  $('dQui').textContent = qui in NOMS ? NOMS[qui] : qui;
+  $('dQui').style.color = qui === 'mercure' ? '#ebe8e1' : qui === 'president' || qui === 'liquidateur' ? '#b8b5ae' : '';
+  $('dTexte').textContent = '';
+  $('dSuite').hidden = true;
+  if (D.ligne.o.vise) M.camera.vise = D.ligne.o.vise;
+}
+function montrerChoix(l) {
+  D.choix = l;
+  $('dQui').textContent = l.qui ? (l.qui in NOMS ? NOMS[l.qui] : l.qui) : 'Mercure';
+  $('dTexte').textContent = l.question || '';
+  $('dSuite').hidden = true;
+  const c = $('dChoix');
+  l.options.forEach((op, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.innerHTML = `<b>${i + 1}</b>`;
+    b.append(document.createTextNode(op.t));
+    if (i === 0) b.classList.add('sel');
+    b.addEventListener('click', () => choisir(op));
+    c.appendChild(b);
+  });
+}
+function choisir(op) {
+  audio.son('menu');
+  const l = D.choix;
+  D.choix = null;
+  if (l.cle) noterChoix(l.cle, op.v);
+  if (op.effet) op.effet();
+  if (op.suite) D.file.unshift(...(typeof op.suite === 'function' ? op.suite() : op.suite));
+  ligneSuivante();
+}
+function finirDialogue() {
+  D.actif = false;
+  $('dialogue').hidden = true;
+  M.camera.vise = null;
+  if (!M.cinematique) ctrl.actif = true;
+  const f = D.fin; D.fin = null;
+  if (f) f();
+}
+// la machine à écrire, et la touche pour passer
+function majDialogue(dt) {
+  if (!D.actif) return;
+  if (D.choix) {
+    for (let i = 1; i <= 4; i++) if (E.touche('Digit' + i) && D.choix.options[i - 1]) { choisir(D.choix.options[i - 1]); return; }
+    return;
+  }
+  if (!D.ligne) return;
+  const t = D.ligne.texte;
+  if (D.ecrit < t.length) {
+    const avant = Math.floor(D.ecrit);
+    D.ecrit = Math.min(t.length, D.ecrit + dt * 52);
+    if (Math.floor(D.ecrit) !== avant) { $('dTexte').textContent = t.slice(0, Math.floor(D.ecrit)); if (Math.floor(D.ecrit) % 3 === 0) audio.son('texte'); }
+    if (E.vient('passer') || E.touche('Enter')) { D.ecrit = t.length; $('dTexte').textContent = t; }
+    if (D.ecrit >= t.length) $('dSuite').hidden = false;
+    return;
+  }
+  if (E.vient('passer') || E.touche('Enter')) ligneSuivante();
+}
+$('dialogue').addEventListener('click', (e) => { if (e.target.closest('button')) return; if (!D.ligne) return; if (D.ecrit < D.ligne.texte.length) { D.ecrit = D.ligne.texte.length; $('dTexte').textContent = D.ligne.texte; } else ligneSuivante(); });
+
+/* ======================================================================
+   Personnages de mission
+   ====================================================================== */
+const PROFILS = {
+  agent: { look: 'agent', pv: 70, faction: 'cac40', arme: 'dissuasif', precision: 0.6 },
+  lourd: { look: 'lourd', pv: 170, faction: 'cac40', arme: 'pompe', precision: 0.55 },
+  garde: { look: 'agent', pv: 80, faction: 'ennemi', arme: 'dissuasif', precision: 0.6 },
+  gardeLourd: { look: 'lourd', pv: 160, faction: 'ennemi', arme: 'liquidite', precision: 0.55 },
+  liquidateur: { look: 'liquidateur', pv: 650, faction: 'ennemi', arme: 'pompe', precision: 0.8, boss: true, vitesse: 64, nom: 'Le Liquidateur' },
+  president: { look: 'president', pv: 120, faction: 'ennemi', arme: 'dissuasif', precision: 0.5, nom: 'Le Président' },
+  architecte: { look: 'architecte', pv: 220, faction: 'allie', arme: 'dissuasif', precision: 0.75, nom: "L'Architecte", compagnon: true },
+  ivanka: { look: 'ivanka', pv: 180, faction: 'allie', arme: 'liquidite', precision: 0.7, nom: 'Ivanka', compagnon: true },
+  courtier: { look: 'courtier', pv: 90, faction: 'civil', nom: 'Le Courtier' },
+  comptable: { look: 'comptable', pv: 90, faction: 'civil', nom: 'Le Comptable' },
+  fantome: { look: 'fantome', pv: 90, faction: 'civil', nom: 'Le Fantôme' },
+  sacha: { look: 'traitre', pv: 140, faction: 'ennemi', arme: 'liquidite', precision: 0.6, nom: 'Sacha' },
+  civil: { look: null, pv: 40, faction: 'civil' }
+};
+export function creer(def) {
+  const pr = PROFILS[def.qui] || PROFILS.civil;
+  const pos = position(def.ou || def);
+  const p = ajouterPerso({
+    x: pos.x + (def.dx || 0), y: pos.y + (def.dy || 0), faction: def.faction || pr.faction, type: def.type || def.qui,
+    look: def.look ? (LOOKS[def.look] || def.look) : pr.look ? LOOKS[pr.look] : lookCivil(def.typeCivil || 'costard'),
+    pv: def.pv || pr.pv, pvMax: def.pv || pr.pv, arme: def.arme === undefined ? pr.arme || null : def.arme, precision: def.precision || pr.precision,
+    boss: def.boss || pr.boss, vitesse: def.vitesse || pr.vitesse || 52, nom: def.nom || pr.nom || '', garde: true, compagnon: def.compagnon || pr.compagnon,
+    ang: def.ang || 0, mission: true, argent: def.argent
+  });
+  if (p.arme) p.armes[p.arme] = { chargeur: ARMES[p.arme].chargeur, reserve: 999 };
+  p.ia = def.ia || (p.compagnon ? { mode: 'compagnon' } : p.faction === 'civil' ? { mode: 'immobile' } : { mode: 'combat', t: 0 });
+  if (def.parler) { p.parler = def.parler; p.parlerTexte = def.parlerTexte || 'parler'; }
+  if (def.jamaisFuir) p.jamaisFuir = true;
+  if (def.invulnerable) p.invulnerable = true;
+  if (def.force) p.force = def.force;
+  if (R.mission) R.mission.entites.push(p);
+  return p;
+}
+export function vehicule(def) {
+  const pos = position(def.ou || def);
+  const v = ajouterVehicule(def.type, pos.x + (def.dx || 0), pos.y + (def.dy || 0), def.ang || 0, { garde: true, couleur: def.couleur });
+  if (def.verrouille) v.verrouille = true;
+  if (def.invulnerable) v.invulnerable = true;
+  if (R.mission && !def.persiste) R.mission.entites.push(v);
+  return v;
+}
+export function position(o) {
+  if (typeof o === 'string') return lieux[o] || { x: 0, y: 0 };
+  if (o.lieu) { const l = lieux[o.lieu]; return { x: l.x + (o.dx || 0), y: l.y + (o.dy || 0) }; }
+  if (o.t) return { x: (o.t[0] + OX + 0.5) * TS, y: (o.t[1] + OY + 0.5) * TS };
+  return { x: o.x, y: o.y };
+}
+function entite() { return M.joueur.vehicule || M.joueur; }
+function distanceA(p) { const e = entite(); return Math.hypot(p.x - e.x, p.y - e.y); }
+
+/* ======================================================================
+   Le moteur des missions
+   ====================================================================== */
+export const R = { mission: null };
+const ETAPES = {
+  dialogue: {
+    debut(e, m) { m.attente = true; parler(typeof e.lignes === 'function' ? e.lignes(m) : e.lignes, e).then(() => { m.attente = false; m.etapeFaite = true; }); },
+    maj() { return false; }
+  },
+  appel: {
+    debut(e, m) { audio.son('telephone'); notifier('Appel entrant', NOMS[e.de] || e.de, { vert: true, duree: 2000 }); m.attente = true; setTimeout(() => parler(e.lignes, { ...e, sansBandes: true, enRoulant: true }).then(() => { m.etapeFaite = true; }), 900); },
+    maj() { return false; }
+  },
+  aller: {
+    debut(e, m) { m.cible = position(e.cible); M.marqueurs = [{ ...m.cible, rayon: e.rayon || 24 }]; M.objectif = e.texte; },
+    maj(e, m) {
+      const ent = entite();
+      if (e.vehicule && !M.joueur.vehicule) { M.objectif = e.texteVoiture || 'Trouve une voiture.'; return false; }
+      if (e.aPied && M.joueur.vehicule) { M.objectif = 'Descends de la voiture.'; return false; }
+      M.objectif = e.texte;
+      if (e.sansMenace && MENACE.niveau > 0) { M.objectif = 'Sème le CAC 40 avant d\'y aller.'; return false; }
+      return Math.hypot(ent.x - m.cible.x, ent.y - m.cible.y) < (e.rayon || 24) && (!e.lent || vitesse(ent) < 40 || !ent.mod);
+    },
+    fin() { M.marqueurs = []; }
+  },
+  voiture: {
+    debut(e) { M.objectif = e.texte || 'Trouve une voiture. F pour monter, n\'importe laquelle.'; },
+    maj(e) { return !!M.joueur.vehicule && (!e.modele || M.joueur.vehicule.type === e.modele); }
+  },
+  ramasser: {
+    debut(e, m) { const p = position(e.ou); m.objet = { type: 'objet', x: p.x, y: p.y, mission: true, nom: e.nom }; M.objets.push(m.objet); M.marqueurs = [{ x: p.x, y: p.y }]; M.objectif = e.texte; m.pris = false; m.ecoute = (o) => { if (o === m.objet) { m.pris = true; notifier(e.nom || 'Récupéré', e.detail || ''); } }; bus.on('objetMission', m.ecoute); },
+    maj(e, m) { return m.pris; },
+    fin(e, m) { M.marqueurs = []; }
+  },
+  eliminer: {
+    debut(e, m) {
+      m.cibles = (e.cibles || []).map((d) => { const p = creer(d); p.cible = true; return p; });
+      if (e.gardes) for (const d of e.gardes) creer(d);
+      if (e.vehicules) for (const d of e.vehicules) { const v = vehicule(d); if (d.pour != null) m.cibles[d.pour].ia.vehicule = v; }
+      M.objectif = e.texte;
+    },
+    maj(e, m) {
+      M.marqueurs = m.cibles.filter((p) => !p.mort).map((p) => ({ x: (p.vehicule || p).x, y: (p.vehicule || p).y }));
+      for (const p of m.cibles) if (!p.mort && distanceA(p.vehicule || p) > (e.fuiteMax || 1100)) echouer(e.echecFuite || 'La cible s\'est échappée.');
+      return m.cibles.every((p) => p.mort || p.epargne);
+    },
+    fin() { M.marqueurs = []; }
+  },
+  vagues: {
+    debut(e, m) { m.vague = 0; m.vivants = []; M.objectif = e.texte; lancerVague(e, m); },
+    maj(e, m) {
+      m.vivants = m.vivants.filter((p) => !p.mort);
+      M.marqueurs = m.vivants.slice(0, 6).map((p) => ({ x: p.x, y: p.y }));
+      if (!m.vivants.length) { m.vague++; if (m.vague >= e.vagues.length) return true; lancerVague(e, m); }
+      return false;
+    },
+    fin() { M.marqueurs = []; }
+  },
+  survivre: {
+    debut(e, m) { m.reste = e.duree; M.minuteur = e.duree; M.objectif = e.texte; if (e.menace) fixerMenace(e.menace, { min: e.menace }); },
+    maj(e, m, dt) { m.reste -= dt; M.minuteur = m.reste; return m.reste <= 0; },
+    fin(e) { M.minuteur = null; if (e.menace) MENACE.min = 0; }
+  },
+  semer: {
+    debut(e) { M.objectif = e.texte || 'Sème le CAC 40. Cache-toi, ou trouve un refuge.'; MENACE.min = 0; },
+    maj() { return MENACE.niveau === 0; }
+  },
+  menace: { debut(e) { fixerMenace(e.niveau, { min: e.min || 0 }); }, maj() { return true; } },
+  minuteur: { debut(e, m) { m.mission.minuteur = e.duree; M.minuteur = e.duree; m.mission.texteMinuteur = e.echec; }, maj() { return true; } },
+  stopMinuteur: { debut(e, m) { m.mission.minuteur = null; M.minuteur = null; }, maj() { return true; } },
+  attendre: { debut(e, m) { m.reste = e.duree; if (e.texte) M.objectif = e.texte; }, maj(e, m, dt) { m.reste -= dt; return m.reste <= 0; } },
+  code: { debut(e, m) { m.resultat = e.f(m.mission, m); }, maj(e, m, dt) { return e.jusque ? e.jusque(m.mission, m, dt) : true; } },
+  compagnon: {
+    debut(e, m) {
+      const qui = e.qui;
+      if (e.part) { const p = R.compagnons[qui]; if (p) { if (p.vehicule) sortir(p); p.ia = { mode: 'aller', cible: position(e.vers || 'qg') }; p.compagnon = false; delete R.compagnons[qui]; } return; }
+      if (R.compagnons[qui] && !R.compagnons[qui].mort) return;
+      const j = M.joueur;
+      const p = creer({ qui, x: j.x - 14, y: j.y + 10, ...(e.def || {}) });
+      p.ia = { mode: 'compagnon' };
+      R.compagnons[qui] = p;
+      if (R.mission) R.mission.entites = R.mission.entites.filter((x) => x !== p);
+      if (j.vehicule) entrer(p, j.vehicule, 'passager');
+    },
+    maj() { return true; }
+  },
+  filer: {
+    debut(e, m) {
+      const v = vehicule(e.vehicule); v.allume = true;
+      const c = creer({ qui: 'garde', ...(e.conducteur || {}), x: v.x, y: v.y });
+      entrer(c, v);
+      v.ia = { mode: 'itineraire', points: e.points.map((p) => { const q = position(p); return [q.x, q.y]; }), i: 0, vitesse: e.vitesse || 120 };
+      m.v = v; m.tLoin = 0; m.tPres = 0; M.objectif = e.texte;
+    },
+    maj(e, m, dt) {
+      const v = m.v; const d = distanceA(v);
+      M.marqueurs = [{ x: v.x, y: v.y }];
+      // trop près : il te repère ; trop loin : tu le perds
+      if (d < (e.min || 70) && voit(v.x, v.y, entite().x, entite().y)) { m.tPres += dt; M.invite = 'Trop près. Il va te repérer.'; } else { m.tPres = Math.max(0, m.tPres - dt); M.invite = null; }
+      if (d > (e.max || 340)) { m.tLoin += dt; M.objectif = 'Tu le perds. Rattrape-le.'; } else { m.tLoin = 0; M.objectif = e.texte; }
+      // il ralentit si on traîne trop
+      v.ia.vitesse = d > 260 ? 70 : e.vitesse || 120;
+      if (m.tPres > 3) echouer('Repéré. Le chauffeur a semé tout le monde et prévenu la Tour.');
+      if (m.tLoin > 7) echouer('Perdu de vue. La limousine s\'est fondue dans la nuit.');
+      return v.ia.fini;
+    },
+    fin() { M.marqueurs = []; M.invite = null; }
+  },
+  livrer: {
+    debut(e, m) { m.cible = position(e.vers); M.marqueurs = [{ ...m.cible, rayon: 28 }]; M.objectif = e.texte; m.v = M.joueur.vehicule; m.pvDepart = m.v ? m.v.pv : 0; },
+    maj(e, m) {
+      const ent = entite();
+      if (e.fragile && M.joueur.vehicule) { const v = M.joueur.vehicule; if (m.v !== v) { m.v = v; m.pvDepart = v.pv; } m.casse = (m.casse || 0) + Math.max(0, (m.pvPrec || v.pv) - v.pv); m.pvPrec = v.pv; if (m.casse > e.fragile) echouer(e.echecFragile || 'Le colis n\'a pas aimé la route.'); M.invite = 'Colis : ' + Math.max(0, Math.round(100 - m.casse / e.fragile * 100)) + ' %'; }
+      return Math.hypot(ent.x - m.cible.x, ent.y - m.cible.y) < 28 && (!e.vehicule || M.joueur.vehicule) && vitesse(ent.mod ? ent : { vx: 0, vy: 0 }) < 50;
+    },
+    fin() { M.marqueurs = []; M.invite = null; }
+  },
+  proteger: {
+    debut(e, m) { m.reste = e.duree; M.minuteur = e.duree; M.objectif = e.texte; lancerVague(e, m); m.vague = 0; },
+    maj(e, m, dt) {
+      m.reste -= dt; M.minuteur = m.reste;
+      m.vivants = (m.vivants || []).filter((p) => !p.mort);
+      if (m.vivants.length < 2 && m.vague < e.vagues.length - 1) { m.vague++; lancerVague(e, m); }
+      M.marqueurs = m.vivants.slice(0, 5).map((p) => ({ x: p.x, y: p.y }));
+      return m.reste <= 0;
+    },
+    fin() { M.minuteur = null; M.marqueurs = []; }
+  },
+  infiltrer: {
+    debut(e, m) {
+      m.gardes = e.gardes.map((d) => { const p = creer({ ...d, ia: { mode: 'immobile', regarde: d.regarde ? position(d.regarde) : null } }); p.ronde = d.ronde ? d.ronde.map(position) : null; p.iRonde = 0; p.vue = d.vue || 95; return p; });
+      m.points = e.points.map(position); m.i = 0; m.alerte = false; M.objectif = e.texte;
+    },
+    maj(e, m, dt) {
+      const j = M.joueur;
+      if (!m.alerte) for (const g of m.gardes) {
+        if (g.mort) continue;
+        if (g.ronde) { const c = g.ronde[g.iRonde]; if (Math.hypot(c.x - g.x, c.y - g.y) < 4) g.iRonde = (g.iRonde + 1) % g.ronde.length; else g.ia = { mode: 'aller', cible: c, vitesse: 26, ensuite: { mode: 'immobile' } }; }
+        // un cône de vision devant lui
+        const dx = j.x - g.x, dy = j.y - g.y, d = Math.hypot(dx, dy);
+        const ecart = Math.abs(Math.atan2(dy, dx) - g.ang);
+        const dansCone = d < g.vue && (Math.min(ecart, Math.PI * 2 - ecart) < 0.7 || d < 22) && voit(g.x, g.y, j.x, j.y);
+        g.soupcon = Math.max(0, (g.soupcon || 0) + (dansCone ? dt * (E.tient('courir') ? 2.2 : 1.2) : -dt * 0.5));
+        if (dansCone) M.invite = 'Repéré à ' + Math.round(Math.min(100, g.soupcon * 100)) + ' %';
+        if (g.soupcon > 1 || g.pv < g.pvMax) { m.alerte = true; break; }
+      }
+      if (m.alerte && !m.alerteFaite) {
+        m.alerteFaite = true; M.invite = null;
+        for (const g of m.gardes) if (!g.mort) g.ia = { mode: 'combat', t: 0 };
+        bus.emit('alerteInfiltration');
+        if (e.siRepere === 'echec') echouer(e.echecRepere || 'Repéré. L\'opération est grillée.');
+        else { notifier('Alarme', 'Ils savent. Finis le boulot, et sors vivant.'); if (e.menaceSiRepere) fixerMenace(e.menaceSiRepere); noterChoix(e.cleRepere || 'repere', true); }
+      }
+      const p = m.points[m.i];
+      if (!p) return true;
+      M.marqueurs = [{ x: p.x, y: p.y }];
+      if (Math.hypot(j.x - p.x, j.y - p.y) < 14) {
+        M.invite = '<b>E</b> ' + (e.action || 'poser le micro');
+        if (E.vient('agir')) { m.i++; audio.son('ramasse'); notifier(e.actionFaite || 'Micro posé', (m.i) + ' / ' + m.points.length); }
+      } else if (!m.alerte && !m.gardes.some((g) => g.soupcon > 0.05)) M.invite = null;
+      return m.i >= m.points.length;
+    },
+    fin() { M.marqueurs = []; M.invite = null; }
+  },
+  pirater: {
+    debut(e, m) { m.reste = e.duree; m.cible = position(e.ou); M.objectif = e.texte; const a = R.compagnons.architecte; if (a) { a.ia = { mode: 'aller', cible: m.cible, ensuite: { mode: 'immobile' } }; } lancerVague(e, m); m.vague = 0; },
+    maj(e, m, dt) {
+      const a = R.compagnons.architecte;
+      if (!a || a.mort) { echouer('L\'Architecte est tombé. Plus personne pour parler aux machines.'); return false; }
+      const pres = Math.hypot(a.x - m.cible.x, a.y - m.cible.y) < 12;
+      if (pres && !a.aTerre) m.reste -= dt;
+      M.minuteur = Math.max(0, m.reste);
+      M.invite = pres ? 'Piratage : ' + Math.round((1 - m.reste / e.duree) * 100) + ' %' : 'L\'Architecte rejoint la machine...';
+      m.vivants = (m.vivants || []).filter((p) => !p.mort);
+      if (m.vivants.length < 2 && e.vagues && m.vague < e.vagues.length - 1) { m.vague++; lancerVague(e, m); }
+      M.marqueurs = [{ x: m.cible.x, y: m.cible.y }];
+      if (m.reste <= 0) { a.ia = { mode: 'compagnon' }; return true; }
+      return false;
+    },
+    fin() { M.minuteur = null; M.marqueurs = []; M.invite = null; }
+  },
+  detruire: {
+    debut(e, m) { m.cibles = e.cibles.map((c) => { const v = vehicule({ type: 'blinde', ...c, invulnerable: false }); v.pv = v.pvMax = c.pv || 160; v.relais = true; return v; }); M.objectif = e.texte; },
+    maj(e, m) { M.marqueurs = m.cibles.filter((v) => !v.detruit && v.feu <= 0).map((v) => ({ x: v.x, y: v.y })); return m.cibles.every((v) => v.detruit || v.feu > 0); },
+    fin() { M.marqueurs = []; }
+  },
+  reveiller: {
+    debut(e, m) { const p = R.compagnons[e.qui]; m.p = p; if (p) { p.aTerre = true; p.pv = Math.max(1, p.pv); p.invulnerable = true; } m.reste = e.duree || 40; M.objectif = e.texte; },
+    maj(e, m, dt) {
+      const p = m.p; if (!p) return true;
+      m.reste -= dt; M.minuteur = m.reste;
+      M.marqueurs = [{ x: p.x, y: p.y }];
+      if (m.reste <= 0) { p.invulnerable = false; tuer(p, null, 'saigne'); echouer(e.echec || 'Trop tard.'); return false; }
+      if (Math.hypot(M.joueur.x - p.x, M.joueur.y - p.y) < 14 && !M.joueur.vehicule) { M.invite = '<b>E</b> le relever'; if (E.vient('agir')) { p.aTerre = false; p.invulnerable = false; p.pv = p.pvMax * 0.4; return true; } }
+      else M.invite = null;
+      return false;
+    },
+    fin() { M.minuteur = null; M.marqueurs = []; M.invite = null; }
+  }
+};
+function lancerVague(e, m) {
+  const v = (e.vagues || [])[m.vague || 0];
+  if (!v) return;
+  m.vivants = (m.vivants || []).concat(v.map((d) => creer(d)));
+}
+
+export function lancerMission(def) {
+  if (R.mission) return;
+  audio.son('mission');
+  const m = { def, i: -1, etape: null, entites: [], t: 0, minuteur: null, debut: Date.now(), argentDebut: ETAT.argent, morts: ETAT.conscience.civils + ETAT.conscience.agents };
+  R.mission = m;
+  ETAT.enCours = def.id;
+  if (def.meteo) M.meteoForcee = def.meteo;
+  M.reperes = [];
+  annoncer(def.titre, def.chapitreNom || '');
+  setTimeout(() => etapeSuivante(), 900);
+}
+function etapeSuivante() {
+  const m = R.mission;
+  if (!m) return;
+  if (m.etape && ETAPES[m.etape.type].fin) ETAPES[m.etape.type].fin(m.etape, m.etat);
+  m.i++;
+  let e = m.def.etapes[m.i];
+  while (e && e.si && !e.si(m)) { m.i++; e = m.def.etapes[m.i]; }
+  if (!e) { reussir(); return; }
+  m.etape = e;
+  m.etat = { mission: m };
+  m.etapeFaite = false;
+  ETAPES[e.type].debut(e, m.etat);
+}
+export function maj(dt) {
+  majDialogue(dt);
+  majReperes();
+  majCompagnons(dt);
+  const m = R.mission;
+  if (!m || !m.etape || R.echec) return;
+  m.t += dt;
+  if (m.minuteur != null) { m.minuteur -= dt; M.minuteur = m.minuteur; if (m.minuteur <= 0) { echouer(m.texteMinuteur || 'Trop tard.'); return; } }
+  // un compagnon indispensable qui tombe : c'est fini
+  for (const qui of m.def.proteger || []) { const p = R.compagnons[qui]; if (p && p.mort) { echouer((NOMS[qui] || qui) + ' est mort. ' + (qui === 'ivanka' ? 'Tu entends encore son rire dans la voiture.' : 'Il avait toujours un coup d\'avance. Pas celui-là.')); return; } }
+  const e = m.etape;
+  if (m.etat.etapeFaite || ETAPES[e.type].maj(e, m.etat, dt)) etapeSuivante();
+}
+function nettoyer(m) {
+  for (const x of m.entites) {
+    if (estVehicule(x)) { if (x !== (M.joueur && M.joueur.vehicule)) { x.garde = false; if (!x.conducteur || x.conducteur.mission) M.vehicules = M.vehicules.filter((v) => v !== x); } }
+    else if (x !== M.joueur) { x.garde = false; if (x.vehicule) sortir(x); M.persos = M.persos.filter((p) => p !== x); }
+  }
+  M.objets = M.objets.filter((o) => !o.mission);
+  M.marqueurs = []; M.objectif = ''; M.minuteur = null; M.invite = null;
+  if (!M.aube) M.meteoForcee = null;
+  MENACE.min = 0;
+}
+function reussir() {
+  const m = R.mission;
+  const def = m.def;
+  nettoyer(m);
+  R.mission = null;
+  ETAT.enCours = null;
+  if (!ETAT.missions.includes(def.id)) ETAT.missions.push(def.id);
+  const r = typeof def.recompense === 'function' ? def.recompense() : def.recompense || {};
+  if (r.argent) gagner(r.argent);
+  if (r.relations) for (const k in r.relations) relation(k, r.relations[k]);
+  if (r.arme) donnerArme(r.arme, ARMES[r.arme].chargeur * 3);
+  if (def.apres) def.apres();
+  audio.son('mission');
+  const duree = Math.round((Date.now() - m.debut) / 1000);
+  ecranFin(def, true, [
+    ['Durée', Math.floor(duree / 60) + ' min ' + String(duree % 60).padStart(2, '0')],
+    ['Récompense', r.argent ? '+' + r.argent.toLocaleString('fr-FR') + ' €' : 'rien, à part ta peau'],
+    ['Menace atteinte', ['calme', 'surveillance', 'audit', 'OPA', 'crise', 'effondrement'][MENACE.maxAtteint] || 'calme'],
+    ['Morts cette nuit', String(ETAT.conscience.civils + ETAT.conscience.agents - m.morts)]
+  ], typeof def.morale === 'function' ? def.morale() : def.morale);
+  MENACE.maxAtteint = 0;
+  sauverPartie();
+  if (def.fin) setTimeout(() => def.fin(), 400);
+}
+export function echouer(raison) {
+  const m = R.mission;
+  if (!m || R.echec) return;
+  R.echec = true;
+  audio.son('echec');
+  const def = m.def;
+  setTimeout(() => {
+    nettoyer(m);
+    R.mission = null; R.echec = false; ETAT.enCours = null;
+    for (const k of Object.keys(R.compagnons)) { const p = R.compagnons[k]; if (p && (p.mort || def.proteger && def.proteger.includes(k))) { if (p.vehicule) sortir(p); M.persos = M.persos.filter((q) => q !== p); delete R.compagnons[k]; } }
+    if (D.actif) finirDialogue();
+    ecranFin(def, false, [['Raison', raison]], def.moraleEchec || 'Personne ne te le reprochera. Personne ne se souviendra de toi non plus.');
+  }, raison === 'mort' || raison === 'arrete' ? 4200 : 600);
+}
+export function echec(type) {
+  if (!R.mission) return;
+  echouer(type === 'mort' ? 'Liquidé.' : 'Saisi par le CAC 40.');
+}
+function ecranFin(def, ok, details, morale) {
+  ctx.JEU.ecran = 'finMission';
+  M.pause = true;
+  $('finMission').hidden = false;
+  $('fTampon').textContent = ok ? 'Accompli' : 'Échec';
+  $('fTampon').className = 'tampon' + (ok ? '' : ' echec');
+  $('fRef').textContent = 'Dossier ' + (def.chapitreNom || 'hors chapitre') + ', réf. ' + def.id.toUpperCase();
+  $('fTitre').textContent = def.titre;
+  const dl = $('fDetails'); dl.textContent = '';
+  for (const [k, v] of details) { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); }
+  $('fMorale').textContent = morale || '';
+  const nav = $('fMenu'); nav.textContent = '';
+  const bouton = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { $('finMission').hidden = true; ctx.JEU.ecran = null; M.pause = false; E.relacher(); f(); }; nav.appendChild(b); };
+  if (ok) bouton('Continuer', () => {});
+  else { bouton('Recommencer', () => { const l = position(def.depart || def.lieu || 'qg'); placerJoueur(l.x, l.y); lancerMission(def); }); bouton('Laisser tomber', () => {}); }
+  nav.firstChild.classList.add('sel');
+}
+export function placerJoueur(x, y) {
+  const j = M.joueur;
+  if (j.vehicule) sortir(j);
+  j.x = x; j.y = y; M.camera.x = x; M.camera.y = y;
+}
+
+/* ======================================================================
+   Repères de mission sur la carte, et le déclenchement en marchant dessus
+   ====================================================================== */
+export function disponibles() {
+  return CAMPAGNE.filter((d) => !ETAT.missions.includes(d.id) && (d.requis || []).every((r) => ETAT.missions.includes(r)) && (!d.condition || d.condition()));
+}
+let tReperes = 0;
+function majReperes() {
+  if (!ctx || ctx.JEU.etat !== 'jeu') return;
+  tReperes -= M.dt;
+  if (tReperes > 0) return;
+  tReperes = 0.3;
+  if (R.mission) { M.reperes = []; return; }
+  const dispo = disponibles();
+  const contrats = CONTRATS.filter((c) => !ETAT.missions.includes(c.id) && (c.requis || []).every((r) => ETAT.missions.includes(r)));
+  M.reperes = dispo.map((d) => ({ ...position(d.lieu), lettre: d.lettre || 'M', def: d }))
+    .concat(contrats.filter((c) => R.contratActif === c.id).map((c) => ({ ...position(c.lieu), lettre: 'C', def: c })));
+  if (R.rdv && !ETAT.missions.includes(R.rdv.id)) M.reperes.push({ ...position(R.rdv.lieu), lettre: 'I', def: R.rdv });
+  const e = entite();
+  for (const r of M.reperes) {
+    if (Math.hypot(r.x - e.x, r.y - e.y) < 22 && !R.mission && !D.actif) {
+      if (r.def.aPied && M.joueur.vehicule) { M.invite = 'Descends pour commencer : ' + r.def.titre; return; }
+      if (MENACE.niveau > 0) { M.invite = 'Sème d\'abord le CAC 40.'; return; }
+      M.invite = null;
+      lancerMission(r.def);
+      return;
+    }
+  }
+
+}
+
+/* ======================================================================
+   Compagnons : Ivanka et l'Architecte peuvent venir avec toi
+   ====================================================================== */
+R.compagnons = {};
+let tBavard = 30;
+function majCompagnons(dt) {
+  if (!ctx || ctx.JEU.etat !== 'jeu') return;
+  // C : attendre ou suivre
+  if (E.vient('compagnon')) for (const p of Object.values(R.compagnons)) if (p && !p.mort) { p.ia.attendre = !p.ia.attendre; bulle(p, p.ia.attendre ? ['J\'attends. Pas trop longtemps.', 'Je bouge pas.', 'Va. Je couvre.'][Math.floor(H() * 3)] : ['Je te suis.', 'On y va.', 'Enfin.'][Math.floor(H() * 3)]); }
+  // en voiture, ils parlent
+  tBavard -= dt;
+  const j = M.joueur;
+  if (tBavard <= 0 && j.vehicule && !D.actif) {
+    tBavard = 45 + H() * 40;
+    const p = j.vehicule.passagers.find((q) => q.compagnon);
+    if (p) {
+      const cle = p.type === 'ivanka' ? 'ivanka' : 'architecte';
+      const l = RUE.trajet[cle].filter((x) => !x.si || x.si());
+      const r = l[Math.floor(H() * l.length)];
+      if (r) parler(r.l, { sansBandes: true, enRoulant: true });
+    }
+  }
+  for (const k of Object.keys(R.compagnons)) {
+    const p = R.compagnons[k];
+    if (!p) continue;
+    if (p.mort && !R.mission) { delete R.compagnons[k]; notifier(NOMS[k] + ' est tombé', 'Tu l\'as laissé seul une seconde de trop.'); if (k === 'ivanka') relation('ivanka', -30); }
+  }
+}
+bus.on('mort', ({ victime, tueur }) => {
+  // les compagnons jugent
+  if (tueur !== M.joueur || victime.faction !== 'civil') return;
+  for (const p of Object.values(R.compagnons)) {
+    if (!p || p.mort || Math.hypot(p.x - victime.x, p.y - victime.y) > 300) continue;
+    if (p.type === 'ivanka') { relation('ivanka', -6); bulle(p, ['T\'es malade ? Il t\'avait rien fait !', 'Arrête. Arrête ça.', 'C\'est ça, ta révolution ? Buter des passants ?'][Math.floor(H() * 3)]); }
+    if (p.type === 'architecte') { relation('architecte', -3); bulle(p, ['Inutile. Et ça se paie.', 'Tu leur donnes raison.', 'Chaque mort comme ça, c\'est un point pour eux.'][Math.floor(H() * 3)]); }
+  }
+});
+bus.on('dormir', () => sauverPartie());
+bus.on('aumone', () => { relation('ivanka', 1); if (R.compagnons.ivanka) bulle(R.compagnons.ivanka, 'T\'es moins con que t\'en as l\'air.'); });
+
+/* ======================================================================
+   Nouvelle partie, reprise
+   ====================================================================== */
+export function nouvellePartie() {
+  creerJoueur(lieux.parvis.x, lieux.parvis.y + 8);
+  M.camera.x = M.joueur.x; M.camera.y = M.joueur.y;
+  M.heure = 23.25;
+  setTimeout(() => lancerMission(CAMPAGNE[0]), 1200);
+}
+export function reprendre() {
+  const qg = ETAT.logement === 'prebendes' ? lieux.appartIvanka || lieux.qg : lieux.qg;
+  creerJoueur(qg.x, qg.y);
+  M.camera.x = qg.x; M.camera.y = qg.y;
+  garageVoiture();
+  notifier('Garage 15', 'Nuit ' + ETAT.jour + '. Solde : ' + ETAT.argent + ' €.' + (ETAT.dette ? ' Dette : ' + ETAT.dette + ' €.' : ''));
+  if (ETAT.fin) epilogue(ETAT.fin, true);
+}
+// la voiture de Mercure attend au garage
+export function garageVoiture() {
+  if (!ETAT.missions.includes('arrivee')) return;
+  if (M.vehicules.some((v) => v.mienne)) return;
+  const v = ajouterVehicule(ETAT.vehicule || 'comete', lieux.qgVoiture.x, lieux.qgVoiture.y, -Math.PI / 2, { garde: true });
+  v.mienne = true;
+  return v;
+}
+
+/* ======================================================================
+   Zones d'action fixes : le garage (réparer, sauver), la laverie, la planque d'Ivanka
+   ====================================================================== */
+M.zonesAction = [
+  { x: lieux.qg.x + 40, y: lieux.qg.y - 30, r: 18, texte: 'dormir, sauvegarder', action: 'dormir' },
+  { x: lieux.qg.x - 60, y: lieux.qg.y - 30, r: 18, texte: 'établi : réparer la voiture, munitions', action: 'etabli' }
+];
+bus.on('agir', (c) => {
+  if (c.type === 'affiche') { notifier('Sur le mur', c.prop.texte, { duree: 7000 }); ETAT.secrets.includes('mur:' + c.prop.x) || ETAT.secrets.push('mur:' + c.prop.x); return; }
+  if (c.type === 'cabine') { cabine(c.prop); return; }
+  if (c.type === 'parler' && c.p.parler) { c.p.parler(c.p); return; }
+  if (c.type !== 'zone') return;
+  const z = c.zone;
+  if (z.action === 'dormir') {
+    sauverPartie();
+    M.joueur.pv = M.joueur.pvMax;
+    parler([['mercure', ETAT.logement === 'prebendes' ? 'Ivanka dort déjà. Elle dort toujours mieux que moi.' : 'Le canapé du garage. Ressort numéro quatre dans le rein gauche. Chez moi.'], ['?', 'Partie sauvegardée. La pluie, elle, ne s\'arrête pas.']], { sansBandes: true });
+  }
+  if (z.action === 'etabli') {
+    const v = M.vehicules.find((x) => x.mienne && Math.hypot(x.x - z.x, x.y - z.y) < 140);
+    const prix = v ? Math.round((v.pvMax - v.pv) * 4) : 0;
+    const mun = 300;
+    parler([{ qui: 'comptable', question: 'Le Comptable a laissé une note sur l\'établi : « Tout se paie. Même ici. »', options: [
+      { t: v && prix > 0 ? 'Réparer la voiture (' + prix + ' €)' : 'La voiture va bien.', effet: () => { if (v && prix > 0) { if (ETAT.argent < prix) { notifier('Fonds insuffisants', 'Le garage ne fait pas crédit. La banque, si. À 4 % la nuit.'); return; } payer(prix); v.pv = v.pvMax; v.feu = 0; notifier('Réparée', '-' + prix + ' €'); } } },
+      { t: 'Munitions pour toutes les armes (' + mun + ' €)', effet: () => { if (ETAT.argent < mun) { notifier('Fonds insuffisants', 'Même les balles, maintenant, c\'est à crédit.'); return; } payer(mun); for (const k in ETAT.armes) if (ARMES[k].chargeur) ETAT.armes[k].reserve += ARMES[k].chargeur * 3; notifier('Munitions', '-' + mun + ' €'); } },
+      { t: 'Rien.', effet: () => {} }
+    ] }], { sansBandes: true });
+  }
+});
+// la laverie : il suffit d'y entrer en voiture
+let tLaverie = 0;
+bus.on('entre', () => {});
+setInterval(() => {
+  if (!M.joueur || !M.joueur.vehicule || !ctx || ctx.JEU.etat !== 'jeu') return;
+  const b = batimentEn(M.joueur.vehicule.x, M.joueur.vehicule.y);
+  if (!b || b.nom !== 'Laverie Offshore') { tLaverie = 0; return; }
+  if (Date.now() - tLaverie < 8000) return;
+  tLaverie = Date.now();
+  const r = laverie(b);
+  if (r === 'propre') notifier('Laverie Offshore', 'Votre véhicule est déjà blanc comme un compte aux Caïmans.');
+  else if (r === 'vu') notifier('Laverie Offshore', 'Pas devant les témoins, monsieur. Revenez quand personne ne regarde.');
+  else if (r === 'pauvre') notifier('Laverie Offshore', 'L\'opacité a un coût. Vous ne l\'avez pas.');
+  else if (typeof r === 'number') { notifier('Laverie Offshore', 'Nouvelle peinture, nouvelle identité fiscale. ' + r + ' €. Indice effacé.', { vert: true }); audio.son('ramasse'); }
+}, 300);
+
+/* ---------- Le Fantôme appelle depuis les cabines ---------- */
+function cabine(prop) {
+  if (ETAT.missions.includes('assemblee') && !ETAT.secrets.includes('cabine:' + prop.x)) {
+    ETAT.secrets.push('cabine:' + prop.x);
+    const l = RUE.cabines[Math.floor(H() * RUE.cabines.length)];
+    parler(l, { sansBandes: true });
+    return;
+  }
+  parler([['?', 'Tonalité. Puis une voix enregistrée : « Ce numéro n\'est plus attribué. Comme vous. »']], { sansBandes: true });
+}
+
+/* ======================================================================
+   Le téléphone
+   ====================================================================== */
+export function telephone(ouvrir) {
+  if (!ouvrir) { $('telephone').hidden = true; ctx.JEU.ecran = null; M.pause = false; E.relacher(); return; }
+  if (R.mission && R.mission.etape && R.mission.etape.type === 'dialogue') return;
+  ctx.JEU.ecran = 'telephone';
+  M.pause = true;
+  $('telephone').hidden = false;
+  E.relacher();
+  pageTel('accueil');
+}
+function pageTel(page) {
+  const ecran = $('tEcran');
+  ecran.textContent = '';
+  $('tHeure').textContent = String(Math.floor(M.heure)).padStart(2, '0') + ':' + String(Math.floor((M.heure % 1) * 60)).padStart(2, '0');
+  const titre = (t) => { const h = document.createElement('h3'); h.textContent = t; ecran.appendChild(h); };
+  const bouton = (t, s, f, inactif) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<b></b><span></span>`; b.querySelector('b').textContent = t; b.querySelector('span').textContent = s || ''; b.disabled = !!inactif; b.onclick = () => { audio.son('menu'); f(); }; ecran.appendChild(b); return b; };
+  const msg = (de, t) => { const p = document.createElement('p'); p.className = 'msg'; p.innerHTML = '<b></b> '; p.querySelector('b').textContent = de; p.append(t); ecran.appendChild(p); };
+  if (page === 'accueil') {
+    titre('BOBI OS');
+    bouton('Missions', disponibles().length + ' en attente', () => pageTel('missions'));
+    if (ETAT.missions.includes('horsbilan')) bouton('Contrats', 'le Courtier a du travail', () => pageTel('contrats'));
+    bouton('Le Mauvais Coin', 'voitures d\'occasion, sans questions', () => pageTel('voitures'));
+    bouton('Armurerie du Comptable', 'livrée au garage', () => pageTel('armes'));
+    if (ETAT.relations.ivanka > 0) bouton('Ivanka', ETAT.relations.ivanka >= 60 ? 'elle répond toujours' : 'elle répond parfois', () => pageTel('ivanka'));
+    bouton('Conscience', 'ce que tu as fait', () => pageTel('conscience'));
+    bouton('Sauvegarder', 'sur cet appareil', () => { sauverPartie(); notifier('Sauvegardé', 'La nuit ' + ETAT.jour + ' est gardée en mémoire.'); telephone(false); });
+  }
+  if (page === 'missions') {
+    titre('Missions');
+    const d = disponibles();
+    if (!d.length) msg('BOBI', R.mission ? 'Une mission est en cours.' : 'Rien pour l\'instant. La ville te rappellera. Elle rappelle toujours.');
+    for (const m of d) bouton(m.titre, (NOMS[m.donneur] || '') + ' : ' + (m.resume || ''), () => { M.gps = position(m.lieu); notifier('GPS', 'Repère posé : ' + m.titre); telephone(false); });
+    bouton('Retour', '', () => pageTel('accueil'));
+  }
+  if (page === 'contrats') {
+    titre('Contrats');
+    msg('Le Courtier', 'Des noms, des adresses, des chiffres. Moi je fais l\'intermédiaire, toi tu fais le reste.');
+    for (const c of CONTRATS) {
+      if (ETAT.missions.includes(c.id)) { bouton(c.titre, 'soldé', () => {}, true); continue; }
+      if (!(c.requis || []).every((r) => ETAT.missions.includes(r))) continue;
+      bouton(c.titre, c.resume + ' Prime : ' + c.prime + ' €', () => { R.contratActif = c.id; M.gps = position(c.lieu); notifier('Contrat accepté', c.titre + '. Va au repère C.'); telephone(false); });
+    }
+    bouton('Retour', '', () => pageTel('accueil'));
+  }
+  if (page === 'voitures') {
+    titre('Le Mauvais Coin');
+    for (const it of BOUTIQUE.voitures) {
+      const a = ETAT.vehicules.includes(it.type);
+      bouton(it.nom + (a ? ' (au garage)' : ''), a ? 'la sortir à la place de l\'autre' : it.texte + ' ' + it.prix.toLocaleString('fr-FR') + ' €', () => {
+        if (!a) { if (ETAT.argent < it.prix) { notifier('Refusé', 'Le vendeur a ri. Fort.'); return; } payer(it.prix); ETAT.vehicules.push(it.type); }
+        ETAT.vehicule = it.type;
+        M.vehicules = M.vehicules.filter((v) => !v.mienne || v.conducteur === M.joueur);
+        notifier(it.nom, 'Elle t\'attend au Garage 15.');
+        garageVoiture();
+        pageTel('voitures');
+      });
+    }
+    bouton('Retour', '', () => pageTel('accueil'));
+  }
+  if (page === 'armes') {
+    titre('Armurerie');
+    msg('Le Comptable', 'Livraison au garage, paiement d\'avance, pas de reçu. Les reçus, c\'est pour les gens honnêtes.');
+    for (const it of BOUTIQUE.armes) {
+      const a = ETAT.armes[it.arme];
+      if (it.requis && !ETAT.missions.includes(it.requis)) continue;
+      bouton(ARMES[it.arme].nom + (a ? ' (munitions)' : ''), (a ? 'recharge complète ' + it.mun + ' €' : it.texte + ' ' + it.prix + ' €'), () => {
+        const prix = a ? it.mun : it.prix;
+        if (ETAT.argent < prix) { notifier('Refusé', 'Le Comptable ne vend pas à crédit. Il vend des crédits.'); return; }
+        payer(prix); donnerArme(it.arme, ARMES[it.arme].chargeur * 4); pageTel('armes');
+      });
+    }
+    bouton('Gilet pare-balles', '650 €', () => { if (ETAT.argent < 650) { notifier('Refusé', 'Pas assez.'); return; } payer(650); M.joueur.blindage = 100; notifier('Gilet', 'Il sent la sueur d\'un autre.'); });
+    bouton('Retour', '', () => pageTel('accueil'));
+  }
+  if (page === 'ivanka') {
+    titre('Ivanka');
+    const r = ETAT.relations.ivanka;
+    msg('Ivanka', r >= 60 ? 'T\'es où ? Je m\'inquiète. Me le fais pas répéter.' : r >= 25 ? 'Si c\'est pour une virée, je finis à 4 h. Si c\'est pour un cadavre, oublie-moi.' : 'Qui t\'a donné ce numéro ?');
+    if (!R.compagnons.ivanka && !R.mission && r >= 25) bouton('Viens avec moi', 'elle te rejoint', () => { const j = M.joueur; const p = creer({ qui: 'ivanka', x: j.x + 30, y: j.y }); p.ia = { mode: 'compagnon' }; R.compagnons.ivanka = p; telephone(false); bulle(p, 'J\'étais à deux rues. Comme toujours.'); });
+    if (R.compagnons.ivanka) bouton('Rentre', 'elle repart', () => { const p = R.compagnons.ivanka; if (p.vehicule) sortir(p); p.ia = { mode: 'aller', cible: lieux.appartIvanka || lieux.qg }; p.compagnon = false; p.garde = false; delete R.compagnons.ivanka; telephone(false); });
+    for (const d of IVANKA.rendezVous) if (!ETAT.missions.includes(d.id) && r >= (d.min || 0) && (d.requis || []).every((x) => ETAT.missions.includes(x))) bouton(d.titre, d.resume, () => { M.gps = position(d.lieu); R.rdv = d; notifier('Rendez-vous', d.titre + '. Repère posé.'); telephone(false); });
+    bouton('Retour', '', () => pageTel('accueil'));
+  }
+  if (page === 'conscience') {
+    titre('Conscience');
+    const c = ETAT.conscience;
+    msg('BOBI', `Passants tués : ${c.civils}. Agents tués : ${c.agents}. Contrats exécutés : ${c.cibles}. Épargnés : ${c.epargnes}. Pièces données : ${c.aumones}. Réveils à la clinique : ${c.morts}. Saisies : ${c.arrestations}.`);
+    msg('BOBI', `Architecte : ${ETAT.relations.architecte}. Ivanka : ${ETAT.relations.ivanka}. Courtier : ${ETAT.relations.courtier}.`);
+    msg('BOBI', `Tampons Article 15 : ${ETAT.tampons.length} / 15. Dette : ${ETAT.dette} €.`);
+    bouton('Retour', '', () => pageTel('accueil'));
+  }
+  const premier = ecran.querySelector('button:not([disabled])');
+  if (premier) premier.classList.add('sel');
+}
+
+/* ======================================================================
+   Les fins
+   ====================================================================== */
+export function fin(cle) {
+  ETAT.fin = cle;
+  sauverPartie();
+  epilogue(cle, false);
+}
+function epilogue(cle, reprise) {
+  const f = FINS[cle];
+  if (!f) return;
+  if (f.aube) { M.aube = true; M.heure = 6.1; M.meteoForcee = 'aube'; }
+  if (f.krach) { M.krach = true; M.bandeau = 'CAC40 -100%   DIVIDENDO -100%   SABLIER -100%   LE MARCHE : ERREUR 415   '; }
+  if (f.bandeau) M.bandeau = f.bandeau;
+  if (f.meteo) M.meteoForcee = f.meteo;
+  if (reprise) return;
+  // le générique
+  const g = $('defile'); g.textContent = '';
+  const ajout = (tag, t) => { const n = document.createElement(tag); n.textContent = t; g.appendChild(n); };
+  ajout('h3', f.titre);
+  for (const l of f.texte) ajout('p', typeof l === 'object' ? l.get() : l);
+  ajout('h3', 'BOBI');
+  for (const l of ['Bientôt On Braque Internet.', 'Une production DBV.', 'Mercure B101 dans son propre rôle, ou presque.', 'Code, ville, pluie : Mr Robot à la réal.', 'Aucun personnage n\'existe. Le CAC 40 non plus. Ou alors, pas comme ça.', 'Article 15 : débrouillez-vous.']) ajout('p', l);
+  ctx.JEU.ecran = 'generique';
+  M.pause = true;
+  $('generique').hidden = false;
+  const fermer = () => { $('generique').hidden = true; ctx.JEU.ecran = null; M.pause = false; window.removeEventListener('keydown', touche); if (f.mort) ctx.retourTitre(); else notifier(f.apres || 'Épilogue', 'La ville est à toi. Ce qu\'il en reste.'); };
+  const touche = (e) => { if (e.code === 'Escape' || e.code === 'Enter') fermer(); };
+  window.addEventListener('keydown', touche);
+  setTimeout(fermer, 62000);
+}
+export { notifier, annoncer, parler as dire };

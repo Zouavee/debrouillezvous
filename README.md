@@ -78,6 +78,20 @@ Sur la page publique : chaque passage expliqué est surligné ; un clic ouvre l'
 - Stockage : même magasin `dbv-radio` que la radio, clés `barz-index`, `barz-corbeille`, `barz/texte/<id>`, `barz/son/<id>/<version>/<n>`, `barz/pochette/<id>/<version>`. Un nouveau MP3 ou une nouvelle cover reçoit une nouvelle version : l'ancien fichier n'est effacé qu'une fois le nouveau enregistré, et un envoi jamais enregistré est effacé au bout d'un jour.
 - Attention aux droits : n'y mettre que des sons dont on a les droits (ceux de Mercure et de DBV).
 
+## BOBI (/bobi), le jeu de DBV
+
+« Bientôt On Braque Internet ». Un jeu complet en vue de dessus, dans l'esprit des premiers GTA, jouable dans le navigateur au clavier et à la souris (AZERTY et QWERTY reconnus). Entrées cachées sur le site : le graffiti « B.O.B.I » du mur de « Dans la tête de B101 », ou taper « bobi » n'importe où. La page /bobi/ ne charge rien du site principal et le site principal ne charge rien du jeu.
+
+- Moteur maison, sans bibliothèque : tout est dessiné dans une petite toile (environ 480 x 270) agrandie au plus proche voisin, avec une carte de lumière multipliée (la nuit), une couche émissive (néons, fenêtres, phares) et son halo, la pluie, le brouillard, les reflets sur la chaussée mouillée. Bâtiments extrudés en perspective.
+- Tours en 352 x 272 cases : la Loire et ses ponts, le Vieux Tours et Plumereau, la rue Nationale, Jean-Jaurès, les Halles, la gare, la cathédrale, la Cote (quartier d'affaires fictif, Tour Indice), Saint-Symphorien, l'ouest industriel et la Casse à Dédé, le Cher et la cité Rabelais. Les routes du bord se perdent dans le noir : la circulation y entre et en sort.
+- 182 bâtiments ouverts et meublés (bars, kebabs, tabacs, épiceries de nuit, laveries, pharmacies, hôtels, banques, halls, appartements, bureaux, entrepôts), reconnaissables à leur seuil éclairé ; on y achète à manger, on se soigne, on joue, on dort (sauvegarde), on revend des voitures volées chez Dédé.
+- Circulation (feux, freinage derrière le joueur et devant les piétons), livreurs à vélo, passants (parapluies sous la pluie), prostituées, crackheads, sans-abri, dealers, file de la banque alimentaire, pigeons et rats. Météo variable : nuits sèches, brouillard, averses, orages ; certaines missions imposent leur temps.
+- Indice de menace du CAC 40 (5 niveaux) : filature discrète au 1, arrestation au 2 (y compris en voiture), tirs, barrages, drones au-dessus. Refuges : parkings, garage. La Laverie Offshore efface l'indice contre de l'argent.
+- Campagne en cinq chapitres (17 missions), 4 contrats, 2 rendez-vous avec Ivanka (on peut emménager chez elle), des choix qui comptent (tuer ou épargner, qui sauver, à qui se fier) et quatre fins : Article 15 (l'aube se lève, la pluie s'arrête), Krach, Rachat, Liquidé (Mercure meurt seul, le CAC 40 garde la ville). Trop de passants tués et la bonne fin se retourne.
+- Économie : missions, contrats, loyer, dette à 4 % la nuit, factures de clinique, amendes, réparations, achats (voitures, armes) depuis le téléphone (T).
+- Son entièrement synthétisé ; autoradio : DBV Radio (les vrais sons et jingles du site) et Radio Dividende (12 pubs et infos satiriques, fabriquées par `python3 outils/bobi-radio.py`).
+- Code : `bobi/js/` (carte.js la ville, rendu.js l'image, monde.js la simulation, ia.js les comportements, menace.js le CAC 40, histoire.js le moteur des missions, campagne.js toute l'écriture, meubles.js et vie.js les intérieurs et la rue). Pour tester en local : un serveur statique, puis /bobi/?essai (sauvegarde séparée, `window.BOBI` dans la console).
+
 ## Jingles
 
 14 jingles dans `radio/jingles/`, fabriqués par `python3 outils/radio-jingles.py` (voix de synthèse de macOS, filtre radio, effets hachés). Pour en ajouter : une ligne dans la liste `JINGLES` du script, le lancer (il ne refait que les absents), ajouter le fichier dans `radio/catalogue.txt`, puis `python3 outils/radio.py`. La radio les tire au hasard, sans en repasser un avant que les autres soient passés : un entre chaque son tant qu'il y a moins de 4 sons, puis un tous les 2 à 4 sons.

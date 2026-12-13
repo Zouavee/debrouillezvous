@@ -852,3 +852,7 @@ h2 { margin: 0; font-family: var(--f-pochoir); font-weight: 900; text-transform:
   .hud-nav .hud-barz { align-self: flex-start; margin: 3vh 0 0; padding: 0; border: 0; font-size: clamp(2.6rem, 11vw, 4.4rem); line-height: .8; }
 }
 
+/* ---------- BOBI : le graffiti du mur ouvre le jeu ---------- */
+.tableau .graff-lien { pointer-events: auto; text-decoration: none; cursor: pointer; transition: -webkit-text-stroke-color .5s, color .5s, text-shadow .5s; }
+.tableau .graff-lien:hover, .tableau .graff-lien:focus-visible { -webkit-text-stroke-color: rgba(61,255,107,.55); color: rgba(61,255,107,.04); text-shadow: 0 0 40px rgba(61,255,107,.25); outline: none; }
+

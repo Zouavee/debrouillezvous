@@ -93,7 +93,8 @@
     robot: function () { murmure('Mr Robot à la réal. il est déjà dans le code.'); },
     fsociety: function () { murmure('mauvaise série. ici, c\'est DBV.', '#ff3a1d'); },
     archives: function () { murmure('elles n\'existent pas. /archives/ non plus.'); },
-    '0415': function () { murmure('trop tard. les logs sont effacés.', '#ff3a1d'); }
+    '0415': function () { murmure('trop tard. les logs sont effacés.', '#ff3a1d'); },
+    bobi: function () { murmure('bientôt on braque internet. connexion...', '#3dff6b'); setTimeout(function () { location.href = '/bobi/'; }, 1700); }
   };
   var KONAMI = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
   var tampon = '', iKonami = 0;
