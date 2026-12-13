@@ -4,7 +4,7 @@ import { E, souris } from './entree.js';
 import { M, bus, autour, estVehicule, entrer, sortir, blesser, bulle, obstacles } from './monde.js';
 import { deplacer } from './persos.js';
 import { tirer, ARMES, ORDRE } from './armes.js';
-import { vitesse, avancee } from './vehicules.js';
+import { vitesse, avancee, cercles } from './vehicules.js';
 import { ecran, versMonde } from './rendu.js';
 import { ETAT, payer } from './etat.js';
 import { props, TS } from './carte.js';
@@ -131,10 +131,12 @@ function changerArme(j) {
 
 // monter dans la voiture la plus proche (et virer le conducteur s'il y en a un)
 function monter(j) {
-  let meilleur = null, md = 26;
-  for (const v of autour(j.x, j.y, 30, estVehicule)) {
+  // la distance à la carrosserie, pas au centre : on monte dans une limousine par l'arrière aussi
+  let meilleur = null, md = 12;
+  for (const v of autour(j.x, j.y, 40, estVehicule)) {
     if (v.detruit || v.feu > 0) continue;
-    const d = Math.hypot(v.x - j.x, v.y - j.y);
+    let d = 1e9;
+    for (const [cx, cy, r] of cercles(v)) d = Math.min(d, Math.hypot(cx - j.x, cy - j.y) - r);
     if (d < md) { md = d; meilleur = v; }
   }
   if (!meilleur) return;

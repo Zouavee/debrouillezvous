@@ -156,7 +156,8 @@ export function creer(def) {
     ang: def.ang || 0, mission: true, argent: def.argent
   });
   if (p.arme) p.armes[p.arme] = { chargeur: ARMES[p.arme].chargeur, reserve: 999 };
-  p.ia = def.ia || (p.compagnon ? { mode: 'compagnon' } : p.faction === 'civil' ? { mode: 'immobile' } : { mode: 'combat', t: 0 });
+  // une copie : sinon l'état de l'IA (alerte, voiture) s'écrit dans la mission et survit à « Recommencer »
+  p.ia = def.ia ? { ...def.ia } : (p.compagnon ? { mode: 'compagnon' } : p.faction === 'civil' ? { mode: 'immobile' } : { mode: 'combat', t: 0 });
   if (def.parler) { p.parler = def.parler; p.parlerTexte = def.parlerTexte || 'parler'; }
   if (def.jamaisFuir) p.jamaisFuir = true;
   if (def.invulnerable) p.invulnerable = true;
@@ -243,7 +244,8 @@ const ETAPES = {
     },
     maj(e, m) {
       M.marqueurs = m.cibles.filter((p) => !p.mort).map((p) => ({ x: (p.vehicule || p).x, y: (p.vehicule || p).y }));
-      for (const p of m.cibles) if (!p.mort && distanceA(p.vehicule || p) > (e.fuiteMax || 1100)) echouer(e.echecFuite || 'La cible s\'est échappée.');
+      // trop loin, ou sortie de la ville (elle n'existe plus dans le monde) : elle s'est échappée
+      for (const p of m.cibles) if (!p.mort && !p.epargne && (distanceA(p.vehicule || p) > (e.fuiteMax || 1100) || !M.persos.includes(p))) echouer(e.echecFuite || 'La cible s\'est échappée.');
       return m.cibles.every((p) => p.mort || p.epargne || (p.finGenou && p.agenou));
     },
     fin() { M.marqueurs = []; }
@@ -298,7 +300,8 @@ const ETAPES = {
       const v = m.v; const d = distanceA(v);
       M.marqueurs = [{ x: v.x, y: v.y }];
       // trop près : il te repère ; trop loin : tu le perds
-      if (d < (e.min || 70) && voit(v.x, v.y, entite().x, entite().y)) { m.tPres += dt; M.invite = 'Trop près. Il va te repérer.'; } else { m.tPres = Math.max(0, m.tPres - dt); M.invite = null; }
+      // arrêtés tous les deux au même feu, ce n'est pas suspect : on ne compte que quand la limousine roule
+      if (d < (e.min || 70) && !v.ia.arretee && vitesse(v) > 12 && voit(v.x, v.y, entite().x, entite().y)) { m.tPres += dt; M.invite = 'Trop près. Il va te repérer.'; } else { m.tPres = Math.max(0, m.tPres - dt); M.invite = null; }
       if (d > (e.max || 340)) { m.tLoin += dt; M.objectif = 'Tu le perds. Rattrape-le.'; } else { m.tLoin = 0; M.objectif = e.texte; }
       // il ralentit si on traîne trop
       v.ia.vitesse = d > 260 ? 70 : e.vitesse || 120;

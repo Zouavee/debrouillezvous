@@ -1,7 +1,7 @@
 /* Les cerveaux : passants, gens de la rue, conducteurs, agents du CAC 40, compagnons, cibles.
    Pour traquer le joueur dans les rues, on garde deux cartes des distances (à pied, en voiture)
    autour de lui, recalculées en continu : il suffit de descendre la pente pour le rejoindre. */
-import { TS, L, HT, T, tuile, solideCase, roulable, marchable, idx } from './carte.js';
+import { TS, L, HT, T, tuile, solideCase, roulable, marchable, idx, noeuds, aretes } from './carte.js';
 import { M, autour, estVehicule, voit, blesser, bus, bulle, obstacles, entrer, sortir } from './monde.js';
 import { deplacer } from './persos.js';
 import { tirer, ARMES } from './armes.js';
@@ -115,6 +115,47 @@ function marcherVers(p, x, y, v, dt) {
   deplacer(p, Math.cos(a) * v, Math.sin(a) * v, dt, obstacles);
 }
 function joueurEntite() { const j = M.joueur; return j.vehicule || j; }
+// aller quelque part sans traverser les murs : tout droit si c'est en vue, sinon par un petit chemin
+// calculé sur la grille (largeur d'abord, autour des deux points), gardé une seconde
+function allerVers(p, x, y, v, dt) {
+  if (voit(p.x, p.y, x, y)) { p.ia.chemin = null; marcherVers(p, x, y, v, dt); return; }
+  const ia = p.ia;
+  const cle = Math.floor(x / TS) + ',' + Math.floor(y / TS);
+  if (!ia.chemin || ia.chemin.cle !== cle || M.t - ia.chemin.t > 1) ia.chemin = { cle, t: M.t, pas: chemin(p.x, p.y, x, y) };
+  const pts = ia.chemin.pas;
+  if (!pts || !pts.length) { marcherVers(p, x, y, v, dt); return; }
+  // le point le plus loin du chemin qu'on voit déjà : on coupe les angles sans rien traverser
+  let cible = pts[0];
+  for (let i = Math.min(pts.length - 1, 8); i >= 0; i--) if (voit(p.x, p.y, pts[i][0], pts[i][1])) { cible = pts[i]; break; }
+  if (Math.hypot(cible[0] - p.x, cible[1] - p.y) < 5 && pts.length > 1) pts.shift();
+  marcherVers(p, cible[0], cible[1], v, dt);
+}
+function chemin(x0, y0, x1, y1) {
+  const ax = Math.floor(x0 / TS), ay = Math.floor(y0 / TS), bx = Math.floor(x1 / TS), by = Math.floor(y1 / TS);
+  const minx = Math.max(0, Math.min(ax, bx) - 10), miny = Math.max(0, Math.min(ay, by) - 10);
+  const maxx = Math.min(L - 1, Math.max(ax, bx) + 10), maxy = Math.min(HT - 1, Math.max(ay, by) + 10);
+  const w = maxx - minx + 1, h = maxy - miny + 1;
+  if (w * h > 4000) return null;
+  const prec = new Int32Array(w * h).fill(-1);
+  const file = [(by - miny) * w + (bx - minx)];
+  prec[file[0]] = file[0];
+  for (let k = 0; k < file.length; k++) {
+    const c = file[k], cx = c % w, cy = (c - cx) / w;
+    if (cx + minx === ax && cy + miny === ay) break;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cx + dx, ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const n = ny * w + nx;
+      if (prec[n] !== -1 || (solideCase(nx + minx, ny + miny) && !(nx + minx === ax && ny + miny === ay))) continue;
+      prec[n] = c; file.push(n);
+    }
+  }
+  let c = (ay - miny) * w + (ax - minx);
+  if (prec[c] === -1) return null;
+  const pts = [];
+  while (prec[c] !== c && pts.length < 200) { c = prec[c]; const cx = c % w, cy = (c - cx) / w; pts.push([(cx + minx + 0.5) * TS, (cy + miny + 0.5) * TS]); }
+  return pts;
+}
 
 function flaner(p, dt) {
   const ia = p.ia;
@@ -211,6 +252,8 @@ function reagir(p, dt) {
 export function alerter(x, y, rayon, cause) {
   for (const p of autour(x, y, rayon, (e) => !estVehicule(e) && !e.mort && e.faction === 'civil' && e.ia)) {
     if (p.ia.mode === 'fuit') continue;
+    // les gens d'une mission gardent leur rôle : une cible entend le coup de feu et file vers sa voiture, les autres ne bougent pas
+    if (p.mission) { if (p.ia.mode === 'cible') p.ia.alerte = true; continue; }
     if (p.type === 'costard' && H() < 0.25) { dire(p, 'costard'); continue; }
     if (p.allonge) { p.allonge = false; p.type = 'clodo'; }
     p.ia = { mode: 'fuit', t: 5 + H() * 4, danger: { x, y }, base: p.ia.base };
@@ -345,7 +388,7 @@ function aller(p, dt) {
   if (!ia.cible) return;
   const d = Math.hypot(ia.cible.x - p.x, ia.cible.y - p.y);
   if (d < 4) { p.bouge = false; if (ia.ensuite) p.ia = ia.ensuite; return; }
-  marcherVers(p, ia.cible.x, ia.cible.y, ia.vitesse || p.vitesse, dt);
+  allerVers(p, ia.cible.x, ia.cible.y, ia.vitesse || p.vitesse, dt);
 }
 // une cible de contrat : tranquille tant qu'on ne l'a pas repérée, puis elle fuit ou se bat
 function cible(p, dt) {
@@ -356,8 +399,8 @@ function cible(p, dt) {
   if (!ia.alerte) { p.bouge = false; if (ia.regarde) p.ang = Math.atan2(ia.regarde.y - p.y, ia.regarde.x - p.x); return; }
   if (ia.vehicule && !p.vehicule && !ia.vehicule.detruit) {
     const v = ia.vehicule;
-    if (Math.hypot(v.x - p.x, v.y - p.y) < 16) { entrer(p, v); v.ia = { mode: 'fuite', t: 0 }; return; }
-    marcherVers(p, v.x, v.y, p.vitesse * 1.7, dt); return;
+    if (Math.hypot(v.x - p.x, v.y - p.y) < v.L / 2 + 9) { entrer(p, v); v.ia = { mode: 'fuite', t: 0 }; return; }
+    allerVers(p, v.x, v.y, p.vitesse * 1.7, dt); return;
   }
   if (p.arme) { p.ia = { mode: 'combat', t: 0 }; return; }
   p.ia.mode = 'fuit'; p.ia.t = 30; p.ia.danger = e;
@@ -370,9 +413,9 @@ function compagnon(p, dt) {
   // monter avec le joueur
   if (j.vehicule && !p.vehicule) {
     const v = j.vehicule;
-    if (Math.hypot(v.x - p.x, v.y - p.y) < 22 && vitesse(v) < 40) { entrer(p, v, 'passager'); bus.emit('compagnonMonte', { p, v }); return; }
+    if (Math.hypot(v.x - p.x, v.y - p.y) < v.L / 2 + 10 && vitesse(v) < 40) { entrer(p, v, 'passager'); bus.emit('compagnonMonte', { p, v }); return; }
     if (Math.hypot(v.x - p.x, v.y - p.y) > 160) { ia.attendVoiture = true; }
-    marcherVers(p, v.x, v.y, p.vitesse * 1.7, dt);
+    allerVers(p, v.x, v.y, p.vitesse * 1.7, dt);
     return;
   }
   if (ia.attendre) { p.bouge = false; const en = ennemiDe(p); if (en && p.arme) { p.ang = Math.atan2(en.y - p.y, en.x - p.x); tirerSur(p, en, dt); } return; }
@@ -503,6 +546,13 @@ function circuler(v, dt) {
   if (e.b.bord && prog > l - 70) { v.supprimer = true; if (v.conducteur) v.conducteur.supprimer = true; return; }
   // on choisit la rue suivante avant d'arriver au carrefour : le clignotant, c'est dans la tête
   if (ia.suivante && ia.suivante.a !== e.b) ia.suivante = null;
+  if (!ia.suivante && prog > l - 90 && ia.fuyard) {
+    // qui fuit prend la rue qui l'éloigne le plus, et jamais la sortie de la ville s'il a le choix
+    const c = joueurEntite();
+    let choix = e.b.sorties.filter((s) => s.b !== e.a && !s.b.bord);
+    if (!choix.length) choix = e.b.sorties;
+    ia.suivante = choix.reduce((a, b) => (Math.hypot(b.b.x - c.x, b.b.y - c.y) > Math.hypot(a.b.x - c.x, a.b.y - c.y) ? b : a));
+  }
   if (!ia.suivante && prog > l - 90) {
     const n = e.b;
     let choix = n.sorties.filter((s) => s.b !== e.a);
@@ -561,38 +611,12 @@ function circuler(v, dt) {
       else ia.cede = 0;
     }
   }
-  // ce qui est devant : voiture, piéton, le joueur
   // ce qui est devant : une voiture arrêtée, un piéton qui traverse, toi
   const vf = Math.max(0, avancee(v));
-  const portee = 34 + vf * 0.65;
-  let gene = null, gd = 1e9;
-  const axes = [v.ang];
-  const aCible = Math.atan2(ty - v.y, tx - v.x);
-  if (Math.abs(angleDiff(v.ang, aCible)) > 0.15) axes.push(aCible);
-  for (const ang of axes) {
-    const ca = Math.cos(ang), sa = Math.sin(ang);
-    for (const o of autour(v.x + ca * portee * 0.5, v.y + sa * portee * 0.5, portee)) {
-      if (o === v || o.mort || o.vehicule || o.allonge) continue;
-      const dx = o.x - v.x, dy = o.y - v.y;
-      const devant = dx * ca + dy * sa;
-      const cote = Math.abs(-dx * sa + dy * ca);
-      const veh = estVehicule(o);
-      const large = veh ? v.l / 2 + o.l / 2 + 4 : 11;
-      // une voiture d'en face, sur sa voie : elle passe, on ne pile pas pour elle
-      if (veh && cote > 9 && Math.cos(o.ang - v.ang) < -0.6) continue;
-      if (devant > 4 && devant < portee && cote < large && devant < gd) { gd = devant; gene = o; }
-    }
-  }
+  const { gene, gd } = obstacleDevant(v, tx, ty);
   if (gene && ia.panique <= 0) {
     // on s'arrête à bonne distance : un pare-chocs de marge derrière une voiture, un pas devant un piéton
-    const veh = estVehicule(gene);
-    const marge = veh ? (v.L + gene.L) / 2 + 8 : v.L / 2 + 10;
-    const ecart = gd - marge;
-    // ce qu'il faut pour s'arrêter dans l'écart si celui de devant pile : freins à 70 %, et un temps de réaction
-    const freins = 300 / Math.sqrt(Math.max(1, v.mod.masse)) * 0.7;
-    const vDevant = veh ? Math.max(0, gene.vx * Math.cos(v.ang) + gene.vy * Math.sin(v.ang)) : 0;
-    const sure = Math.sqrt(Math.max(0, vDevant * vDevant * 0.6 + 2 * freins * Math.max(0, ecart - 6)));
-    voulue = Math.min(voulue, ecart <= 0 ? 0 : Math.min(sure, ecart * 2.2 + vDevant * 0.6));
+    voulue = Math.min(voulue, vitesseSure(v, gene, gd));
     const moi = gene === M.joueur || gene === M.joueur.vehicule;
     if (moi && voulue < 5) {
       ia.klaxon = (ia.klaxon || 0) + dt;
@@ -661,9 +685,24 @@ function poursuivre(v, dt) {
   piloter(v, tx, ty, voulue, dt, { derapage: true });
 }
 function fuirEnVoiture(v, dt) {
+  // d'abord la rue la plus proche, dans le sens qui éloigne du joueur ; ensuite on suit les rues à tombeau ouvert
+  const c = joueurEntite();
+  let choisie = null, meilleur = 1e9;
+  for (const e of aretes) {
+    const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, l = Math.hypot(dx, dy) || 1;
+    const u = clamp(((v.x - e.a.x) * dx + (v.y - e.a.y) * dy) / (l * l), 0, 1);
+    const px = e.a.x + dx * u - (dy / l) * e.decal, py = e.a.y + dy * u + (dx / l) * e.decal;
+    const d = Math.hypot(px - v.x, py - v.y);
+    // une rue qu'on peut rejoindre sans traverser d'immeuble
+    if (d > 280 || !voit(v.x, v.y, px, py)) continue;
+    const gagne = Math.hypot(e.b.x - c.x, e.b.y - c.y) - Math.hypot(e.a.x - c.x, e.a.y - c.y);
+    const score = d - gagne * 0.15 + (e.b.bord ? 400 : 0);
+    if (score < meilleur) { meilleur = score; choisie = e; }
+  }
+  // une cible fuit à tombeau ouvert ; les agents qui lèvent la filature repartent en respectant le code de la route
+  if (choisie) { v.ia = { mode: 'circule', arete: choisie, t: 0, panique: v.retraite ? 0 : 1e6, fuyard: true }; return; }
   if (debloquer(v, dt)) return;
   const pt = pente(champs.roue, v.x, v.y, 4, -1);
-  const c = joueurEntite();
   if (pt) piloter(v, pt[0], pt[1], v.mod.vmax, dt, { derapage: true });
   else piloter(v, v.x - (c.x - v.x), v.y - (c.y - v.y), v.mod.vmax, dt);
 }
@@ -673,6 +712,70 @@ function itineraire(v, dt) {
   if (!ia.points || ia.i >= ia.points.length) { v.cmd = { gaz: 0, dir: 0, frein: true }; ia.fini = true; return; }
   const [x, y] = ia.points[ia.i];
   if (Math.hypot(x - v.x, y - v.y) < 30) { ia.i++; return; }
+  // le chauffeur tient sa droite, garde ses distances et respecte les feux : il ne veut pas se faire remarquer
+  const [px, py] = ia.i > 0 ? ia.points[ia.i - 1] : [v.x - Math.cos(v.ang), v.y - Math.sin(v.ang)];
+  const sx = x - px, sy = y - py, sl = Math.hypot(sx, sy) || 1;
+  const tx = x - (sy / sl) * 12, ty = y + (sx / sl) * 12;
+  let voulue = ia.vitesse || 140;
+  const devant = obstacleDevant(v, tx, ty);
+  if (devant.gene) voulue = Math.min(voulue, vitesseSure(v, devant.gene, devant.gd));
+  const feu = feuDevant(v);
+  if (feu != null) voulue = Math.min(voulue, feu);
+  ia.arretee = voulue < 3;
+  if (voulue < 3) { v.cmd = { gaz: avancee(v) > 1 ? -1 : 0, dir: 0, frein: false }; ia.bloque = 0; return; }
   if (debloquer(v, dt)) return;
-  piloter(v, x, y, ia.vitesse || 140, dt);
+  piloter(v, tx, ty, voulue, dt);
+}
+// le premier obstacle devant (sur l'axe du véhicule et vers le point visé), et sa distance
+function obstacleDevant(v, tx, ty) {
+  const vf = Math.max(0, avancee(v));
+  const portee = 34 + vf * 0.65;
+  let gene = null, gd = 1e9;
+  const axes = [v.ang];
+  const aCible = Math.atan2(ty - v.y, tx - v.x);
+  if (Math.abs(angleDiff(v.ang, aCible)) > 0.15) axes.push(aCible);
+  for (const ang of axes) {
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    for (const o of autour(v.x + ca * portee * 0.5, v.y + sa * portee * 0.5, portee)) {
+      if (o === v || o.mort || o.vehicule || o.allonge) continue;
+      const dx = o.x - v.x, dy = o.y - v.y;
+      const devant = dx * ca + dy * sa;
+      const cote = Math.abs(-dx * sa + dy * ca);
+      const veh = estVehicule(o);
+      const large = veh ? v.l / 2 + o.l / 2 + 4 : 11;
+      // une voiture d'en face, sur sa voie : elle passe, on ne pile pas pour elle
+      if (veh && cote > 9 && Math.cos(o.ang - v.ang) < -0.6) continue;
+      if (devant > 4 && devant < portee && cote < large && devant < gd) { gd = devant; gene = o; }
+    }
+  }
+  return { gene, gd };
+}
+// la vitesse qui permet de s'arrêter à temps derrière ce qui est devant
+function vitesseSure(v, gene, gd) {
+  const veh = estVehicule(gene);
+  const marge = veh ? (v.L + gene.L) / 2 + 8 : v.L / 2 + 10;
+  const ecart = gd - marge;
+  if (ecart <= 0) return 0;
+  const freins = 300 / Math.sqrt(Math.max(1, v.mod.masse)) * 0.7;
+  const vDevant = veh ? Math.max(0, gene.vx * Math.cos(v.ang) + gene.vy * Math.sin(v.ang)) : 0;
+  const sure = Math.sqrt(Math.max(0, vDevant * vDevant * 0.6 + 2 * freins * Math.max(0, ecart - 6)));
+  return Math.min(sure, ecart * 2.2 + vDevant * 0.6);
+}
+// un feu rouge devant, pour qui ne suit pas le graphe des rues (itinéraires de mission)
+function feuDevant(v) {
+  const ca = Math.cos(v.ang), sa = Math.sin(v.ang);
+  const axe = Math.abs(ca) > Math.abs(sa) ? 'h' : 'v';
+  for (const n of noeuds) {
+    if (!n.feu) continue;
+    const dx = n.x - v.x, dy = n.y - v.y, devant = dx * ca + dy * sa;
+    if (devant < 10 || devant > 150 || Math.abs(-dx * sa + dy * ca) > 56) continue;
+    const vert = (n.feu.phase === 0 && axe === 'v') || (n.feu.phase === 2 && axe === 'h');
+    if (vert) return null;
+    let large = 0;
+    for (const x of n.entrees.concat(n.sorties)) if (x.route && x.route.axe !== axe) large = Math.max(large, x.decal);
+    const arret = large + 11 + v.L / 2;
+    if (devant < arret - 6) return null;                 // déjà engagé : on dégage le carrefour
+    return devant < arret + 40 ? Math.max(0, (devant - arret) * 2) : 60;
+  }
+  return null;
 }
