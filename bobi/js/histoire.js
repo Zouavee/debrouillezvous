@@ -3,7 +3,7 @@
    Les choix s'inscrivent dans ETAT.choix et les relations ; les missions suivantes et l'épilogue les relisent. */
 import { M, bus, ajouterPerso, ajouterVehicule, entrer, sortir, autour, estVehicule, bulle, lieux, voit, tuer, paroles } from './monde.js';
 import { LOOKS, lookCivil } from './persos.js';
-import { TS, T, tuile, batimentEn, OX, OY, solideCase } from './carte.js';
+import { TS, T, tuile, batimentEn, OX, OY, solideCase, nomRue } from './carte.js';
 import { ctrl } from './joueur.js';
 import { E } from './entree.js';
 import { ETAT, sauver, gagner, payer, relation, choix as noterChoix } from './etat.js';
@@ -708,6 +708,22 @@ export function placerJoueur(x, y) {
 export function disponibles() {
   return CAMPAGNE.filter((d) => !ETAT.missions.includes(d.id) && (d.requis || []).every((r) => ETAT.missions.includes(r)) && (!d.condition || d.condition()));
 }
+// tout ce qu'on peut faire maintenant, dans le même ordre sur la carte et dans le téléphone :
+// les missions de l'histoire, les rendez-vous d'Ivanka, les contrats du Courtier. Deux repères au même
+// endroit sont écartés l'un de l'autre, pour qu'on puisse choisir celui sur lequel on marche.
+export function aFaire() {
+  const libre = (d) => !ETAT.missions.includes(d.id) && (d.requis || []).every((r) => ETAT.missions.includes(r)) && (!d.condition || d.condition());
+  const l = [];
+  const ajouter = (def, lettre, genre) => {
+    let p = pointLibre(position(def.lieu));
+    for (let k = 0; k < 4 && l.some((r) => Math.hypot(r.x - p.x, r.y - p.y) < 30); k++) p = pointLibre({ x: p.x + 32, y: p.y + (k % 2 ? 12 : 0) });
+    l.push({ x: p.x, y: p.y, lettre, genre, def });
+  };
+  for (const d of disponibles()) ajouter(d, d.lettre || 'M', 'mission');
+  if (ETAT.relations.ivanka > 0 && !ETAT.choix.mortivanka && !ETAT.choix.ivankaPartie) for (const d of IVANKA.rendezVous) if (libre(d)) ajouter(d, 'I', 'rdv');
+  for (const c of CONTRATS) if (libre(c)) ajouter(c, 'C', 'contrat');
+  return l;
+}
 let tReperes = 0;
 function majReperes() {
   if (!ctx || ctx.JEU.etat !== 'jeu') return;
@@ -715,19 +731,17 @@ function majReperes() {
   if (tReperes > 0) return;
   tReperes = 0.3;
   if (R.mission) { M.reperes = []; return; }
-  const dispo = disponibles();
-  const contrats = CONTRATS.filter((c) => !ETAT.missions.includes(c.id) && (c.requis || []).every((r) => ETAT.missions.includes(r)));
-  M.reperes = dispo.map((d) => ({ ...position(d.lieu), lettre: d.lettre || 'M', def: d }))
-    .concat(contrats.filter((c) => R.contratActif === c.id).map((c) => ({ ...position(c.lieu), lettre: 'C', def: c })));
-  if (R.rdv && !ETAT.missions.includes(R.rdv.id)) M.reperes.push({ ...position(R.rdv.lieu), lettre: 'I', def: R.rdv });
+  M.reperes = aFaire();
   const e = entite();
-  const proche = M.reperes.find((r) => Math.hypot(r.x - e.x, r.y - e.y) < 22);
+  // le repère le plus proche, pas le premier de la liste
+  let proche = null, md = 22;
+  for (const r of M.reperes) { const d = Math.hypot(r.x - e.x, r.y - e.y); if (d < md) { md = d; proche = r; } }
   // on arrive sur la carte (chargement, réapparition, fin de mission) : il faut d'abord s'éloigner du repère
   if (!proche) { R.repereArme = true; if (R.inviteRepere) { R.inviteRepere = false; M.invite = null; } return; }
   if (!R.repereArme || R.mission || D.actif) return;
   // pendant une course clandestine, les repères attendent : on ne commence pas une mission à 200 km/h
   if (M.courseActive) { M.invite = 'Finis ta course d\'abord.'; R.inviteRepere = true; return; }
-  if (proche.def.aPied && M.joueur.vehicule) { M.invite = 'Descends pour commencer : ' + proche.def.titre; R.inviteRepere = true; return; }
+  if ((proche.def.aPied || proche.genre !== 'mission') && M.joueur.vehicule) { M.invite = 'Descends pour commencer : ' + proche.def.titre; R.inviteRepere = true; return; }
   if (MENACE.niveau > 0) { M.invite = 'Sème d\'abord le CAC 40.'; R.inviteRepere = true; return; }
   if (R.inviteRepere) { R.inviteRepere = false; M.invite = null; }
   lancerMission(proche.def);
@@ -916,7 +930,7 @@ function pageTel(page) {
   const msg = (de, t) => { const p = document.createElement('p'); p.className = 'msg'; p.innerHTML = '<b></b> '; p.querySelector('b').textContent = de; p.append(t); ecran.appendChild(p); };
   if (page === 'accueil') {
     titre('BOBI OS');
-    bouton('Missions', disponibles().length + ' en attente', () => pageTel('missions'));
+    bouton('Missions', R.mission ? 'une en cours' : aFaire().length + ' en attente', () => pageTel('missions'));
     if (ETAT.missions.includes('horsbilan')) bouton('Contrats', 'le Courtier a du travail', () => pageTel('contrats'));
     bouton('Le Mauvais Coin', 'voitures d\'occasion, sans questions', () => pageTel('voitures'));
     bouton('Armurerie du Comptable', 'livrée en main propre, sans facture', () => pageTel('armes'));
@@ -926,9 +940,15 @@ function pageTel(page) {
   }
   if (page === 'missions') {
     titre('Missions');
-    const d = disponibles();
-    if (!d.length) msg('BOBI', R.mission ? 'Une mission est en cours.' : 'Rien pour l\'instant. La ville te rappellera. Elle rappelle toujours.');
-    for (const m of d) bouton(m.titre, (NOMS[m.donneur] || '') + ' : ' + (m.resume || ''), () => { M.gps = position(m.lieu); notifier('GPS', 'Repère posé : ' + m.titre); telephone(false); });
+    // pendant une mission, comme sur la carte : rien d'autre que la mission en cours
+    if (R.mission) msg('BOBI', 'En cours : ' + R.mission.def.titre + '. ' + (M.objectif ? M.objectif.replace(/\.$/, '') + '. ' : '') + 'Les autres repères reviendront sur la carte à la fin.');
+    const l = R.mission ? [] : aFaire();
+    if (!l.length && !R.mission) msg('BOBI', 'Rien pour l\'instant. La ville te rappellera. Elle rappelle toujours.');
+    for (const r of l) {
+      const d = r.def, ou = nomRue(r.x, r.y);
+      const qui = r.genre === 'rdv' ? 'Rendez-vous avec Ivanka' : r.genre === 'contrat' ? 'Contrat du Courtier, ' + d.prime.toLocaleString('fr-FR') + ' €' : 'Histoire, ' + (NOMS[d.donneur] || '');
+      bouton(d.titre, qui + ' : ' + (d.resume || '').replace(/\.$/, '') + (ou ? '. ' + ou : ''), () => { M.gps = { x: r.x, y: r.y }; notifier('GPS', 'Repère posé : ' + d.titre); telephone(false); }, !!R.mission);
+    }
     bouton('Retour', '', () => pageTel('accueil'));
   }
   if (page === 'contrats') {
@@ -937,7 +957,7 @@ function pageTel(page) {
     for (const c of CONTRATS) {
       if (ETAT.missions.includes(c.id)) { bouton(c.titre, 'soldé', () => {}, true); continue; }
       if (!(c.requis || []).every((r) => ETAT.missions.includes(r))) continue;
-      bouton(c.titre, c.resume + ' Prime : ' + c.prime + ' €', () => { R.contratActif = c.id; ETAT.contratActif = c.id; M.gps = position(c.lieu); notifier('Contrat accepté', c.titre + '. Va au repère C.'); telephone(false); });
+      bouton(c.titre, c.resume + ' Prime : ' + c.prime + ' €', () => { const r = aFaire().find((x) => x.def === c); M.gps = r ? { x: r.x, y: r.y } : position(c.lieu); notifier('Contrat', c.titre + '. Le repère C est sur ta carte.'); telephone(false); });
     }
     bouton('Retour', '', () => pageTel('accueil'));
   }

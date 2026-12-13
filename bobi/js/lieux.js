@@ -2,7 +2,7 @@
    repeindre sa voiture, faire le plein, regarder les infos chez soi, allumer la radio. Chaque dépense
    change quelque chose : la vie, l'heure, le regard des gens, la voiture, ce que Mercure sait de la ville. */
 import { M, bus, bulle, ajouterPerso as ajouterPersoMonde } from './monde.js';
-import { batiments, props, TS, T, lieux, tuile } from './carte.js';
+import { batiments, props, TS, T, lieux, tuile, OX, OY } from './carte.js';
 import { ETAT, payer, relation } from './etat.js';
 import { notifier, ajouterAdresse } from './hud.js';
 import { MENACE, effacerMenace } from './menace.js';
@@ -321,16 +321,50 @@ function finCourse(r) {
 bus.on('courseDepart', () => { M.courseActive = true; });
 bus.on('courseFin', () => { M.courseActive = false; });
 
+/* ---------- Le Resto Dernière Chance : la distribution alimentaire de la cité Rabelais ----------
+   Une table pliante au bout de la file, une bénévole, des colis. On peut faire la queue, donner, ou aider. */
+let distrib = null, benevole = null;
+const nuits = { colis: -1, aide: -1 };
+function preparerDistribution() {
+  const fx = (190 + OX) * TS, fy = (223 + OY) * TS;
+  distrib = { x: fx - 16, y: fy, bx: fx - 28, by: fy };
+  props.push({ type: 'distrib', x: distrib.x, y: distrib.y });
+  ajouterAdresse({ x: fx + 30, y: fy, cat: 'resto', nom: 'Resto Dernière Chance, distribution alimentaire', cle: 'resto-derniere-chance' });
+}
+function majDistribution(j, enMission) {
+  if (!distrib) return;
+  const e = j.vehicule || j, d = Math.hypot(distrib.bx - e.x, distrib.by - e.y);
+  if (benevole && (benevole.mort || !M.persos.includes(benevole))) benevole = null;
+  if (!benevole && d < 420) {
+    benevole = ajouterPersoMonde({ x: distrib.bx, y: distrib.by, faction: 'civil', type: 'passant', look: { ...lookCivil('passant'), corps: '#1c7a36', bras: '#1c7a36', parapluie: null, coupe: 'chignon', cheveux: '#17181b' }, nom: 'Fatou', pv: 50, pvMax: 50, ang: 0 });
+    benevole.ia = { mode: 'immobile', base: { x: distrib.bx, y: distrib.by } };
+    benevole.parler = () => parlerDistribution(); benevole.parlerTexte = 'parler à Fatou, la bénévole';
+  }
+  void enMission;
+}
+function parlerDistribution() {
+  const j = M.joueur, riche = ETAT.argent >= 2000;
+  const options = [];
+  if (nuits.colis !== ETAT.jour) options.push({ t: 'Faire la queue pour un colis (une heure passe).', effet: () => { nuits.colis = ETAT.jour; passer(1); j.pv = Math.min(j.pvMax, j.pv + 25); }, suite: [['?', 'Une heure de file sous la pluie. Personne ne double. Un sac en papier : des pâtes, deux conserves, une pomme, un yaourt qui périme demain.'], ['Fatou', riche ? 'T\'as une montre à trois cents euros et tu fais la queue. Je te juge pas. Si, un peu. Mais ici on demande pas la cote. C\'est la seule adresse de Tours où on la demande pas.' : 'Ici on demande pas la cote. C\'est la seule adresse de Tours où on la demande pas. Reviens quand tu veux.']] });
+  if (ETAT.argent >= 50) options.push({ t: 'Donner 50 € à l\'association.', effet: () => { payer(50); ETAT.conscience.aumones++; if (M.persos.some((p) => p.type === 'ivanka' && p.compagnon && !p.mort)) relation('ivanka', 2); }, suite: [['Fatou', choisir(['Cinquante euros, c\'est vingt colis. Je l\'écris dans le cahier. Le vrai cahier, pas le leur.', 'Merci. Je te demande pas d\'où il vient. L\'argent, ici, il a pas d\'odeur. Il a juste faim.'])]] });
+  if (nuits.aide !== ETAT.jour) options.push({ t: 'Aider à distribuer (une heure passe).', effet: () => { nuits.aide = ETAT.jour; passer(1); ETAT.conscience.aumones++; ETAT.benevolat = (ETAT.benevolat || 0) + 1; if (M.persos.some((p) => p.type === 'ivanka' && p.compagnon && !p.mort)) relation('ivanka', 3); }, suite: () => (ETAT.benevolat || 0) <= 1
+    ? [['?', 'Une heure à tendre des sacs. Des mains froides, des mercis qu\'on ne finit pas.'], ['Fatou', 'Attends. T\'es le petit Mercure ? Celui de l\'atelier rap, au local ?'], ['Fatou', 'Ta mère venait ici, l\'hiver dernier. Le mardi. Elle voulait pas qu\'on te le dise. Alors je te l\'ai pas dit.']]
+    : [['?', 'Une heure à tendre des sacs. Une gamine te demande si t\'es payé. Tu dis non. Elle ne te croit pas.'], ['Fatou', choisir(['Reviens mardi. Le mardi, il y a des fruits.', 'Tu tiens le rythme. T\'as fait ça avant, hein ? Non ? Alors t\'es doué pour donner. C\'est plus rare que l\'inverse.'])]] });
+  options.push({ t: 'Rien.', suite: [['Fatou', 'Si tu changes d\'avis, la file est toujours là. Elle part jamais, la file.']] });
+  crochets.parler([{ qui: 'Fatou', question: 'Resto Dernière Chance. Ici on donne à manger, on pose pas de questions, et on ferme quand il y a plus rien. Il y a jamais plus rien.', options }], { sansBandes: true });
+}
+
 /* ---------- Le pas ---------- */
 let pret = false;
 const danseurs = [];
 export function majLieux(dt, enMission) {
-  if (!pret) { pret = true; preparerStation(); preparerMaison(); }
+  if (!pret) { pret = true; preparerStation(); preparerMaison(); preparerDistribution(); }
   const j = M.joueur;
   if (!j || j.invisible) return;
   if (j.tenue !== (ETAT.tenue && TENUES[ETAT.tenue] ? ETAT.tenue : 'capuche')) appliquerTenue(j);
   majEssence(j);
   majStarters(j, enMission);
+  majDistribution(j, enMission);
   const pp = ETAT.choix.parapluie && j.arme === 'poing' && !j.vehicule ? '#d6d2c8' : null;
   if ((j.look.parapluie || null) !== pp) j.look = { ...j.look, parapluie: pp };
   // la radio du salon s'éteint quand on sort de la pièce
