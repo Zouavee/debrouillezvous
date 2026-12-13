@@ -362,7 +362,7 @@ export function preparer() {
     } else if (p.type === 'enseigne') { p.lum = { x: p.x, y: p.y, r: 40, c: p.vert ? 'vert' : 'os', i: 0.75, clignote: p.clignote, germe: R() * 100, reflet: 1, source: p, _i: 1 }; lumieresFixes.push(p.lum); }
     else if (p.type === 'cabine') lumieresFixes.push({ x: p.x, y: p.y, r: 26, c: 'os', i: 0.6 });
     else if (p.type === 'terrasseLum') lumieresFixes.push({ x: p.x, y: p.y, r: 58, c: 'os', i: 0.55, reflet: 1 });
-    else if (p.type === 'entree') lumieresFixes.push({ x: p.x, y: p.y, r: 36, c: 'os', i: 0.55, reflet: 1 });
+    else if (p.type === 'entree') lumieresFixes.push({ x: p.x, y: p.y, r: 36, c: 'os', i: 0.55, reflet: 1, source: p });
     else if (p.type === 'brasero') lumieresFixes.push({ x: p.x, y: p.y, r: 54, c: 'os', i: 0.85, tremble: 1, germe: R() * 100 });
     else if (p.type === 'abribus') lumieresFixes.push({ x: p.x, y: p.y, r: 28, c: 'os', i: 0.45 });
     else if (p.type === 'tente' && p.lampe) lumieresFixes.push({ x: p.x, y: p.y, r: 16, c: 'os', i: 0.4 });
@@ -615,6 +615,7 @@ function eclairer(m, x0, y0, x1, y1, d) {
     if (l.tremble) { const s = Math.sin(t * 23 + l.germe) + Math.sin(t * 7.3 + l.germe * 2); i *= s > 1.2 ? 0.15 : s > 0.9 ? 0.6 : 1; }
     if (l.clignote && ((t * 1.3 + l.germe) % 2) < 0.4) i *= 0.2;
     if (m.panne && !l.interieur) i *= 0.1;
+    if (l.source && l.source.eteinte) i = 0;
     l._i = i;
     if (i <= 0.02) return;
     lx.globalAlpha = Math.min(1, i);

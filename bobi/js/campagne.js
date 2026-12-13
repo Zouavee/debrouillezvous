@@ -505,7 +505,7 @@ export const CAMPAGNE = [
         ['radio', "Flash. Le Conseil lance une offre publique d'achat sur un certain Mercure, ancien président de l'association Débrouillez-vous. Prime : deux cent cinquante mille euros. Le titre perd quarante pour cent à l'ouverture."],
         ['radio', "Nos analystes recommandent de vendre. Ou de tirer. Les deux sont déductibles."],
         ['comptable', "Ancien président de l'association. Ils ont ressorti ça exprès. Ils veulent que quelqu'un se pose la question."]
-      ], { sansBandes: true }),
+      ], { sansBandes: true, enRoulant: true, distance: true }),
       { type: 'survivre', duree: 90, menace: 5, texte: 'Effondrement du marché : survis à l\'OPA. 90 secondes.' },
       { type: 'semer', texte: 'L\'offre expire. Disparais avant qu\'ils la renouvellent.' }
     ],
@@ -768,7 +768,7 @@ export const CAMPAGNE = [
         ['comptable', "La clé ouvre la Tour. Mais le Marché verra tout venir tant que ses relais tournent. Trois camions-relais, garés dans la ville."],
         ['comptable', "Détruis-les. Quatre minutes avant qu'il ne déplace sa mémoire. Pour une fois, la casse est remboursée."],
         ['radio', "Radio Dividende, flash : panne géante sur les marchés tourangeaux. Les feux rouges ne répondent plus, les distributeurs donnent des billets au hasard. Les analystes parlent de « lundi noir ». Nous sommes jeudi."]
-      ], { sansBandes: true }),
+      ], { sansBandes: true, enRoulant: true, distance: true }),
       code(() => { M.panneForcee = true; fixerMenace(3, { min: 3 }); }),
       { type: 'minuteur', duree: 240, echec: 'Le Marché a déplacé sa mémoire. Il a tout vu. Il t\'attend.' },
       { type: 'detruire', texte: 'Détruis les trois relais du Marché (camions blindés).', cibles: [{ t: [62, 84], ang: 0 }, { t: [205, 124], ang: 0 }, { t: [160, 56], ang: 0 }] },
@@ -905,7 +905,7 @@ export const CONTRATS = [
   {
     id: 'cHuissier', titre: 'L\'huissier de nuit', lieu: { t: [226, 95] }, requis: ['horsbilan'], prime: 2500, resume: 'Gérald Bonnefoy-Dettes expulse des familles à 3 h du matin.',
     etapes: [
-      dialogue([['courtier', "Gérald Bonnefoy-Dettes. Huissier privatisé. Il expulse à 3 h du matin, parce que la nuit, les voisins ne filment pas."], ['courtier', "Ce soir, rue de la Fuye. Une mère, trois gosses, un frigo sur le trottoir. Le client, c'est la grand-mère. Elle a payé en pièces de deux euros."]], { sansBandes: true }),
+      dialogue([['courtier', "Gérald Bonnefoy-Dettes. Huissier privatisé. Il expulse à 3 h du matin, parce que la nuit, les voisins ne filment pas."], ['courtier', "Ce soir, rue de la Fuye. Une mère, trois gosses, un frigo sur le trottoir. Le client, c'est la grand-mère. Elle a payé en pièces de deux euros."]], { sansBandes: true, enRoulant: true, distance: true }),
       { type: 'eliminer', texte: 'Liquide l\'huissier avant qu\'il ne finisse sa nuit.', cibles: [{ qui: 'civil', nom: 'Bonnefoy-Dettes', look: 'courtier', t: [226, 95], pv: 70, ia: { mode: 'cible', vue: 80 } }], gardes: [{ qui: 'garde', t: [224, 93] }, { qui: 'garde', t: [228, 97] }], vehicules: [{ type: 'notable', t: [226, 100], pour: 0, ang: Math.PI / 2 }] }
     ],
     recompense: { argent: 2500 }, apres: apresContrat(["L'huissier de la rue de la Fuye. C'était toi ? Le frigo est remonté au troisième. Je sais pas si je dois te remercier. Je le fais pas.", "Un officier ministériel retrouvé mort rue de la Fuye. Son remplaçant prend ses fonctions demain, à 3 h."]),
@@ -914,7 +914,7 @@ export const CONTRATS = [
   {
     id: 'cOffshore', titre: 'Maître Clara Offshore', lieu: 'laverieEst', requis: ['liquidation'], prime: 4000, resume: 'La fiscaliste qui a mis l\'hôpital aux Caïmans.',
     etapes: [
-      dialogue([['courtier', "Maître Clara Offshore. Elle a domicilié l'hôpital de Tours aux Caïmans, la maternité au Delaware, et sa conscience nulle part."], ['courtier', "Elle blanchit ses propres notes de frais à la Laverie Offshore, côté est. Elle a des gardes. Surtout, elle a un excellent avocat : elle-même."]], { sansBandes: true }),
+      dialogue([['courtier', "Maître Clara Offshore. Elle a domicilié l'hôpital de Tours aux Caïmans, la maternité au Delaware, et sa conscience nulle part."], ['courtier', "Elle blanchit ses propres notes de frais à la Laverie Offshore, côté est. Elle a des gardes. Surtout, elle a un excellent avocat : elle-même."]], { sansBandes: true, enRoulant: true, distance: true }),
       { type: 'eliminer', texte: 'Maître Offshore, à la Laverie. Ses gardes sont armés.', cibles: [{ qui: 'civil', nom: 'Clara Offshore', look: 'president', lookPatch: 1, lieu: 'laverieEst', pv: 80, ia: { mode: 'cible', vue: 100, cri: 'cible' } }], gardes: [{ qui: 'gardeLourd', lieu: 'laverieEst', dx: -30 }, { qui: 'garde', lieu: 'laverieEst', dx: 30 }, { qui: 'garde', lieu: 'laverieEst', dy: -40 }], vehicules: [{ type: 'goldenboy', lieu: 'laverieEst', dy: -80, pour: 0 }] }
     ],
     recompense: { argent: 4000 }, apres: apresContrat(["La fiscaliste de la Laverie. La maternité est toujours au Delaware. Tu sais qu'on peut pas tuer un montage fiscal ?", "Disparition de Maître Offshore : sa succession, domiciliée aux Caïmans, ne sera pas imposée."]),
@@ -923,7 +923,7 @@ export const CONTRATS = [
   {
     id: 'cBaron', titre: 'Le Baron du Logement', lieu: 'squat', requis: ['assemblee'], prime: 5000, resume: '400 appartements insalubres, une montre en or, aucun remords.',
     etapes: [
-      dialogue([['courtier', "Le Baron du Logement. Quatre cents taudis, neuf cents euros les neuf mètres carrés, champignons offerts."], ['courtier', "Il vient au Squat ce soir avec ses gros bras, récupérer « son » immeuble. Les squatteurs ont mis l'argent en commun pour la prime. C'est la prime la plus sale et la plus propre que j'aie jamais vue."]], { sansBandes: true }),
+      dialogue([['courtier', "Le Baron du Logement. Quatre cents taudis, neuf cents euros les neuf mètres carrés, champignons offerts."], ['courtier', "Il vient au Squat ce soir avec ses gros bras, récupérer « son » immeuble. Les squatteurs ont mis l'argent en commun pour la prime. C'est la prime la plus sale et la plus propre que j'aie jamais vue."]], { sansBandes: true, enRoulant: true, distance: true }),
       { type: 'eliminer', texte: 'Le Baron et sa milice privée, au Squat.', cibles: [{ qui: 'civil', nom: 'Le Baron', look: 'courtier', lieu: 'squat', pv: 100, ia: { mode: 'cible', vue: 90 } }], gardes: [{ qui: 'gardeLourd', lieu: 'squat', dx: -20, dy: 20 }, { qui: 'garde', lieu: 'squat', dx: 25 }, { qui: 'garde', lieu: 'squat', dx: -35 }, { qui: 'garde', lieu: 'squat', dy: 35 }] }
     ],
     recompense: { argent: 5000 }, apres: () => { apresContrat(["Le Baron. Les squatteurs ont repeint la façade en vert. Je suis passée. J'ai pas su quoi penser, alors j'ai aidé à peindre.", "Le patrimoine du Baron passe à Prébendes Patrimoine. Les loyers sont maintenus."])(); relation('ivanka', 4); },
@@ -932,7 +932,7 @@ export const CONTRATS = [
   {
     id: 'cKevin', titre: 'Kevin Disruptif', lieu: 'plumereau', requis: ['tooBig'], prime: 3500, resume: 'Le fondateur de « Crack-as-a-Service ».',
     etapes: [
-      dialogue([['courtier', "Kevin Disruptif. Vingt-six ans. Une appli qui livre du crack en vingt minutes, avec notation des livreurs."], ['courtier', "Il a levé douze millions. Il fête ça à Plumereau en trottinette. Le client, c'est une mère du Sanitas. Elle n'a pas laissé de note."]], { sansBandes: true }),
+      dialogue([['courtier', "Kevin Disruptif. Vingt-six ans. Une appli qui livre du crack en vingt minutes, avec notation des livreurs."], ['courtier', "Il a levé douze millions. Il fête ça à Plumereau en trottinette. Le client, c'est une mère du Sanitas. Elle n'a pas laissé de note."]], { sansBandes: true, enRoulant: true, distance: true }),
       { type: 'eliminer', texte: 'Kevin Disruptif, place Plumereau. Il ne marche jamais, il glisse.', cibles: [{ qui: 'civil', nom: 'Kevin Disruptif', typeCivil: 'fetard', ou: 'plumereau', dx: -10, pv: 50, ia: { mode: 'cible', vue: 60 }, vitesse: 90 }], gardes: [{ qui: 'garde', ou: 'plumereau', dx: 20, dy: 10 }] }
     ],
     recompense: { argent: 3500 }, apres: apresContrat(["Le gamin à la trottinette. L'appli marche encore. Ils l'ont rachetée ce matin. Elle livre en quinze minutes, maintenant.", "Mort d'un entrepreneur à Plumereau. Son application, rachetée par un fonds, améliore ses délais de livraison."]),
@@ -971,7 +971,7 @@ export const IVANKA = {
       id: 'rdv2', meteo: 'nuageux', titre: 'La virée', lieu: 'appartPorte', requis: ['rdv1', 'liquidation'], resume: 'elle veut voir la Tour de près',
       condition: () => ivankaLa(),
       etapes: [
-        dialogue([['ivanka', "Ce soir, tu conduis. Emmène-moi voir la Tour Indice de près. Je veux voir à quoi ressemble ce qui nous écrase."]], { sansBandes: true }),
+        dialogue([['ivanka', "Ce soir, tu conduis. Emmène-moi voir la Tour Indice de près. Je veux voir à quoi ressemble ce qui nous écrase."]], { sansBandes: true, enRoulant: true, distance: true }),
         { type: 'compagnon', qui: 'ivanka' },
         { type: 'voiture' },
         { type: 'aller', cible: 'esplanade', texte: 'Emmène Ivanka sur l\'esplanade du Dividende.', vehicule: true, rayon: 60 },

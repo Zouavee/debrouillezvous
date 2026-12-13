@@ -17,7 +17,7 @@ let imageCarte = null;
 const ref = { solde: null, vie: null, menace: -1, arme: '', mun: '', rue: '', objectif: null, heure: '' };
 
 export function initHud() {
-  for (const k of ['hSolde', 'hDette', 'hHeure', 'hJour', 'hMeteo', 'hMenace', 'hMenaceNom', 'hFuiteBarre', 'hObjectif', 'hMinuteur', 'hNotifs', 'hCarte', 'hRue', 'hVie', 'hBlindage', 'hVitesse', 'hRadio', 'hArme', 'hMun', 'hAction', 'bulles', 'hCentre', 'hImpact', 'hImpactDir']) el[k] = $(k);
+  for (const k of ['hSolde', 'hDette', 'hHeure', 'hJour', 'hMeteo', 'hMenace', 'hMenaceNom', 'hFuiteBarre', 'hObjectif', 'hMinuteur', 'hNotifs', 'hCarte', 'hRue', 'hVie', 'hBlindage', 'hVitesse', 'hEssence', 'hRadio', 'hArme', 'hMun', 'hAction', 'bulles', 'hCentre', 'hImpact', 'hImpactDir']) el[k] = $(k);
   el.segments = [...document.querySelectorAll('.indice i')];
   el.carte = el.hCarte.getContext('2d');
   imageCarte = dessinerPlan();
@@ -90,6 +90,9 @@ export function majHud(dt) {
   const v = j.vehicule;
   el.hVitesse.hidden = !v;
   if (v) el.hVitesse.firstChild.textContent = Math.round(vitesse(v) * 0.42);
+  const ess = v && v.mienne && M.jaugeEssence != null ? Math.round(M.jaugeEssence * 100) : null;
+  el.hEssence.hidden = ess == null;
+  if (ess != null) { const t = 'essence ' + ess + ' %'; if (el.hEssence.textContent !== t) el.hEssence.textContent = t; el.hEssence.classList.toggle('bas', ess < 12); }
   el.hRadio.hidden = !v || !M.radioNom;
   if (v && M.radioNom && el.hRadio.textContent !== M.radioNom) el.hRadio.textContent = M.radioNom;
   // rue
@@ -167,6 +170,11 @@ function majDecouvertes(dt) {
    et gardent leur place), bord (collé au bord quand il sort du cadre), cull (s'efface s'il en chevauche
    un autre), cible (où poser le repère si on clique dessus), nom (au survol). */
 const NOMS_PNJ = { architecte: 'L\'Architecte', ivanka: 'Ivanka', courtier: 'Le Courtier', habitant: 'Quelqu\'un du quartier' };
+// une adresse qui n'est pas un bâtiment (la station Liquidité, sur un trottoir) : elle se découvre pareil
+export function ajouterAdresse(o) {
+  const pt = { x: o.x, y: o.y };
+  adresses.push({ b: { nom: o.nom }, cat: o.cat, cle: o.cle, x: o.x, y: o.y, porte: pt, portes: [pt], toujours: false, rue: null });
+}
 function maVoiture() { for (const v of M.vehicules) if (v.mienne) return v; return null; }
 function elements(cx, cy, portee, mini) {
   const l = [], j = M.joueur, ici = (x, y) => Math.abs(x - cx) <= portee && Math.abs(y - cy) <= portee;

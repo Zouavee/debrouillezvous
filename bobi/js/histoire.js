@@ -1,7 +1,7 @@
 /* L'histoire de BOBI : le moteur des missions, les dialogues, le téléphone, les fins.
    Une mission = une suite d'étapes (aller, parler, tuer, survivre, filer, livrer, choisir...).
    Les choix s'inscrivent dans ETAT.choix et les relations ; les missions suivantes et l'épilogue les relisent. */
-import { M, bus, ajouterPerso, ajouterVehicule, entrer, sortir, autour, estVehicule, bulle, lieux, voit, tuer } from './monde.js';
+import { M, bus, ajouterPerso, ajouterVehicule, entrer, sortir, autour, estVehicule, bulle, lieux, voit, tuer, paroles } from './monde.js';
 import { LOOKS, lookCivil } from './persos.js';
 import { TS, T, tuile, batimentEn, OX, OY, solideCase } from './carte.js';
 import { ctrl } from './joueur.js';
@@ -15,6 +15,7 @@ import { creerJoueur, donnerArme, sauverPartie, poserObjets, differer } from './
 import * as audio from './audio.js';
 import { H } from './util.js';
 import { CAMPAGNE, CONTRATS, NOMS, FINS, BOUTIQUE, IVANKA, RUE } from './campagne.js';
+import { sortiePossible, proposerSortie } from './quartier.js';
 
 const $ = (s) => document.getElementById(s);
 let ctx = null;
@@ -27,6 +28,9 @@ const D = { actif: false, file: [], fin: null, ligne: null, ecrit: 0, choix: nul
 export function enDialogue() { return D.actif && (!D.roulant || !!D.choix); }
 export function parler(lignes, o = {}) {
   return new Promise((ok) => {
+    // un aparté en cours s'efface devant tout le reste ; un aparté ne s'empile jamais derrière quoi que ce soit
+    if (D.actif && D.o && D.o.aparte && !o.aparte) finirDialogue();
+    if (D.actif && o.aparte) { ok(); return; }
     // un dialogue en cours n'est jamais écrasé : le suivant attend son tour
     if (D.actif) { D.attente.push({ lignes, o, ok }); return; }
     demarrerDialogue(lignes, o, ok);
@@ -38,6 +42,8 @@ function demarrerDialogue(lignes, o, ok) {
     // un appel ou une conversation en voiture : on garde les mains sur le volant, les sous-titres défilent seuls
     D.roulant = !!o.enRoulant;
     $('dialogue').classList.toggle('roulant', D.roulant);
+    $('dialogue').classList.toggle('distance', !!o.distance);
+    $('dialogue').classList.toggle('aparte', !!o.aparte);
     if (!D.roulant) ctrl.actif = false;
     // une scène qui prend la main : le joueur ne peut pas y mourir (il ne peut pas se défendre)
     M.scene = !D.roulant;
@@ -63,6 +69,7 @@ function ligneSuivante() {
   D.ligne = { qui, texte: t, o: o || {} };
   D.ecrit = 0; D.lu = 0;
   $('dQui').textContent = qui in NOMS ? NOMS[qui] : qui;
+  $('dQui').dataset.prefixe = qui === 'radio' ? 'antenne' : 'appel';
   $('dQui').style.color = qui === 'mercure' ? '#ebe8e1' : qui === 'president' || qui === 'liquidateur' ? '#b8b5ae' : '';
   $('dTexte').textContent = '';
   $('dSuite').hidden = true;
@@ -211,7 +218,7 @@ const ETAPES = {
     maj() { return false; }
   },
   appel: {
-    debut(e, m) { audio.son('telephone'); notifier('Appel entrant', NOMS[e.de] || e.de, { vert: true, duree: 2000 }); m.attente = true; differer(0.9, () => { if (!R.mission || R.mission.etat !== m) return; parler(e.lignes, { ...e, sansBandes: true, enRoulant: true }).then(() => { m.etapeFaite = true; }); }); },
+    debut(e, m) { audio.son('telephone'); notifier('Appel entrant', NOMS[e.de] || e.de, { vert: true, duree: 2000 }); m.attente = true; differer(0.9, () => { if (!R.mission || R.mission.etat !== m) return; parler(e.lignes, { ...e, sansBandes: true, enRoulant: true, distance: true }).then(() => { m.etapeFaite = true; }); }); },
     maj() { return false; }
   },
   aller: {
@@ -429,6 +436,7 @@ export function lancerMission(def) {
   m.depart = JSON.parse(JSON.stringify(ETAT));
   R.mission = m;
   ETAT.enCours = def.id;
+  bus.emit('missionLancee', def);
   if (def.meteo) M.meteoForcee = def.meteo;
   M.reperes = [];
   annoncer(def.titre, def.chapitreNom || '');
@@ -646,6 +654,18 @@ export function etatDeSauvegarde() {
   if (!R.mission || !R.mission.depart) return null;
   return { ...R.mission.depart, jour: ETAT.jour, heure: ETAT.heure, contratActif: ETAT.contratActif, rdvId: ETAT.rdvId, enCours: null };
 }
+const dernieresParoles = new Map();
+let tAparte = -99;
+function aparte(p, texte) {
+  const qui = p === M.joueur ? 'mercure' : p.type;
+  if (p.mort || p.aTerre || !texte) return;
+  if (p !== M.joueur && Math.hypot(p.x - M.joueur.x, p.y - M.joueur.y) > 420) return;
+  if (D.actif || M.scene || (ctx && ctx.JEU.ecran)) return;
+  if (M.t - tAparte < 2.5 || M.t - (dernieresParoles.get(qui) || -99) < 7) return;
+  tAparte = M.t; dernieresParoles.set(qui, M.t);
+  parler([[qui, texte]], { sansBandes: true, enRoulant: true, aparte: true });
+}
+paroles.aparte = aparte;
 export function gelerMission() { if (R.mission) R.echec = true; return !!R.mission; }
 export function revenir() {
   const m = R.mission;
@@ -704,6 +724,8 @@ function majReperes() {
   // on arrive sur la carte (chargement, réapparition, fin de mission) : il faut d'abord s'éloigner du repère
   if (!proche) { R.repereArme = true; if (R.inviteRepere) { R.inviteRepere = false; M.invite = null; } return; }
   if (!R.repereArme || R.mission || D.actif) return;
+  // pendant une course clandestine, les repères attendent : on ne commence pas une mission à 200 km/h
+  if (M.courseActive) { M.invite = 'Finis ta course d\'abord.'; R.inviteRepere = true; return; }
   if (proche.def.aPied && M.joueur.vehicule) { M.invite = 'Descends pour commencer : ' + proche.def.titre; R.inviteRepere = true; return; }
   if (MENACE.niveau > 0) { M.invite = 'Sème d\'abord le CAC 40.'; R.inviteRepere = true; return; }
   if (R.inviteRepere) { R.inviteRepere = false; M.invite = null; }
@@ -741,14 +763,14 @@ function majCompagnons(dt) {
   // en voiture, ils parlent
   tBavard -= dt;
   const j = M.joueur;
-  if (tBavard <= 0 && j.vehicule && !D.actif) {
+  if (tBavard <= 0 && j.vehicule && !D.actif && MENACE.niveau === 0 && !M.scene) {
     tBavard = 45 + H() * 40;
     const p = j.vehicule.passagers.find((q) => q.compagnon);
     if (p) {
       const cle = p.type === 'ivanka' ? 'ivanka' : 'architecte';
       const l = RUE.trajet[cle].filter((x) => !x.si || x.si());
       const r = l[Math.floor(H() * l.length)];
-      if (r) parler(r.l, { sansBandes: true, enRoulant: true });
+      if (r) parler(r.l, { sansBandes: true, enRoulant: true, aparte: true });
     }
   }
   for (const k of Object.keys(R.compagnons)) {
@@ -798,6 +820,7 @@ export function garageVoiture() {
   if (M.vehicules.some((v) => v.mienne)) return;
   const v = ajouterVehicule(ETAT.vehicule || 'comete', lieux.qgVoiture.x, lieux.qgVoiture.y, -Math.PI / 2, { garde: true });
   v.mienne = true;
+  bus.emit('voitureSortie', v);
   return v;
 }
 
@@ -940,6 +963,7 @@ function pageTel(page) {
     const r = ETAT.relations.ivanka;
     msg('Ivanka', r >= 60 ? 'T\'es où ? Je m\'inquiète. Me le fais pas répéter.' : r >= 25 ? 'Si c\'est pour une virée, je finis à 4 h. Si c\'est pour un cadavre, oublie-moi.' : 'Qui t\'a donné ce numéro ?');
     if (!R.compagnons.ivanka && !R.mission && r >= 25) bouton('Viens avec moi', 'elle te rejoint', () => { const j = M.joueur; const p = creer({ qui: 'ivanka', x: j.x + 30, y: j.y }); p.ia = { mode: 'compagnon' }; R.compagnons.ivanka = p; telephone(false); bulle(p, 'J\'étais à deux rues. Comme toujours.'); });
+    if (!R.mission && !R.compagnons.ivanka && sortiePossible()) bouton('Sortir ce soir', 'elle choisit l\'endroit', () => { const mot = proposerSortie(); telephone(false); notifier('Ivanka', mot, { de: 'Ivanka', duree: 7000 }); });
     if (R.compagnons.ivanka) bouton('Rentre', 'elle repart', () => { const p = R.compagnons.ivanka; if (p.vehicule) sortir(p); p.ia = { mode: 'aller', cible: lieux.appartIvanka || lieux.qg }; p.compagnon = false; p.garde = false; delete R.compagnons.ivanka; telephone(false); });
     for (const d of IVANKA.rendezVous) if (!ETAT.missions.includes(d.id) && (!d.condition || d.condition()) && (d.requis || []).every((x) => ETAT.missions.includes(x))) bouton(d.titre, d.resume, () => { M.gps = position(d.lieu); R.rdv = d; ETAT.rdvId = d.id; notifier('Rendez-vous', d.titre + '. Repère posé.'); telephone(false); });
     bouton('Retour', '', () => pageTel('accueil'));

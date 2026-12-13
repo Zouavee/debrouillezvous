@@ -3,7 +3,7 @@
    tentes sous les ponts, matelas, sacs-poubelle, épaves, abribus, braseros. */
 
 // sortes d'intérieurs ordinaires, et ce qu'on écrit au-dessus de la porte
-export const ENSEIGNE_DE = { bar: 'BAR', kebab: 'KEBAB', tabac: 'TABAC', epicerie: 'EPICERIE', laverie: 'LAVERIE', pharmacie: '+', hotel: 'HOTEL', banque: 'BANQUE', hall: '', appart: '', bureau: '', entrepot: '' };
+export const ENSEIGNE_DE = { resto: 'RESTO', boite: 'LE KRACH', friperie: 'FRIPES', salleJeux: 'JACKPOT', garageAuto: 'GARAGE', bar: 'BAR', kebab: 'KEBAB', tabac: 'TABAC', epicerie: 'EPICERIE', laverie: 'LAVERIE', pharmacie: '+', hotel: 'HOTEL', banque: 'BANQUE', hall: '', appart: '', bureau: '', entrepot: '' };
 export const SORTES_PAR_ZONE = {
   2: ['bar', 'bar', 'kebab', 'tabac', 'appart', 'appart', 'epicerie', 'pharmacie'],
   3: ['bar', 'pharmacie', 'hotel', 'tabac', 'banque', 'kebab', 'appart', 'epicerie'],
@@ -15,6 +15,29 @@ export const SORTES_PAR_ZONE = {
   9: ['entrepot', 'entrepot', 'appart'],
   10: ['hall', 'hall', 'epicerie', 'kebab', 'laverie']
 };
+
+/* ---------- Les adresses qui changent de métier ----------
+   Quelques commerces tirés au hasard deviennent ce que la ville n'avait pas encore : un restaurant, une boîte,
+   une friperie, une salle de jeux, un garage. Toujours les mêmes, choisis par leur distance à un lieu connu. */
+export function convertir(ouverts, lieux, TS) {
+  const centre = (b) => ({ x: (b.x + b.w / 2) * TS, y: (b.y + b.h / 2) * TS });
+  const pris = new Set();
+  const prendre = (sortes, l, rang, nouvelle, nom) => {
+    if (!l) return;
+    const c = ouverts.filter(([b, s]) => sortes.includes(s) && !pris.has(b)).sort((a, z) => { const ca = centre(a[0]), cz = centre(z[0]); return Math.hypot(ca.x - l.x, ca.y - l.y) - Math.hypot(cz.x - l.x, cz.y - l.y); });
+    const e = c[rang];
+    if (!e) return;
+    pris.add(e[0]); e[1] = nouvelle; e[0].nom = nom;
+  };
+  // le plus proche de Plumereau reste un bar (le Dernier Métro) : on prend le suivant
+  prendre(['bar'], lieux.plumereau, 1, 'resto', 'Chez Paulette');
+  prendre(['bar'], lieux.jeanJaures, 0, 'boite', 'Le Krach');
+  prendre(['kebab', 'bar'], lieux.gare, 1, 'resto', 'Le Relais de la Gare');
+  prendre(['epicerie', 'tabac'], lieux.halles, 0, 'friperie', 'Friperie Solidaire');
+  prendre(['epicerie', 'laverie'], lieux.cite, 0, 'friperie', 'Fripes de la Cité');
+  prendre(['tabac', 'bar'], lieux.gare, 0, 'salleJeux', 'Salle Jackpot');
+  prendre(['entrepot', 'laverie', 'epicerie'], lieux.casse || lieux.gare, 0, 'garageAuto', 'Garage Pignon');
+}
 
 /* ---------- Meubler un intérieur ---------- */
 // h : outils de la carte { propA, TS, R, tuile, T, solide(x,y) }
@@ -52,6 +75,46 @@ export function meubler(b, sorte, h) {
       if (W > 70) { const [x, y] = auHasard(10); m('arcade', x, y, 7, 6); }
       m('juke', x0 + 4, y0 + 4, 5, 6);
       occ('fumeur', null, null);
+      break;
+    }
+    case 'resto': {
+      // des nappes, des bougies, un serveur fatigué
+      longFond('comptoir', 5, 4);
+      const [sx, sy] = derriere(9); occ('serveur', sx, sy, angFace);
+      const n = Math.max(2, Math.floor(W * Hh / 2200));
+      for (let i = 0; i < n; i++) { const [x, y] = auHasard(18); m('nappe', x, y, 12, 9); m('chaise', x - 3, y + 11, 3, 3); m('chaise', x + 9, y - 3, 3, 3); if (R() < 0.6) occ('client', x + 4, y + 12, -Math.PI / 2, { assis: 1 }); }
+      m('plante', x0 + 6, y0 + 6, 6, 6, { rond: 1 });
+      break;
+    }
+    case 'boite': {
+      // une piste, des platines, un bar au fond, un videur à la porte
+      longFond('bouteilles', 3, 1);
+      longFond('comptoir', 5, 6);
+      const [bxx, byy] = derriere(4); occ('barmaid', bxx, byy, angFace);
+      m('piste', x0 + W / 2 - Math.min(40, W / 3), y0 + Hh / 2 - Math.min(26, Hh / 4), Math.min(80, W * 0.66), Math.min(52, Hh / 2));
+      m('platines', x0 + 4, y0 + Hh / 2 - 8, 6, 16);
+      for (let i = 0; i < Math.max(3, Math.floor(W * Hh / 1800)); i++) { const [x, y] = [x0 + W / 2 + (R() - 0.5) * Math.min(70, W * 0.6), y0 + Hh / 2 + (R() - 0.5) * Math.min(44, Hh * 0.4)]; occ('danseur', x, y, R() * 6.3); }
+      occ('videur', null, null);
+      break;
+    }
+    case 'friperie': {
+      for (let k = 0; k < Math.max(2, Math.floor(W / 20)); k++) m('portant', x0 + 8 + k * 20, y0 + 10, 4, Math.max(14, Hh - 30));
+      m('miroir', x1 - 6, y0 + 6, 3, 14);
+      const [x, y] = derriere(10); m('caisse', x, y, 10, 6); occ('fripier', x, y - 6, angFace);
+      break;
+    }
+    case 'salleJeux': {
+      for (let k = 0; k < Math.max(3, Math.floor((W - 12) / 10)); k++) m('arcade', x0 + 6 + k * 10, y0 + 4, 7, 6);
+      m('billard', x0 + W / 2 - 14, y0 + Hh / 2 - 4, 28, 15);
+      const [x, y] = derriere(8); occ('gerant', x, y, angFace);
+      occ('client', x0 + W / 2, y0 + Hh / 2 + 16, -Math.PI / 2);
+      break;
+    }
+    case 'garageAuto': {
+      m('pont', x0 + W / 2 - 15, y0 + Hh / 2 - 9, 30, 18);
+      m('etabli', x0 + 4, y0 + 4, Math.min(30, W - 10), 5);
+      m('pneus', x1 - 10, y1 - 10, 7, 7, { rond: 1 });
+      occ('mecano', x0 + W / 2, y0 + Hh / 2 + 14, -Math.PI / 2);
       break;
     }
     case 'kebab': {
@@ -128,7 +191,7 @@ export function meubler(b, sorte, h) {
     }
     // les lieux de l'histoire
     case 'garage': {
-      m('etabli', x0 + 4, y0 + 4, 30, 6); m('ecrans', x0 + 50, y0 + 3, 34, 4); m('canape', x1 - 40, y0 + 6, 20, 8);
+      m('etabli', x0 + 4, y0 + 4, 30, 6); m('ecrans', x0 + 50, y0 + 3, 34, 4); m('canape', x1 - 40, y0 + 6, 20, 8); m('tele', x1 - 35, y0 + 22, 10, 3);
       m('armes', x0 + 4, y1 - 14, 6, 10); m('pneus', x1 - 12, y1 - 12, 8, 8, { rond: 1 }); m('baril', x0 + 40, y1 - 10, 6, 6, { rond: 1, feu: 0 });
       break;
     }
@@ -197,6 +260,13 @@ export function dessinerMeuble(bx, ex, p, t) {
   const rond = (c, r = w / 2, xx = x, yy = y) => { bx.fillStyle = c; bx.beginPath(); bx.arc(xx, yy, r, 0, 7); bx.fill(); };
   const lum = (c, xx, yy, ww = 1, hh = 1) => { ex.fillStyle = c; ex.fillRect(Math.round(xx), Math.round(yy), ww, hh); };
   switch (p.sorte) {
+    case 'nappe': rect('#d6d2c8'); rect('#b8b5ae', x, y + h - 1, w, 1); lum('rgba(255,210,150,.95)', x + w / 2, y + h / 2); break;
+    case 'piste': rect('#121214'); for (let i = 0; i < w; i += 6) for (let j2 = 0; j2 < h; j2 += 6) if (((i + j2) / 6 + Math.floor(t * 2)) % 3 === 0) lum('rgba(61,255,107,.22)', x + i, y + j2, 5, 5); break;
+    case 'platines': rect('#1a1a1c'); lum('rgba(61,255,107,.9)', x + 1, y + 2 + (Math.floor(t * 4) % 3) * 4, w - 2, 1); break;
+    case 'portant': rect('#2b2d31', x + 1, y, 1, h); for (let i = 1; i < h - 1; i += 3) rect(['#5c5e63', '#3a3c40', '#74767b', '#45474c', '#1f3a28'][i % 5], x - 1, y + i, w + 2, 2); break;
+    case 'miroir': rect('#9aa4a8'); lum('rgba(235,240,245,.35)', x, y, 1, h); break;
+    case 'billard': rect('#3a2a1e'); rect('#1f4a30', x + 2, y + 2, w - 4, h - 4); rond('#ebe8e1', 1, x + w * 0.3, y + h / 2); rond('#0d0e10', 1, x + w * 0.7, y + h / 2); break;
+    case 'pont': rect('#3a3b3e'); rect('#d8b13a', x, y, w, 1); rect('#d8b13a', x, y + h - 1, w, 1); break;
     case 'comptoir': case 'guichet': rect('#2a2522'); rect('#4a413a', x, y, w, 2); if (p.sorte === 'guichet') rect('rgba(160,180,190,.25)', x, y + 2, w, 1); break;
     case 'bouteilles': rect('#1a1716'); for (let i = 1; i < Math.max(w, h) - 1; i += 2) lum(i % 6 === 1 ? 'rgba(61,255,107,.8)' : i % 4 === 1 ? 'rgba(235,220,190,.7)' : 'rgba(150,140,120,.6)', w > h ? x + i : x + 1, w > h ? y + 1 : y + i); break;
     case 'table': if (p.rond) { rond('#3a3430', w / 2); rond('#4d4640', w / 2 - 2); } else { rect('#3a3430'); rect('#4d4640', x + 1, y + 1, w - 2, h - 2); } if (p.rond) lum('rgba(255,236,200,.5)', x, y); break;
@@ -268,6 +338,17 @@ export function dessinerRue(bx, ex, p, t) {
     case 'entree': {
       // l'entrée d'un bâtiment ouvert : un seuil éclairé et son enseigne
       const [ax, ay] = p.axe;
+      if (p.eteinte) {
+        // rideau de fer dans l'embrasure : des lames grises en travers de la porte, un cadenas
+        const cx = Math.round(x - ax * 13), cy = Math.round(y - ay * 13), lg = 30, ep = 6;
+        const w = ay ? lg : ep, h = ay ? ep : lg;
+        bx.fillStyle = '#2e2f32'; bx.fillRect(cx - w / 2, cy - h / 2, w, h);
+        bx.fillStyle = '#5c5e63';
+        if (ay) for (let k = 0; k < ep; k += 2) bx.fillRect(cx - w / 2, cy - h / 2 + k, w, 1);
+        else for (let k = 0; k < ep; k += 2) bx.fillRect(cx - w / 2 + k, cy - h / 2, 1, h);
+        bx.fillStyle = '#b8b5ae'; bx.fillRect(cx + (ay ? 0 : ax * 2), cy + (ay ? ay * 2 : 0), 2, 2);
+        break;
+      }
       ex.fillStyle = 'rgba(255,236,200,.55)';
       ex.fillRect(Math.round(x - (ay ? 6 : 1)), Math.round(y - (ax ? 6 : 1)), ay ? 12 : 2, ax ? 12 : 2);
       bx.fillStyle = 'rgba(255,236,200,.08)'; bx.fillRect(Math.round(x - 7), Math.round(y - 7), 14, 14);

@@ -217,7 +217,7 @@ function peupler(dt) {
   const restantes = new Set(M.vehicules);
   M.persos = M.persos.filter((p) => !p.vehicule || restantes.has(p.vehicule) || p === j || p.garde);
   const civils = M.persos.filter((p) => p.faction === 'civil' && !p.mort && !p.vehicule).length;
-  if (civils < QUOTA_PIETONS * (M.densite || 1)) {
+  if (civils < QUOTA_PIETONS * (M.densite || 1) * (M.densiteHeure || 1)) {
     const pt = pointHorsEcran(jx, jy, 215, 420, (t) => t === T.TROTTOIR || t === T.PAVES || t === T.QUAI || t === T.HERBE || t === T.PARKING);
     if (pt) {
       const z = zoneDeRue(pt[0], pt[1]), type = typePassant(z);
@@ -233,7 +233,7 @@ function peupler(dt) {
     }
   }
   const circulation = M.vehicules.filter((v) => v.ia && v.ia.mode === 'circule').length;
-  if (circulation < QUOTA_VOITURES * (M.densite || 1) && aretes.length) {
+  if (circulation < QUOTA_VOITURES * (M.densite || 1) * Math.min(1, M.densiteHeure || 1) && aretes.length) {
     // les rues du coin : c'est là que la circulation naît, pas à l'autre bout de la ville
     const proches = aretes.filter((a) => !a.b.bord && distSegment(jx, jy, a.a.x, a.a.y, a.b.x, a.b.y) < 640);
     const entrees = aretes.filter((a) => a.a.bord && Math.hypot(a.a.x - jx, a.a.y - jy) < 950);
@@ -276,17 +276,34 @@ const places = [];
     }
   }
 })();
+// une place est occupée ou non selon l'heure, et c'est la même voiture tant que l'heure ne change pas :
+// on repasse vingt minutes plus tard, la Golden Boy est toujours là ; à 4 h, elle est partie et une
+// camionnette de livraison a pris sa place
+const GAREES = {
+  soir: ['pigeon', 'notable', 'goldenboy', 'notable', 'croissance', 'pigeon', 'depot', 'goldenboy', 'corbillard', 'taf'],
+  nuit: ['pigeon', 'pigeon', 'depot', 'notable', 'taf', 'corbillard', 'depot', 'pigeon'],
+  matin: ['taf', 'taf', 'depot', 'pigeon', 'depot', 'taf', 'notable']
+};
+const melange = (a, b) => (Math.imul(a ^ Math.imul(b, 374761393), 668265263) >>> 0) / 4294967296;
 function garees(jx, jy) {
-  for (const pl of places) {
+  const h = M.heure < 12 ? M.heure + 24 : M.heure;
+  const creneau = Math.floor(h), periode = h < 25.5 ? 'soir' : h < 28.5 ? 'nuit' : 'matin';
+  const remplissage = h < 25 ? 0.9 : h < 27 ? 0.72 : h < 28.5 ? 0.55 : 0.7;
+  for (let i = 0; i < places.length; i++) {
+    const pl = places[i];
     const d = Math.hypot(pl.x - jx, pl.y - jy);
     if (pl.v && !M.vehicules.includes(pl.v)) pl.v = null;
-    if (!pl.v && d > 300 && d < 560 && !pl.vide) {
-      if (H() < 0.004) continue;
-      const types = ['pigeon', 'notable', 'depot', 'taf', 'croissance', 'pigeon', 'goldenboy', 'notable', 'corbillard', 'depot'];
-      pl.v = ajouterVehicule(types[Math.floor(H() * types.length)], pl.x, pl.y, pl.ang + (H() < 0.5 ? Math.PI : 0), { garee: 1, alarme: H() < 0.3 });
-    }
+    if (pl.v || d <= 300 || d >= 560 || pl.vide) continue;
+    const r = melange(i + 1, creneau * 7 + ETAT_JOUR() * 31);
+    if (r > remplissage) continue;
+    const types = GAREES[periode];
+    pl.v = ajouterVehicule(types[Math.floor(melange(i + 3, creneau) * types.length)], pl.x, pl.y, pl.ang + (melange(i, 5) < 0.5 ? Math.PI : 0), { garee: 1, alarme: melange(i, creneau + 11) < 0.3 });
   }
 }
+// le numéro de la nuit, sans dépendre de l'état sauvegardé (monde ne connaît pas ETAT)
+let jourDuMonde = 1;
+const ETAT_JOUR = () => jourDuMonde;
+bus.on('nuitRecommence', () => { jourDuMonde++; });
 
 /* ---------- Le pas de simulation ---------- */
 export const systemes = { joueur: null, ia: null, conduite: null, menace: null, missions: null, vie: null };
@@ -553,5 +570,14 @@ function meteo(dt) {
   if (c.eclairs && H() < dt * 0.08) { m.eclair = 1; bus.emit('eclair'); }
 }
 
-export function bulle(p, texte, duree = 3.2) { M.bulles = M.bulles.filter((b) => b.p !== p); M.bulles.push({ p, texte, vie: duree }); }
+// trois canaux de parole : la scène (interface narrative), l'aparté des personnages de l'histoire (sous-titre
+// narratif, jamais une bulle), et les bulles des passants. histoire.js branche le canal narratif ici.
+export const paroles = { aparte: null };
+const PERSONNAGES = new Set(['architecte', 'ivanka', 'courtier', 'comptable', 'fantome', 'president', 'liquidateur', 'sacha', 'odile']);
+export function bulle(p, texte, duree = 3.2) {
+  if (!p || p.mort || p.aTerre) return;
+  if ((p === M.joueur || p.compagnon || PERSONNAGES.has(p.type)) && paroles.aparte) { paroles.aparte(p, texte); return; }
+  if (M.scene) return; // pendant une scène, la rue se tait
+  M.bulles = M.bulles.filter((b) => b.p !== p); M.bulles.push({ p, texte, vie: duree });
+}
 export { lieux, LOOKS, MODELES };

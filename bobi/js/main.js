@@ -17,6 +17,9 @@ import * as audio from './audio.js';
 import * as histoire from './histoire.js';
 import { majVie, brancher as brancherVie } from './vie.js';
 import { majEvenements } from './evenements.js';
+import { majQuartier, brancher as brancherQuartier } from './quartier.js';
+import { majLieux, brancher as brancherLieux } from './lieux.js';
+import { majCourse, annulerCourse } from './courses.js';
 
 const $ = (s) => document.getElementById(s);
 const toile = $('ecran');
@@ -35,8 +38,11 @@ function demarrer() {
   systemes.conduite = majConduite;
   systemes.menace = majMenace;
   systemes.missions = (dt) => histoire.maj(dt);
-  systemes.vie = (dt) => { majVie(dt); if (JEU.etat === 'jeu') majEvenements(dt, !!histoire.R.mission); };
+  systemes.vie = (dt) => { majVie(dt); if (JEU.etat === 'jeu') { majEvenements(dt, !!histoire.R.mission); majQuartier(dt, !!histoire.R.mission); majLieux(dt, !!histoire.R.mission); majCourse(dt); } };
   brancherVie({ parler: histoire.dire });
+  // un mini-jeu (billard, arcade) recouvre l'écran : la ville s'arrête derrière
+  brancherLieux({ parler: histoire.dire, differer: histoire.differer, ecranMini: (oui) => { if (oui) { JEU.ecran = 'mini'; M.pause = true; E.relacher(); } else if (JEU.ecran === 'mini') { JEU.ecran = null; M.pause = false; E.relacher(); } } });
+  brancherQuartier({ parler: histoire.dire, compagnons: () => histoire.R.compagnons || {}, enScene: () => histoire.enDialogue(), differer: histoire.differer });
   histoire.init({ JEU, ouvrirEcran, fermerEcrans, retourTitre });
   // le joueur existe dès l'écran titre : la ville tourne derrière le titre
   creerJoueur(lieux.jeanJaures.x, lieux.jeanJaures.y + 40);
@@ -112,6 +118,8 @@ function lancer(neuve) {
   ctrl.actif = true;
 }
 function retourTitre() {
+  // une course en cours : la mise est rendue, on ne perd pas d'argent en quittant
+  annulerCourse({ rembourser: true });
   sauverPartie();
   location.reload();
 }

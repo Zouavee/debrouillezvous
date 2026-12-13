@@ -10,6 +10,7 @@ import { MENACE, fixerMenace } from './menace.js';
 import { H } from './util.js';
 
 let actif = null;
+const NOMS_SCENES = { arrache: 'Un vol à l\'arraché', expulsion: 'Une expulsion', controle: 'Un contrôle qui dérape', accrochage: 'Un accrochage' };
 let attente = 35;           // la première scène arrive vite, les suivantes prennent leur temps
 const dejaVu = [];          // on évite de rejouer la même scène deux fois de suite
 
@@ -234,6 +235,9 @@ function nettoyer(s) {
 export function majEvenements(dt, enMission) {
   const j = M.joueur;
   if (!j || j.mort) return;
+  // sur la carte : là où la scène se joue, tant qu'elle se joue
+  M.evenementCarte = null;
+  if (actif && actif.s) { const p = Object.values(actif.s).flat().find((x) => x && typeof x === 'object' && Number.isFinite(x.x) && x.evenement && !x.mort); if (p) M.evenementCarte = { x: p.x, y: p.y, nom: NOMS_SCENES[actif.nom] || 'Il se passe quelque chose' }; }
   if (actif && enMission) { annulerEvenement(); return; }
   if (actif) {
     let continuer = true;

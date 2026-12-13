@@ -4,7 +4,7 @@
    Nord en haut : la Loire, les quais, le Vieux Tours à l'ouest, la rue Nationale au centre
    jusqu'à la place Jean-Jaurès, la gare au sud-est, le quartier d'affaires de la Cote au sud. */
 import { hasard, graine } from './util.js';
-import { meubler, SORTES_PAR_ZONE, ENSEIGNE_DE } from './meubles.js';
+import { meubler, convertir, SORTES_PAR_ZONE, ENSEIGNE_DE } from './meubles.js';
 
 export const L = 352, HT = 272, TS = 16;
 // le centre-ville a été dessiné sur 256 x 192 cases ; la ville a poussé autour : on le décale d'autant
@@ -376,6 +376,7 @@ const SPECIAUX = { 'Garage 15': 'garage', 'Les Halles': 'halles', 'Gare de Tours
 function amenager() {
   const outils = { TS, R, ajouter: (p) => props.push(p) };
   for (const b of batiments) if (b.interieur && SPECIAUX[b.nom]) meubler(b, SPECIAUX[b.nom], outils);
+  convertir(ouverts, lieux, TS);
   for (const [b, sorte] of ouverts) meubler(b, sorte, outils);
   // devant chaque porte ouverte au public : un seuil éclairé, et l'enseigne quand il y en a une
   for (const b of batiments) {
@@ -387,7 +388,7 @@ function amenager() {
       const cx = (ox + (vertical ? 0.5 : (p[2] || 1) / 2)) * TS, cy = (oy + (vertical ? (p[3] || 1) / 2 : 0.5)) * TS;
       props.push({ type: 'entree', x: cx, y: cy, axe: [ax, ay], b: b.id });
       const texte = ENSEIGNE_DE[b.sorte] || (b.nom && b.nom.length <= 12 && !/Parking|Garage|Chez/.test(b.nom) ? b.nom.toUpperCase() : '');
-      if (texte) props.push({ type: 'enseigne', texte, vert: b.sorte === 'pharmacie' || b.sorte === 'kebab' || b.sorte === 'epicerie' || R.si(0.3), axe: ay ? 'h' : 'v', cote: ay || ax, x: cx, y: cy, clignote: R.si(0.12) });
+      if (texte) props.push({ type: 'enseigne', b: b.id, texte, vert: b.sorte === 'pharmacie' || b.sorte === 'kebab' || b.sorte === 'epicerie' || R.si(0.3), axe: ay ? 'h' : 'v', cote: ay || ax, x: cx, y: cy, clignote: R.si(0.12) });
     }
   }
 }

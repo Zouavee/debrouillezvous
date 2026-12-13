@@ -115,7 +115,7 @@ export function majPhysique(v, dt, obstacles) {
   let vf = v.vx * c + v.vy * s, vl = -v.vx * s + v.vy * c;
   const sol = adherence(v.x, v.y);
   const usure = v.pv < v.pvMax * 0.3 ? 0.8 : 1; // une voiture qui brûle ne monte plus dans les tours
-  const vmax = m.vmax * sol * usure;
+  const vmax = m.vmax * sol * usure * (v.bride || 1); // bride : le réservoir vide, par exemple
   v.frein = false;
   if (cmd.gaz > 0) {
     if (vf < -8) { vf = approche(vf, 0, 300 * dt); v.frein = true; }
@@ -262,6 +262,8 @@ export function dessinerVehicule(g, e, v, t, dessinerPersonnage) {
     if (c) { e.fillStyle = '#fff6e0'; e.fillRect(Math.round(v.x + Math.cos(v.ang) * 7), Math.round(v.y + Math.sin(v.ang) * 7), 1, 1); }
     return;
   }
+  // le néon sous la caisse, posé sur la chaussée mouillée
+  if (v.neon && !v.detruit && e) { e.save(); e.translate(Math.round(v.x), Math.round(v.y)); e.rotate(v.ang); e.globalAlpha = 0.22 + Math.sin(t * 2) * 0.04; e.fillStyle = v.neon; e.fillRect(-v.L / 2 - 2, -v.l / 2 - 3, v.L + 4, v.l + 6); e.globalAlpha = 0.5; e.fillRect(-v.L / 2 + 2, v.l / 2 + 1, v.L - 4, 1); e.fillRect(-v.L / 2 + 2, -v.l / 2 - 2, v.L - 4, 1); e.restore(); }
   // ombre portée
   g.save();
   g.translate(Math.round(v.x), Math.round(v.y));

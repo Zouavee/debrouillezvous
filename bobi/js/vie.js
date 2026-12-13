@@ -7,11 +7,13 @@ import { ETAT, payer, gagner } from './etat.js';
 import { notifier } from './hud.js';
 import { H } from './util.js';
 import { MENACE } from './menace.js';
+import { accueil, PATRONS } from './quartier.js';
+import { optionsLieu, TEXTES_ROLES, PAROLES_ROLES, NOMS_ROLES } from './lieux.js';
 
 let dire = () => {}; // parler(), branché par main (évite une dépendance circulaire avec l'histoire)
 export function brancher(o) { dire = o.parler; }
 
-const COMMERCANTS = new Set(['barman', 'cuisto', 'buraliste', 'epicier', 'pharmacien', 'veilleur', 'guichetier', 'dede']);
+const COMMERCANTS = new Set(['barman', 'cuisto', 'buraliste', 'epicier', 'pharmacien', 'veilleur', 'guichetier', 'dede', 'serveur', 'barmaid', 'videur', 'fripier', 'gerant', 'mecano']);
 const PAROLES = {
   barman: ['Qu\'est-ce que je te sers ? À part une cirrhose.', 'Le patron a augmenté la pinte. Il dit que c\'est la Cote. La Cote dit que c\'est la pluie.', 'Ici on ne parle pas politique. On boit politique.'],
   cuisto: ['Kebab complet, sauce blanche, cœur brisé. Huit euros.', 'Depuis que la Cote a racheté la viande, je sais plus ce que je coupe.', 'Tu veux des frites ? J\'ai que ça de réconfortant.'],
@@ -47,7 +49,7 @@ export function majVie(dt) {
     if (!b.occupants || !b.occupants.length) continue;
     const cx = (b.x + b.w / 2) * TS, cy = (b.y + b.h / 2) * TS;
     const d = Math.hypot(cx - e.x, cy - e.y);
-    if (!b.peuple && d < 380) peupler(b);
+    if (!b.peuple && d < 380 && !b.ferme) peupler(b);
     else if (b.peuple && d > 640) { b.peuple = false; M.persos = M.persos.filter((p) => p.batiment !== b || p.mort); }
   }
   // aux terrasses de Plumereau, des gens attablés malgré le temps
@@ -83,7 +85,7 @@ function peupler(b) {
   b.peuple = true;
   for (const o of b.occupants) {
     let { x, y } = o;
-    if (o.role === 'fumeur') {
+    if (o.role === 'fumeur' || o.role === 'videur') {
       // devant la porte, sous l'enseigne
       const porte = b.portes[0];
       if (!porte) continue;
@@ -97,11 +99,14 @@ function peupler(b) {
     const type = commercant ? 'commercant' : role === 'crack' ? 'crack' : role === 'dealer' ? 'dealer' : role === 'clodo' ? 'clodo' : role === 'vigile' ? 'vigile' : 'passant';
     const look = role === 'dede' ? { ...LOOKS.comptable, corps: '#4a4842', tablier: '#2b2d31' } : lookCivil(role === 'dealer' || role === 'jeune' ? 'jeune' : type === 'commercant' ? 'commercant' : role === 'vigile' ? 'costard' : role === 'client' && H() < 0.4 ? 'fetard' : type);
     if (role === 'fumeur') look.cigarette = 1;
+    if (role === 'videur') Object.assign(look, { corps: '#0d0e10', bras: '#0d0e10', bas: '#0d0e10', tablier: null, oreillette: 1, taille: 1.15 });
+    if (role === 'danseur') { look.parapluie = null; look.manteau = 0; }
     const p = ajouterPerso({ x, y, faction: 'civil', type, role, look, pv: role === 'vigile' ? 90 : 45, pvMax: role === 'vigile' ? 90 : 45, ang: o.ang || 0, batiment: b, arme: role === 'vigile' ? 'dissuasif' : null, argent: commercant ? 80 + Math.floor(H() * 200) : Math.floor(H() * 40) });
     if (p.arme) p.armes[p.arme] = { chargeur: 12, reserve: 99 };
     if (o.allonge) p.allonge = true;
     p.ia = type === 'crack' ? { mode: 'flane', t: 0, dir: H() * 6.3, pause: 0 } : { mode: o.allonge ? 'allonge' : 'immobile', base: { x, y } };
-    if (commercant) { p.parler = (q) => commerce(q, b); p.parlerTexte = { barman: 'commander', cuisto: 'commander', buraliste: 'acheter', epicier: 'acheter', pharmacien: 'se faire soigner', veilleur: 'prendre une chambre', guichetier: 'parler', dede: 'vendre une voiture' }[role] || 'parler'; }
+    if (commercant && b.nomme && PATRONS[b.nomme]) p.nom = PATRONS[b.nomme].nom;
+    if (commercant) { p.parler = (q) => commerce(q, b); p.parlerTexte = TEXTES_ROLES[role] || { barman: 'commander', cuisto: 'commander', buraliste: 'acheter', epicier: 'acheter', pharmacien: 'se faire soigner', veilleur: 'prendre une chambre', guichetier: 'parler', dede: 'vendre une voiture' }[role] || 'parler'; }
     else if (LIGNES[role] || LIGNES[type]) { p.parler = (q) => bulle(q, (LIGNES[role] || LIGNES[type])[Math.floor(H() * (LIGNES[role] || LIGNES[type]).length)]); p.parlerTexte = 'parler'; }
   }
 }
@@ -140,14 +145,23 @@ function nommes(e) {
 function commerce(p, b) {
   const role = p.role;
   const j = M.joueur;
-  const phrase = PAROLES[role] ? PAROLES[role][Math.floor(H() * PAROLES[role].length)] : 'Oui ?';
-  const acheter = (prix, fait) => () => { if (ETAT.argent < prix) { bulle(p, 'Reviens avec des sous. Ou un flingue, mais je préfère les sous.'); return; } payer(prix); fait(); };
+  const propres = b.nomme && PATRONS[b.nomme] ? PATRONS[b.nomme].lignes : PAROLES[role] || PAROLES_ROLES[role];
+  const a = accueil(b, p);
+  const phrase = a && a.phrase ? a.phrase : propres ? propres[Math.floor(H() * propres.length)] : 'Oui ?';
+  const nom = p.nom || NOMS_ROLES[role] || 'Au comptoir';
+  // poursuivi : on ne te sert pas ; blessé : l'eau est offerte ; habitué : la maison fait un prix
+  if (a && a.refus) { if (dire) dire([{ qui: 'mercure', question: nom + ' : ' + phrase, options: [{ t: 'Je m\'en vais.', effet: () => {} }] }], { sansBandes: true }); return; }
+  if (a && a.soin) j.pv = Math.min(j.pvMax, j.pv + a.soin);
+  const remise = a && a.offert ? 1 : a && a.remise || 0;
+  const acheter = (prix0, fait) => () => { const prix = Math.round(prix0 * (1 - remise)); if (ETAT.argent < prix) { bulle(p, 'Reviens avec des sous. Ou un flingue, mais je préfère les sous.'); return; } if (prix > 0) payer(prix); fait(); };
   const soin = (n) => () => { j.pv = Math.min(j.pvMax, j.pv + n); };
   const options = [];
   if (role === 'cuisto') options.push({ t: 'Un kebab complet (8 €, +30 de vie)', effet: acheter(8, soin(30)) }, { t: 'Des frites (3 €, +10)', effet: acheter(3, soin(10)) });
   if (role === 'epicier') options.push({ t: 'Une boisson et un paquet de chips (4 €, +12)', effet: acheter(4, soin(12)) }, { t: 'Des pansements (12 €, +25)', effet: acheter(12, soin(25)) });
   if (role === 'pharmacien') options.push({ t: 'Soins complets (45 €)', effet: acheter(45, () => { j.pv = j.pvMax; }) });
   if (role === 'barman') options.push({ t: 'Un verre (6 €, une rumeur)', effet: acheter(6, () => { soin(5)(); setTimeout(() => bulle(p, RUMEURS[Math.floor(H() * RUMEURS.length)], 7), 200); }) });
+  // Jeanine vend aussi des rachats de cote au détail : légal, inutile, et ça se vend
+  if (role === 'buraliste' && b.nomme === 'jeanine') options.push({ t: 'Un rachat de cote au détail (40 €)', effet: acheter(40, () => { ETAT.rachatsDetail = (ETAT.rachatsDetail || 0) + 1; notifier('Tabac de la Place', ETAT.rachatsDetail >= 3 ? 'Plus dix points. Tu les as déjà achetés deux fois. Ils repartent toujours à 4 h 15. Jeanine ne te regarde plus dans les yeux.' : 'Plus dix points sur ta cote. Ils seront recalculés à 4 h 15. Mais tu les as eus.', { duree: 6000 }); }) });
   if (role === 'buraliste') options.push({ t: 'Un ticket à gratter (2 €)', effet: acheter(2, () => { const r = H(); const gain = r < 0.001 ? 500 : r < 0.03 ? 20 : r < 0.15 ? 4 : 0; if (gain) { gagner(gain); notifier('Gagné', gain + ' €. Le buraliste te regarde comme un traître.'); } else bulle(p, 'Perdu. Comme d\'habitude. Comme tout le monde.'); }) });
   if (role === 'veilleur') options.push({ t: 'Une chambre pour la nuit (60 €, sauvegarde)', effet: acheter(60, () => { j.pv = j.pvMax; bus.emit('dormir'); notifier('Hôtel', 'Matelas qui sent la cigarette. Partie sauvegardée.'); }) });
   if (role === 'guichetier') options.push({ t: 'Retirer de l\'argent (frais : 4 €)', effet: acheter(4, () => bulle(p, 'Votre solde est consultable. Il est insuffisant.')) });
@@ -158,8 +172,10 @@ function commerce(p, b) {
       options.push({ t: 'Lui vendre la ' + v.mod.nom + ' (' + prix + ' €)', effet: () => { if (v.conducteur) sortir(v.conducteur); M.vehicules = M.vehicules.filter((x) => x !== v); gagner(prix); notifier('Casse à Dédé', prix + ' €. La ' + v.mod.nom + ' n\'a jamais existé.'); } });
     } else options.push({ t: 'Je n\'ai rien à vendre.', effet: () => bulle(p, 'Gare une caisse dans la casse, et reviens me voir.') });
   }
+  const autres = optionsLieu(role, b, p, { acheter, soin });
+  if (autres) options.push(...autres);
   options.push({ t: 'Rien.', effet: () => {} });
-  if (dire) dire([['?', phrase], { qui: 'mercure', question: (p.nom || 'Au comptoir') + ' : ' + phrase, options }], { sansBandes: true });
+  if (dire) dire([{ qui: 'mercure', question: nom + ' : ' + phrase, options }], { sansBandes: true });
 }
 const RUMEURS = [
   'Paraît que le Président a un sosie. Paraît que c\'est le sosie qui travaille.',

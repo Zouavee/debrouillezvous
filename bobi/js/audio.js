@@ -8,7 +8,7 @@ import { vitesse, avancee } from './vehicules.js';
 import { H } from './util.js';
 
 export const etat = { coupe: false, pret: false };
-let ac, maitre, sfx, musique, ambiance, radioBus, bruitBuf;
+let ac, maitre, sfx, musique, ambiance, radioBus, bruitBuf, barBus, barFiltre;
 const lent = { pluie: null, moteur: null, glisse: null, sirene: null, vent: null };
 
 export function init() {
@@ -20,6 +20,9 @@ export function init() {
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
   maitre.connect(comp); comp.connect(ac.destination);
   sfx = gain(0.9, maitre); musique = gain(0.42, maitre); ambiance = gain(0.5, maitre); radioBus = gain(0.75, maitre);
+  // la musique des bars : à travers les murs, il ne reste que la basse
+  barFiltre = ac.createBiquadFilter(); barFiltre.type = 'lowpass'; barFiltre.frequency.value = 380; barFiltre.Q.value = 0.7;
+  barBus = ac.createGain(); barBus.gain.value = 0; barBus.connect(barFiltre); barFiltre.connect(ambiance);
   bruitBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = bruitBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -123,8 +126,14 @@ export function maj(dt) {
   if (!etat.pret) return;
   const t = ac.currentTime, j = M.joueur;
   const m = M.meteo;
-  lent.pluie.g.gain.setTargetAtTime(0.015 + m.pluie * 0.09, t, 0.5);
-  lent.vent.g.gain.setTargetAtTime(0.015 + Math.abs(m.vent) * 0.07, t, 0.8);
+  // dedans, la pluie n'est plus qu'un bruit sur la vitrine
+  const abri = M.dedans ? 0.18 : 1;
+  lent.pluie.g.gain.setTargetAtTime((0.015 + m.pluie * 0.09) * abri, t, 0.35);
+  lent.pluie.f.frequency.setTargetAtTime(M.dedans ? 700 : 1700, t, 0.35);
+  lent.vent.g.gain.setTargetAtTime((0.015 + Math.abs(m.vent) * 0.07) * (M.dedans ? 0.3 : 1), t, 0.8);
+  const sb = M.sonBar;
+  barBus.gain.setTargetAtTime(sb ? sb.vol * (sb.boite ? 0.5 : 0.32) : 0, t, 0.4);
+  barFiltre.frequency.setTargetAtTime(sb && sb.dedans ? 3800 : 380, t, 0.25);
   const v = j && j.vehicule && j.vehicule.conducteur === j ? j.vehicule : null;
   const mo = lent.moteur;
   if (v && !v.detruit) {
@@ -197,7 +206,7 @@ function majMusique() {
     pad: 0.55, basse: n >= 1 ? 0.6 : 0.25, hat: n >= 2 ? 0.45 : 0, kick: n >= 3 ? 0.75 : 0, arp: n >= 4 ? 0.35 : n >= 1 ? 0.12 : 0, stab: n >= 5 ? 0.45 : 0
   };
   // en voiture, la radio prend le dessus tant que ça ne chauffe pas trop
-  const sourdine = enVoiture && n < 3 ? 0.08 : 1;
+  const sourdine = (enVoiture || M.radioMaison) && n < 3 ? 0.08 : M.sonBar && M.sonBar.dedans && n < 2 ? 0.25 : 1;
   musique.gain.setTargetAtTime(0.42 * sourdine * (M.musiqueCoupee ? 0 : 1), ac.currentTime, 0.6);
   tempo = 88 + n * 9;
 }
@@ -209,6 +218,20 @@ function planifier() {
     jouerPas(pas, prochain, croche);
     pas++; prochain += croche;
   }
+  // le bar ou la boîte la plus proche a sa propre horloge
+  const sb = M.sonBar;
+  if (!sb || sb.vol < 0.02) { prochainBar = ac.currentTime + 0.05; return; }
+  const cb = 60 / (sb.boite ? 124 : 104) / 2;
+  while (prochainBar < ac.currentTime + 0.12) { pasDeBar(pasBar, prochainBar, cb, sb.boite); pasBar++; prochainBar += cb; }
+}
+let prochainBar = 0, pasBar = 0;
+const SUITE_BAR = [0, 3, 4, 3];
+function pasDeBar(p, t, croche, boite) {
+  const dans = p % 8, accord = SUITE_BAR[Math.floor(p / 16) % SUITE_BAR.length];
+  if (boite ? dans % 2 === 0 : dans === 0 || dans === 4) bip(t, 120, 0.25, 0.9, 'sine', barBus, 42);
+  if (dans % 2 === 1) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = note(accord, boite ? -1 : 0); g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + croche * 0.9); o.connect(g); g.connect(barBus); o.start(t); o.stop(t + croche); }
+  if (!boite && dans === 0 && p % 16 === 0) for (const d of [0, 2, 4]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = note(accord + d, 2); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.05); g.gain.linearRampToValueAtTime(0, t + croche * 14); o.connect(g); g.connect(barBus); o.start(t); o.stop(t + croche * 15); }
+  if (boite && dans % 4 === 2) bruit(t, 0.05, 7000, 1, 0.25, 'highpass', barBus);
 }
 const SUITE = [0, 0, 5, 5, 3, 3, 1, 1];
 function jouerPas(p, t, croche) {
@@ -253,7 +276,7 @@ bus.on('sort', () => { if (radio.el) radio.el.pause(); M.radioNom = ''; });
 let file = [];
 function majRadio() {
   const j = M.joueur;
-  const dedans = j && j.vehicule && !M.radioCoupee;
+  const dedans = j && (j.vehicule || M.radioMaison) && !M.radioCoupee;
   if (!dedans) { if (radio.el && !radio.el.paused) radio.el.pause(); return; }
   if (!radio.el) {
     radio.el = new Audio(); radio.el.preload = 'none';
@@ -287,3 +310,5 @@ function suivant(direct) {
 }
 function melanger(l) { const a = l.slice(); for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(H() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; }
 export function couperRadio(oui) { M.radioCoupee = oui; }
+// la radio du logement : on l'allume, elle joue tant qu'on reste dans la pièce
+export function radioMaison(oui) { M.radioMaison = !!oui; if (oui) { radio.change = true; if (radio.station === 'silence') radio.station = 'dbv'; } else if (radio.el && !(M.joueur && M.joueur.vehicule)) { radio.el.pause(); M.radioNom = ''; } }

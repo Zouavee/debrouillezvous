@@ -23,6 +23,7 @@ export function dessinerSol(bx, ex) {
     if (p.type === 'meuble') { dessinerMeuble(bx, ex, p, M.t); continue; }
     if (p.type === 'tente' || p.type === 'sacs' || p.type === 'encombrant' || p.type === 'caddie' || p.type === 'epaveRue' || p.type === 'abribus' || p.type === 'brasero' || p.type === 'entree') { dessinerRue(bx, ex, p, M.t); continue; }
     switch (p.type) {
+      case 'pompe': bx.fillStyle = 'rgba(0,0,0,.4)'; bx.fillRect(p.x - 3, p.y - 3, 8, 9); bx.fillStyle = '#d6d2c8'; bx.fillRect(p.x - 3, p.y - 4, 6, 8); bx.fillStyle = '#1c7a36'; bx.fillRect(p.x - 3, p.y - 4, 6, 2); bx.fillStyle = '#17181b'; bx.fillRect(p.x + 3, p.y - 1, 2, 1); ex.fillStyle = 'rgba(61,255,107,.85)'; ex.fillRect(p.x - 2, p.y - 1, 4, 1); break;
       case 'borne': bx.fillStyle = '#2b2d31'; bx.fillRect(p.x - 1, p.y - 1, 3, 3); bx.fillStyle = '#9a9890'; bx.fillRect(p.x - 1, p.y - 1, 3, 1); break;
       case 'poubelle': bx.fillStyle = '#1f2024'; bx.fillRect(p.x - 3, p.y - 3, 6, 6); bx.fillStyle = '#45474c'; bx.fillRect(p.x - 3, p.y - 3, 6, 1); if (p.renversee) { bx.fillStyle = '#5c5e63'; bx.fillRect(p.x + 3, p.y, 4, 2); } break;
       case 'terrasse': bx.fillStyle = '#3a3936'; bx.beginPath(); bx.arc(p.x, p.y, 3, 0, 7); bx.fill(); bx.fillStyle = '#5c5a55'; bx.fillRect(p.x - 6, p.y - 1, 2, 2); bx.fillRect(p.x + 4, p.y - 1, 2, 2); break;
@@ -42,6 +43,8 @@ export function dessinerSol(bx, ex) {
       }
       case 'enseigne': {
         const l = p.lum;
+        // un commerce soldé : l'enseigne éteinte, et un mot à la bombe sur le rideau
+        if (p.solde) { ex.fillStyle = 'rgba(141,138,130,.85)'; const t = 'SOLDÉ'; if (p.axe === 'h') ecrire(ex, t, p.x - largeurTexte(t) / 2, p.y + (p.cote === -1 ? -7 : 2)); else { const x = p.x + (p.cote === -1 ? -7 : 4); for (let i = 0; i < t.length; i++) ecrire(ex, t[i], x, p.y - t.length * 3 + i * 6); } break; }
         if (l && l._i < 0.25) break;
         ex.fillStyle = p.vert ? '#3dff6b' : '#f2ece0';
         if (p.axe === 'h') ecrire(ex, p.texte, p.x - largeurTexte(p.texte) / 2, p.y + (p.cote === -1 ? -7 : 2));
