@@ -4,6 +4,7 @@
    Canal 2 : la boucle seule, toujours dans le code, sans bouton tant qu'il n'y a pas d'émissions.
    Personne ne « lance » un son : la position est calculée à partir de l'heure, donc tout
    le monde entend la même chose au même moment, sans serveur de diffusion.
+   Un vrai direct, lancé depuis la régie (/studio/regie), passe devant tout le reste : voir js/direct.js.
    Les données viennent de radio/programme.json (fabriqué par outils/radio.py), plus les sons
    que Mercure envoie depuis le studio (/studio, servis par /api/radio/sons). */
 (function () {
@@ -123,7 +124,7 @@
     return 0;
   }
   function construirePlan() {
-    var liste = (prog.uniques || []).slice().sort(function (a, b) { return a.debut - b.debut; });
+    var liste = (prog.uniques || []).filter(function (u) { return !u.archive; }).sort(function (a, b) { return a.debut - b.debut; });
     var j = jingleAnnonce(), dj = j ? j.duree : 0, pause = 0, finPrec = -Infinity, segs = [];
     liste.forEach(function (u) {
       var a = u.debut / 1000 - EPOQUE, debut;
@@ -150,9 +151,11 @@
   }
   function uniquesPassees(ms) {
     var s = ms / 1000 - EPOQUE;
-    return plan.filter(function (g) { return g.fin <= s; }).map(function (g) { return g.u; });
+    return plan.filter(function (g) { return g.fin <= s; }).map(function (g) { return g.u; })
+      .concat((prog.uniques || []).filter(function (u) { return u.archive; })); // celles-là ont eu lieu en régie, elles ne passent plus à l'antenne
   }
-  var formatJourLong = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' });
+  var formatJourBrut = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' });
+  var formatJourLong = { format: function (d) { return formatJourBrut.format(d).replace(/ 1 /, ' 1er '); } };
   var formatHeureParis = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   var formatCleJour = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
   var formatDateCourte = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -175,9 +178,35 @@
     }
     return null;
   }
+  /* ---------- Le vrai direct, depuis la régie ---------- */
+  var antenne = null;         // ce que le serveur dit du direct en cours
+  var lecteurDirect = null;   // ce qu'on est en train d'écouter
+  var finis = {};             // directs écoutés jusqu'au bout, ou illisibles ici
+  var glisse = false;         // le son en cours s'efface pour laisser la place
+  function directEnCours() {
+    if (!antenne || finis[antenne.session]) return null;
+    if (lecteurDirect && lecteurDirect.session === antenne.session) return antenne; // on finit ce qui est déjà arrivé
+    return antenne.actif && antenne.dernier >= 2 ? antenne : null;
+  }
+  function demanderDirect() {
+    clearTimeout(demanderDirect.minuterie);
+    var ecoute = mode === 1 && !audio.paused;
+    if (document.hidden && !ecoute) return; // onglet de côté et muet : on redemandera au retour
+    fetch('/api/radio/direct', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d) return;
+      if (d.session) antenne = d;
+      else if (antenne) { antenne.actif = false; if (!lecteurDirect) antenne = null; }
+      if (lecteurDirect) lecteurDirect.maj(d);
+      tic();
+    }).catch(function () {}).then(function () {
+      demanderDirect.minuterie = setTimeout(demanderDirect, lecteurDirect ? 3500 : antenne && antenne.actif ? 8000 : mode === 1 ? 20000 : 45000);
+    });
+  }
   function etat(canal, ms) {
     var s = ms / 1000 - EPOQUE;
     if (canal === 2) return dansBoucle(s, 2);
+    var vif = directEnCours();
+    if (vif) return { cle: 'd:' + vif.session, fichier: '', offset: Math.max(0, (ms - Date.parse(vif.debut)) / 1000), duree: 0, titre: vif.titre, sous: vif.artiste ? 'avec ' + vif.artiste : 'en direct de la régie', description: vif.description || '', image: '', type: 'direct', direct: vif };
     var g = segmentA(s);
     if (g) {
       var u = g.u;
@@ -215,7 +244,35 @@
   }
 
   /* ---------- Lecteur ---------- */
+  function lacherDirect() {
+    if (!lecteurDirect) return;
+    lecteurDirect.arreter(); lecteurDirect = null;
+    audio.srcObject = null; audio.removeAttribute('src'); audio.load(); // plus rien ne se télécharge
+  }
+  // le morceau en cours descend en une seconde, puis l'antenne prend sa place
+  function effacer(suite) {
+    if (glisse) return;
+    if (audio.paused || silences) { suite(); return; }
+    glisse = true;
+    var k = 12;
+    (function bas() {
+      if (--k <= 0 || audio.paused) { glisse = false; if (mode === 1) suite(); audio.volume = 1; return; }
+      audio.volume = k / 12;
+      setTimeout(bas, 85);
+    })();
+  }
+  function chargerDirect(el) {
+    lacherDirect();
+    courant = el;
+    var session = el.direct.session;
+    function rendre() { finis[session] = true; lecteurDirect = null; audio.srcObject = null; courant = null; if (mode === 1) synchroniser(true); majTout(); }
+    lecteurDirect = DBV.direct.ecouter(audio, el.direct, { fini: rendre, impossible: rendre, refus: function () { lecteurDirect = null; arreter(); } });
+    demanderDirect();
+    majSession();
+  }
   function charger(el) {
+    if (el.type === 'direct') { chargerDirect(el); return; }
+    lacherDirect();
     courant = el;
     var t0 = performance.now(), cible = el.offset;
     audio.src = el.fichier;
@@ -225,13 +282,16 @@
       try { if (ou > 0.5 && isFinite(audio.duration)) audio.currentTime = Math.min(ou, audio.duration - 0.3); } catch (e) {}
     });
     var p = audio.play();
-    if (p && p.catch) p.catch(function () { arreter(); });
+    // un appel annulé par le suivant n'est pas une panne
+    if (p && p.catch) p.catch(function (e) { if (!e || e.name !== 'AbortError') arreter(); });
     majSession();
   }
   function synchroniser(forcer) {
     if ((mode !== 1 && mode !== 2) || silences) return;
     var el = etat(mode, Date.now());
+    if (el.type === 'direct' && !forcer && courant && courant.cle !== el.cle) { effacer(function () { synchroniser(true); }); return; }
     if (forcer || !courant || courant.cle !== el.cle) { charger(el); return; }
+    if (el.type === 'direct') return;
     // recalage si le lecteur a pris du retard (réseau, onglet en veille)
     if (!audio.paused && audio.readyState > 1 && Math.abs(audio.currentTime - el.offset) > 5) {
       try { audio.currentTime = el.offset; } catch (e) {}
@@ -245,6 +305,7 @@
     courant = null;
     synchroniser(true);
     majTout();
+    if (canal === 1 && !lecteurDirect && DBV.direct) demanderDirect(); // un direct vient peut-être de commencer
   }
   function jouerArchive(e) {
     if (mode === 'archive' && archive === e && !audio.paused) { arreter(); return; }
@@ -257,16 +318,18 @@
   function arreter() {
     if (!mode) return;
     audio.pause();
+    lacherDirect();
     mode = null; archive = null; courant = null;
     if (DBV.son) DBV.son.reprendre('radio');
     majTout();
   }
   audio.addEventListener('ended', function () {
+    if (lecteurDirect || (courant && courant.type === 'direct')) return; // js/direct.js s'en charge
     if (mode === 'archive') arreter(); else synchroniser(true);
   });
   // un autre son prend la place : jeu, lecteur vidéo, moniteur du studio
   document.addEventListener('dbv:silence', function (e) {
-    if (e.detail) { silences++; if (mode) audio.pause(); }
+    if (e.detail) { silences++; if (mode) { audio.pause(); lacherDirect(); } }
     else {
       silences = Math.max(0, silences - 1);
       if (!silences && mode) { if (mode === 'archive') { var p = audio.play(); if (p && p.catch) p.catch(function () {}); } else synchroniser(true); }
@@ -284,7 +347,7 @@
       });
       navigator.mediaSession.setActionHandler('pause', arreter);
       navigator.mediaSession.setActionHandler('stop', arreter);
-      navigator.mediaSession.setActionHandler('play', function () { if (courant) { var p = audio.play(); if (p && p.catch) p.catch(function () {}); } });
+      navigator.mediaSession.setActionHandler('play', function () { if (!mode) jouer(1); });
     } catch (e) {}
   }
 
@@ -300,12 +363,17 @@
         if (src) { img.src = src; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; }
       }
     });
-    var ecoule = enCours && !audio.paused && courant ? audio.currentTime : el.offset;
-    var part = Math.min(1, ecoule / Math.max(1, el.duree));
+    var vif = el.type === 'direct', ecoule = !vif && enCours && !audio.paused && courant ? audio.currentTime : el.offset;
+    var part = vif ? 1 : Math.min(1, ecoule / Math.max(1, el.duree));
     $$('[data-progres="' + canal + '"]').forEach(function (n) { n.style.transform = 'scaleX(' + part.toFixed(4) + ')'; });
     $$('[data-ecoule="' + canal + '"]').forEach(function (n) { n.textContent = duree(ecoule); });
-    $$('[data-reste="' + canal + '"]').forEach(function (n) { n.textContent = '-' + duree(el.duree - ecoule); });
-    $$('[data-type="' + canal + '"]').forEach(function (n) { n.textContent = el.type === 'emission' ? 'émission' : el.type === 'jingle' ? 'jingle' : 'morceau'; });
+    $$('[data-reste="' + canal + '"]').forEach(function (n) { n.textContent = vif ? '' : '-' + duree(el.duree - ecoule); });
+    $$('[data-type="' + canal + '"]').forEach(function (n) { n.textContent = vif ? 'depuis la régie' : el.type === 'emission' ? 'émission' : el.type === 'jingle' ? 'jingle' : 'morceau'; });
+    if (canal === 1 && majCanal.vif !== vif) {
+      majCanal.vif = vif;
+      document.documentElement.classList.toggle('radio-antenne', vif);
+      $$('.radio-direct').forEach(function (n) { n.lastChild.textContent = vif ? 'à l\'antenne' : 'en direct'; });
+    }
   }
   function majBoutons() {
     $$('[data-canal]').forEach(function (b) {
@@ -450,6 +518,10 @@
     demarrer.fait = true;
     brancher();
     setInterval(tic, 1000);
+    if (DBV.direct) {
+      demanderDirect();
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) demanderDirect(); });
+    }
     // la barre de progression du canal écouté avance en douceur
     (function fluide() {
       demandeTemps = requestAnimationFrame(fluide);
@@ -461,6 +533,7 @@
     // pour le jeu : ce qui passe, et un seul bouton qui fait éteinte, canal 1, canal 2
     etat: function () { return { pret: !!prog, mode: mode, titre: courant ? courant.titre : '', joue: !!mode && !audio.paused }; },
     antenne: function (ms) { return prog ? etat(1, ms) : null; },
+    direct: function () { return lecteurDirect ? { session: lecteurDirect.session, methode: DBV.direct.methode, audio: audio } : null; },
     suivant: function () { if (!prog) return; if (mode) arreter(); else jouer(1); },
     // pour essayer avec d'autres données sans toucher au fichier
     charger: function (d) { prog = null; demarrer(d); }
@@ -480,7 +553,7 @@
     var sons = res[1] && Array.isArray(res[1].sons) ? res[1].sons : [];
     var emissions = res[1] && Array.isArray(res[1].emissions) ? res[1].emissions : [];
     d.uniques = emissions.map(function (e) {
-      return { id: e.id, nom: e.titre, animateur: e.artiste || '', description: e.description || '', fichier: e.fichier, image: e.pochette || '', duree: e.duree, debut: Date.parse(e.debut) };
+      return { id: e.id, nom: e.titre, animateur: e.artiste || '', description: e.description || '', fichier: e.fichier, image: e.pochette || '', duree: e.duree, debut: Date.parse(e.debut), archive: !!e.archive };
     }).filter(function (u) { return u.id && u.fichier && u.duree > 0 && isFinite(u.debut); });
     sons.forEach(function (s) {
       if (!s || !s.id || deja[s.id] || !s.fichier || !(s.duree > 0)) return;

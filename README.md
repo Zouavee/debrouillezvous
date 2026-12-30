@@ -8,7 +8,8 @@ Site de l'association Débrouillez-vous (article 15). Page unique, sans compilat
 - `css/dbv.css` : la mise en page.
 - `js/intrusion.js` : l'écran de piratage du début. Le mot attendu est dans `var MOT = 'DBV';`. Une fois entré, le visiteur n'y repasse plus jusqu'à la fermeture de l'onglet.
 - `js/cosmos.js` : le fond spatial et la planète Mercure, calculés en direct (WebGL).
-- `js/site.js` : déplacements de la planète au fil du défilement, lecteur vidéo, formulaire.
+- `js/site.js` : déplacements de la planète au fil du défilement, clips, lecteur vidéo, formulaire.
+- `js/radio.js` et `js/direct.js` : DBV Radio, la programmation et le direct.
 - `js/jeu.js` : le jeu Make Tours Great Again, sept étapes : ciel de Tours (0), stratosphère (10), orbite basse (22), Mercure (36), couronne solaire (56), hors du système solaire (84), système B101 (120). La Terre et Mercure restent visibles au loin en rapetissant. Après la première invasion (20 points), la difficulté monte deux fois moins vite (fonction `difficulte`), et chaque invasion repoussée redonne un bouclier.
 - `assets/` : polices, sons, images, vignettes des clips, vidéos de l'intro.
 - `netlify.toml` : publication, redirections des anciennes adresses (/about, /media, /game...), en-têtes de sécurité.
@@ -17,15 +18,18 @@ Site de l'association Débrouillez-vous (article 15). Page unique, sans compilat
 
 Ouvrir `index.html`, chercher la phrase, la remplacer. Les alinéas de l'article 15 sont dans la liste `<ol class="alineas">`.
 
-## Ajouter un clip
+## Ajouter ou retirer un clip
 
-1. Copier un bloc `<li class="piece">` (Mercure B101) ou un bloc `<li>` de la liste `journal` (productions DBV).
-2. Remplacer l'identifiant YouTube dans `data-video` (la partie après `watch?v=`) et le titre.
-3. Mettre la vignette dans `assets/img/pieces/IDENTIFIANT.webp` (1280 × 720).
+Dans le studio, onglet « Clips » (/studio/#clips ouvre directement cet onglet) : coller un lien YouTube, vérifier le titre et l'image, ajouter. Le site est à jour en une minute au plus.
+
+- L'ordre se change en tenant le numéro (souris ou doigt), ou au clavier avec les flèches. Titre, légende et image se modifient. Un clip retiré va dans la corbeille : 30 jours pour le remettre.
+- Les quatre clips du départ restent écrits dans `index.html` : c'est ce qui s'affiche si le serveur ne répond pas. La liste du studio passe devant. Sans aucun clip, la section disparaît et les affiches du mur correspondantes s'éteignent.
+- Les vidéos restent chez YouTube : seules l'image et la légende sont chez nous.
+- Code : `netlify/lib/clips.mjs`, `netlify/functions/clips.mjs`, `studio/clips.js`, `studio/glisser.js` (le rangement à la main), `js/site.js`.
 
 ## DBV Radio
 
-Un seul canal à l'écran (choix du 08/12/2026, tant qu'il n'y a pas d'émissions) : les émissions de la grille (heure de Paris) quand il y en a, sinon les morceaux en boucle avec un jingle tous les trois sons. Le canal 2 (la boucle seule) existe toujours dans js/radio.js, sans bouton : pour le remettre, rajouter une carte et un bouton avec data-canal="2". Personne ne lance un son : la position se calcule à partir de l'heure, donc tout le monde entend la même chose au même moment, sans serveur de diffusion.
+Un direct lancé depuis la régie passe devant tout le reste (voir « La régie »). Un seul canal à l'écran (choix du 08/12/2026, tant qu'il n'y a pas d'émissions) : les émissions de la grille (heure de Paris) quand il y en a, sinon les morceaux en boucle avec un jingle tous les trois sons. Le canal 2 (la boucle seule) existe toujours dans js/radio.js, sans bouton : pour le remettre, rajouter une carte et un bouton avec data-canal="2". Personne ne lance un son : la position se calcule à partir de l'heure, donc tout le monde entend la même chose au même moment, sans serveur de diffusion.
 
 Le site n'a plus de musique d'accueil : la radio est la seule musique, et seulement quand le visiteur l'allume. Elle continue pendant le jeu (bouton en haut à droite, ou touche R). Le lecteur vidéo et le moniteur du studio la coupent le temps de leur son.
 
@@ -52,13 +56,36 @@ Pour essayer en local : `python3 -m http.server 8915` dans ce dossier, puis http
 Une page pour mettre DBV Radio à jour sans toucher au code, deux choix :
 
 - **un son** (48 Mo au plus) : MP3, cover, titre, artiste, description. Il entre dans la rotation au prochain chargement du site.
-- **une émission** (200 Mo au plus) : même chose, avec une date et une heure de début (heure de Paris). À l'heure prévue, la radio laisse finir le son en cours (7 minutes d'attente au plus), passe un jingle, puis l'émission démarre pour tout le monde ; ensuite la playlist reprend au début du son suivant (la boucle est en pause pendant l'émission). Elle apparaît avant dans « Émissions à venir », puis reste dans les archives. Deux émissions ne peuvent pas se chevaucher. Une date passée l'envoie directement dans les archives.
+- **une émission** (200 Mo au plus) : même chose, avec une date et une heure de début (heure de Paris). À l'heure prévue, la radio laisse finir le son en cours (7 minutes d'attente au plus), passe un jingle, puis l'émission démarre pour tout le monde ; ensuite la playlist reprend au début du son suivant (la boucle est en pause pendant l'émission). Elle apparaît avant dans « Émissions à venir », puis reste dans les archives. Deux émissions ne peuvent pas se chevaucher. Une date passée l'envoie directement dans les archives, sans la rediffuser.
 
 La page montre tout ce qui a été envoyé (avec l'état des émissions : à venir, en direct, archives) et un bouton pour retirer. Ce qui est retiré va dans une **corbeille** : on peut le remettre pendant 30 jours, ensuite les fichiers sont effacés pour de bon (au premier passage dans le studio après ce délai).
 
 - Mot de passe : variable d'environnement `STUDIO_MOT_DE_PASSE` sur Netlify (Site configuration > Environment variables), 8 caractères au moins. Après l'avoir créée ou changée, il faut republier le site.
 - Les fichiers sont rangés dans Netlify Blobs (magasin `dbv-radio`), par tranches de 4 Mo. Code : `netlify/functions/studio.mjs` (envoi, protégé), `netlify/functions/radio.mjs` (lecture publique), `studio/` (la page).
 - La cover est recadrée en carré et réduite dans le navigateur avant l'envoi.
+
+## La régie (/studio/regie)
+
+La console de DBV Radio, dans le navigateur. On y entre par le studio, avec le même mot de passe. Il faut un micro, un casque, et Chrome, Edge, Firefox ou Safari récents.
+
+- **Tranches** : deux micros (voix naturelle, téléphone, masquée ou écho), musique, jingles, sortie. Un appui bref sur la touche du micro l'ouvre, un appui long ne l'ouvre que le temps de l'appui. « Baisse auto » descend la musique dès qu'on parle.
+- **Conducteur** : sons de la radio, fichiers de l'appareil, vocaux, pauses micro. Les titres s'enchaînent en fondu, à niveau égal (chaque titre est mesuré), avec l'heure prévue de chacun.
+- **Cartouches** : huit sons fabriqués par le code (`sons.js`), donc libres de droits. Chacun se remplace par un fichier.
+- **Magnéto** : MP3 192 kb/s, rangé sur l'appareil toutes les deux secondes. Onglet planté, batterie vide : la prise est retrouvée à la réouverture. Appareil plein : la bande continue en mémoire et sort en fichier à la fin. Au bout de 196 Mo (2 h 20), une nouvelle bobine démarre sans coupure.
+- **Envoyer une prise** : tout de suite dans les archives, à une date (elle passe en direct pour tout le monde) ou en rotation avec les sons (48 Mo au plus).
+- **Direct** : lever le capot, basculer, confirmer. Le site passe sur la régie en une vingtaine de secondes. Si la régie disparaît plus de trente secondes, la programmation reprend toute seule.
+- Les prises, le conducteur et les réglages restent sur l'appareil tant qu'ils ne sont pas envoyés : ils ne suivent pas d'un ordinateur à l'autre.
+
+Fichiers, dans `studio/regie/` : `moteur.js` (le son), `noyau.js` (baisse automatique, censure, prise de son, dans le fil audio), `encodeur.js` (le MP3, dans un Worker), `stock.js` (rangement sur l'appareil), `analyse.js` (niveau, tempo, silences), `sons.js` (cartouches), `instruments.js` (bobines, aiguilles, forme d'onde), `envoi.js`, `regie.js` (les commandes). `lame/` : l'encodeur MP3 LAME compilé (licence jointe).
+
+### Le direct, sans serveur de diffusion
+
+La régie coupe le son en tranches MP3 de 3,984 s (166 trames tout juste, donc aucun trou entre deux) et les dépose dans Netlify Blobs. Le site les enchaîne : HLS sur Safari et iPhone, MediaSource sur Chrome, Edge et Android, tampons Web Audio ailleurs (`js/direct.js`). Serveur : `netlify/lib/direct.mjs`.
+
+**Les plafonds de l'offre gratuite de Netlify** (100 Go et 125 000 appels de fonctions par mois ; au-delà, tous les sites du compte sont mis en pause) :
+
+- Appels : environ 3 600 par heure d'antenne, quel que soit le nombre d'auditeurs. Compter 25 heures de direct par mois au plus. C'est possible parce que l'état et la liste sont dans le cache partagé de Netlify (`durable`), purgé à chaque tranche. Ne pas descendre sous 10 secondes de `max-age` : Netlify ne partage plus, et chaque auditeur se met à appeler la fonction.
+- Bande passante : 58 Mo par auditeur et par heure de direct. Cent auditeurs pendant une heure font 5,8 Go.
 
 ## BARZ GEGNUS (/barz)
 

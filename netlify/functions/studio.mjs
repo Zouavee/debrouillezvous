@@ -5,15 +5,20 @@
      GET  /api/studio/liste                   les sons déjà sur la radio
      PUT  /api/studio/son/<id>/<n>            une tranche du fichier audio (4 Mo au plus)
      PUT  /api/studio/pochette/<id>           la cover (déjà réduite par la page)
-     POST /api/studio/publier                 { id, genre, titre, artiste, description, duree, taille, tranches, debut }
+     POST /api/studio/publier                 { id, genre, titre, artiste, description, duree, taille, tranches, debut, archive }
                                               genre « son » (la rotation) ou « emission » (date et heure précises, ISO)
+                                              archive : elle a déjà eu lieu, elle ne repasse pas à l'antenne
      POST /api/studio/retirer                 { id } : va dans la corbeille (30 jours), plus sur la radio
      POST /api/studio/remettre                { id } : sort de la corbeille, revient sur la radio
      /api/studio/barz/...                     BARZ GEGNUS (voir netlify/lib/barz.mjs)
+     /api/studio/clips/...                    les clips de Mercure B101 (voir netlify/lib/clips.mjs)
+     /api/studio/direct/...                   le direct de la régie (voir netlify/lib/direct.mjs)
    Les fichiers de la corbeille sont effacés pour de bon après 30 jours (à la consultation de la liste). */
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { stock, lireCatalogue, modifierCatalogue, json, publique, typeAudio, typeImage, texte, TRANCHE, TRANCHES_MAX, SON_MAX, POCHETTE_MAX, ID, CORBEILLE_JOURS } from '../lib/radio.mjs';
 import { studioBarz } from '../lib/barz.mjs';
+import { studioClips } from '../lib/clips.mjs';
+import { studioDirect } from '../lib/direct.mjs';
 
 export const config = {
   path: '/api/studio/*',
@@ -37,9 +42,9 @@ async function effacerFichiers(s, id) {
 }
 // une émission ne peut pas revenir sur un créneau déjà pris
 function creneauPris(liste, e) {
-  if (e.genre !== 'emission') return null;
+  if (e.genre !== 'emission' || e.archive) return null;
   const t = Date.parse(e.debut), fin = t + e.duree * 1000;
-  return liste.find((x) => x.genre === 'emission' && x.id !== e.id && Date.parse(x.debut) < fin && Date.parse(x.debut) + x.duree * 1000 > t) || null;
+  return liste.find((x) => x.genre === 'emission' && !x.archive && x.id !== e.id && Date.parse(x.debut) < fin && Date.parse(x.debut) + x.duree * 1000 > t) || null;
 }
 
 export default async (req) => {
@@ -56,6 +61,8 @@ export default async (req) => {
 
   try {
     if (action === 'barz') return await studioBarz(req, s, parts.slice(1));
+    if (action === 'clips') return await studioClips(req, s, parts.slice(1));
+    if (action === 'direct') return await studioDirect(req, s, parts.slice(1));
     if (req.method === 'POST' && action === 'entrer') return json({ ok: true });
 
     if (req.method === 'GET' && action === 'liste') {
@@ -115,6 +122,7 @@ export default async (req) => {
       const titre = texte(d.titre, 90);
       if (!titre) return json({ erreur: genre === 'emission' ? 'Il manque le nom de l\'émission.' : 'Il manque le titre.' }, 400);
       let debut;
+      const archive = genre === 'emission' && d.archive === true;
       if (genre === 'emission') {
         const t = Date.parse(d.debut);
         if (!Number.isFinite(t)) return json({ erreur: 'Date ou heure de l\'émission illisible.' }, 400);
@@ -123,7 +131,7 @@ export default async (req) => {
         // deux émissions ne peuvent pas se chevaucher
         const { liste } = await lireCatalogue(s);
         const fin = t + duree * 1000;
-        const prise = liste.find((e) => e.genre === 'emission' && e.id !== d.id && Date.parse(e.debut) < fin && Date.parse(e.debut) + e.duree * 1000 > t);
+        const prise = !archive && liste.find((e) => e.genre === 'emission' && !e.archive && e.id !== d.id && Date.parse(e.debut) < fin && Date.parse(e.debut) + e.duree * 1000 > t);
         if (prise) return json({ erreur: `Ce créneau est déjà pris par « ${prise.titre} ». Choisis une autre heure.` }, 409);
       }
       // toutes les tranches doivent être arrivées, et faire la taille annoncée
@@ -145,6 +153,7 @@ export default async (req) => {
         ajoute: new Date().toISOString()
       };
       if (debut) entree.debut = debut;
+      if (archive) entree.archive = true;
       await modifierCatalogue(s, (l) => l.filter((e) => e.id !== d.id).concat([entree]));
       return json({ ok: true, son: publique(entree) });
     }

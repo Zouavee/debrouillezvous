@@ -23,6 +23,7 @@
   /* ---------- Onglets du studio ---------- */
   var onglets = {
     radio: { tab: $('#tabRadio'), panneau: $('#ongletRadio'), nom: 'DBV Radio', note: $('#noteOnglet').textContent },
+    clips: { tab: $('#tabClips'), panneau: $('#ongletClips'), nom: 'Les clips', note: 'Colle un lien YouTube, le clip arrive sur le site. Range-les dans l\'ordre que tu veux.' },
     barz: { tab: $('#tabBarz'), panneau: $('#ongletBarz'), nom: 'BARZ GEGNUS', note: 'Tes paroles, expliquées passage par passage. Les renvois relient les phrases entre elles, d\'un son à l\'autre.' }
   };
   var index = [], indexCharge = false;
@@ -36,7 +37,8 @@
     $('#nomOnglet').textContent = onglets[nom].nom;
     $('#noteOnglet').textContent = onglets[nom].note;
     document.title = 'Studio | ' + onglets[nom].nom;
-    try { history.replaceState(null, '', nom === 'barz' ? '#barz' : location.pathname); } catch (e) {}
+    try { history.replaceState(null, '', nom === 'radio' ? location.pathname : '#' + nom); } catch (e) {}
+    document.dispatchEvent(new CustomEvent('studio:onglet', { detail: nom }));
     if (nom === 'barz' && !indexCharge) chargerIndex();
   }
   // flèches gauche et droite dans une rangée d'onglets
@@ -52,13 +54,14 @@
       activer(tabs[j]);
     });
   }
-  onglets.radio.tab.addEventListener('click', function () { montrerOnglet('radio'); });
-  onglets.barz.tab.addEventListener('click', function () { montrerOnglet('barz'); });
-  clavierOnglets($('.onglets'), function (b) { montrerOnglet(b === onglets.barz.tab ? 'barz' : 'radio'); });
+  function ongletDe(b) { return Object.keys(onglets).filter(function (k) { return onglets[k].tab === b; })[0]; }
+  Object.keys(onglets).forEach(function (k) { onglets[k].tab.addEventListener('click', function () { montrerOnglet(k); }); });
+  clavierOnglets($('.onglets'), function (b) { montrerOnglet(ongletDe(b)); });
 
   function auDemarrage() {
     indexCharge = false;
-    if (location.hash === '#barz') montrerOnglet('barz');
+    var voulu = location.hash.slice(1);
+    if (voulu !== 'radio' && onglets[voulu]) montrerOnglet(voulu);
     else if (!onglets.barz.panneau.hidden) chargerIndex();
   }
   document.addEventListener('studio:entre', auDemarrage);

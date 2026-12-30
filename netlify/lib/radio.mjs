@@ -23,10 +23,11 @@ export async function lireCatalogue(s, cle = 'catalogue') {
 
 // Écriture avec verrou optimiste : si deux envois se croisent, on relit et on recommence.
 // (Le stockage simulé de « netlify dev » ne donne pas d'étiquette : on écrit alors sans condition.)
-export async function modifierCatalogue(s, transformer, cle = 'catalogue') {
+// defaut : la liste de départ tant que la clé n'existe pas.
+export async function modifierCatalogue(s, transformer, cle = 'catalogue', defaut = []) {
   for (let essai = 0; essai < 6; essai++) {
     const { liste, etag, existe } = await lireCatalogue(s, cle);
-    const nouvelle = transformer(liste.slice());
+    const nouvelle = transformer((existe ? liste : defaut).slice());
     const condition = etag ? { onlyIfMatch: etag } : existe ? {} : { onlyIfNew: true };
     const res = await s.setJSON(cle, nouvelle, condition);
     if (res.modified) return nouvelle;
@@ -47,6 +48,7 @@ export function publique(e) {
     id: e.id,
     genre: e.genre === 'emission' ? 'emission' : 'son',
     debut: e.genre === 'emission' ? e.debut : undefined,
+    archive: e.archive ? true : undefined,
     titre: e.titre,
     artiste: e.artiste,
     description: e.description || '',

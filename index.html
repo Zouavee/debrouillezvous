@@ -40,7 +40,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="preload" href="assets/polices/pochoir-900.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/polices/mono-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/dbv.css?v=20261213033104">
+  <link rel="stylesheet" href="css/dbv.css?v=20261230174500">
   <script>document.documentElement.className = 'js';</script>
 </head>
 <body>
@@ -172,7 +172,7 @@
           <div><dt>Signes particuliers</dt><dd>lunettes de soudeur, lumière crue, aucune indulgence pour le CAC 40</dd></div>
           <div><dt>Statut</dt><dd><span class="statut">en liberté</span></dd></div>
         </dl>
-        <p class="dossier-note">Sujet sous surveillance. Le dossier tient en quatre pièces, le reste a été effacé.</p>
+        <p class="dossier-note" id="dossierNote">Sujet sous surveillance. Le dossier tient en quatre pièces, le reste a été effacé.</p>
         <p class="dossier-canaux">
           <a href="https://www.youtube.com/@Mercureb101" target="_blank" rel="noopener">YouTube</a>
           <a href="https://open.spotify.com/intl-fr/artist/71irxlqWGy5kqUa2pNU9rB" target="_blank" rel="noopener">Spotify</a>
@@ -218,7 +218,7 @@
             </button>
           </li>
         </ol>
-        <p class="pieces-compte" aria-hidden="true"><span id="pieceCourante">01</span> / 04</p>
+        <p class="pieces-compte" aria-hidden="true"><span id="pieceCourante">01</span> / <span id="piecesTotal">04</span></p>
       </div>
     </section>
 
@@ -448,7 +448,7 @@
       <div class="radio-canaux">
         <article class="radio-carte radio-unique" aria-label="DBV Radio, en direct">
           <p class="radio-carte-tete"><span class="radio-direct"><i aria-hidden="true"></i>en direct</span><span class="radio-carte-type" data-type="1"></span></p>
-          <div class="radio-visuel"><img data-image="1" alt="" hidden><span class="radio-visuel-vide" aria-hidden="true">DBV</span></div>
+          <div class="radio-visuel"><img data-image="1" alt="" hidden><span class="radio-visuel-vide" aria-hidden="true">DBV</span><span class="radio-lampe" aria-hidden="true"><b>À l'antenne</b></span></div>
           <div class="radio-carte-infos">
             <h3 class="radio-carte-titre" data-titre="1"></h3>
             <p class="radio-carte-sous" data-sous="1"></p>
@@ -555,12 +555,13 @@
 
 
   <script src="js/cosmos.js?v=20261213022737" defer></script>
-  <script src="js/site.js?v=20261213022737" defer></script>
+  <script src="js/site.js?v=20261230174500" defer></script>
   <script src="js/intrusion.js?v=20261213022737" defer></script>
   <script src="js/invasion.js?v=20261213022737" defer></script>
   <script src="js/jeu.js?v=20261213022737" defer></script>
   <script src="js/cerveau.js?v=20261213022737" defer></script>
   <script src="js/secrets.js?v=20261213022737" defer></script>
-  <script src="js/radio.js?v=20261213022737" defer></script>
+  <script src="js/direct.js?v=20261230174500" defer></script>
+  <script src="js/radio.js?v=20261230174500" defer></script>
 </body>
 </html>

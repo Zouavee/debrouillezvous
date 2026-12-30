@@ -59,7 +59,7 @@
   var ETATS = etats();
   var ancres = [];
   function mesurerAncres() {
-    ancres = sectionsCosmos.map(function (s) { return { y: haut(s), nom: s.getAttribute('data-cosmos') }; });
+    ancres = sectionsCosmos.filter(function (s) { return !s.hidden; }).map(function (s) { return { y: haut(s), nom: s.getAttribute('data-cosmos') }; });
     if (ancres.length) ancres[0].y = 0;
   }
   function haut(el) { var y = 0; while (el) { y += el.offsetTop; el = el.offsetParent; } return y; }
@@ -116,8 +116,55 @@
   if (piste) piste.addEventListener('scroll', function () {
     if (course) return;
     var n = Math.round(piste.scrollLeft / Math.max(1, piste.scrollWidth - piste.clientWidth) * (pieces.length - 1)) + 1;
-    compteur.textContent = '0' + n;
+    compteur.textContent = deux(n);
   }, { passive: true });
+
+  // Les clips se gèrent dans le studio (/studio/#clips). Ceux écrits dans index.html servent tant que la liste
+  // n'est pas arrivée, ou si le serveur ne répond pas.
+  var NOMBRES = ['', 'une pièce', 'deux pièces', 'trois pièces', 'quatre pièces', 'cinq pièces', 'six pièces', 'sept pièces', 'huit pièces', 'neuf pièces', 'dix pièces', 'onze pièces', 'douze pièces'];
+  function poserClips(clips) {
+    var avant = pieces.map(function (li) { return li.firstElementChild.getAttribute('data-video'); }).join();
+    var memes = avant === clips.map(function (c) { return c.id; }).join() && clips.every(function (c, i) { return $('.piece-nom', pieces[i]).textContent === c.titre; });
+    if (!memes) {
+      piste.textContent = '';
+      clips.forEach(function (c, i) {
+        var li = document.createElement('li'), b = document.createElement('button'), vis = document.createElement('span');
+        li.className = 'piece'; b.className = 'piece-btn'; b.type = 'button'; vis.className = 'piece-image';
+        b.setAttribute('data-video', c.id);
+        b.setAttribute('data-titre', 'Mercure B101, ' + c.titre + (c.info && !/^(clip|freestyle)$/i.test(c.info) ? ', ' + c.info : ''));
+        if (c.image) {
+          var img = document.createElement('img');
+          img.alt = ''; img.width = 1280; img.height = 720; img.loading = 'lazy'; img.decoding = 'async'; img.src = c.image;
+          vis.appendChild(img);
+        }
+        b.appendChild(vis);
+        [['piece-num', deux(i + 1)], ['piece-nom', c.titre], ['piece-info', (c.info || 'clip') + ', lire la pièce']].forEach(function (x) {
+          var s = document.createElement('span'); s.className = x[0]; s.textContent = x[1]; b.appendChild(s);
+        });
+        li.appendChild(b);
+        piste.appendChild(li);
+      });
+      pieces = $$('.piece', piste);
+    }
+    secPieces.hidden = !clips.length;
+    $('#piecesTotal').textContent = deux(clips.length);
+    compteur.textContent = '01';
+    $('#dossierNote').textContent = clips.length
+      ? 'Sujet sous surveillance. Le dossier tient en ' + (NOMBRES[clips.length] || clips.length + ' pièces') + ', le reste a été effacé.'
+      : 'Sujet sous surveillance. Le dossier est vide : tout a été effacé.';
+    // sur le mur d'enquête, l'affiche d'un clip retiré reste au mur mais ne le lance plus
+    $$('.obj[data-video]').forEach(function (b) {
+      var la = clips.some(function (c) { return c.id === b.getAttribute('data-video'); });
+      b.disabled = !la;
+      var lire = $('.lire', b);
+      if (lire) lire.hidden = !la;
+    });
+    if (demarre) mesurer();
+  }
+  if (piste && window.fetch) fetch('/api/clips', { cache: 'no-cache' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) { if (d && Array.isArray(d.clips)) poserClips(d.clips); })
+    .catch(function () {});
 
   /* ---------- HUD ---------- */
   var horloge = $('#horloge'), folio = $('#folio'), jauge = $('#jauge'), distance = $('#distance');
@@ -144,7 +191,7 @@
   var courante = null;
   function sectionCourante(y) {
     var milieu = y + window.innerHeight * 0.45, id = 'signal';
-    for (var i = 0; i < sectionsVues.length; i++) if (haut(sectionsVues[i]) <= milieu) id = sectionsVues[i].id;
+    for (var i = 0; i < sectionsVues.length; i++) if (!sectionsVues[i].hidden && haut(sectionsVues[i]) <= milieu) id = sectionsVues[i].id;
     if (id === courante) return;
     courante = id;
     folio.textContent = FOLIOS[id] || '015.0';
@@ -236,8 +283,9 @@
     DBV.son.reprendre();
     if (focusAvant && focusAvant.focus) focusAvant.focus();
   }
-  $$('[data-video]').forEach(function (b) {
-    b.addEventListener('click', function () { ouvrirLecteur(b.getAttribute('data-video'), b.getAttribute('data-titre') || 'transmission'); });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-video]');
+    if (b && !b.disabled) ouvrirLecteur(b.getAttribute('data-video'), b.getAttribute('data-titre') || 'transmission');
   });
   lecteurFermer.addEventListener('click', fermerLecteur);
   lecteur.addEventListener('click', function (e) { if (e.target === lecteur) fermerLecteur(); });

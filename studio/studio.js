@@ -151,7 +151,8 @@
     return t + (voulu - murParis(t)); // second passage pour les jours de changement d'heure
   }
   function deux(n) { return ('0' + n).slice(-2); }
-  var fmtJour = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' });
+  var fmtJourBrut = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' });
+  var fmtJour = { format: function (d) { return fmtJourBrut.format(d).replace(/ 1 /, ' 1er '); } };
   var fmtHeure = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   function quand(ms) { return fmtJour.format(new Date(ms)) + ' à ' + fmtHeure.format(new Date(ms)); }
   function debutChoisi() { return parisVersMs($('#date').value, $('#heure').value); }
@@ -281,12 +282,12 @@
       await avecReprise(function () {
         return api('publier', {
           method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ id: id, genre: genreEnvoi, debut: debut ? new Date(debut).toISOString() : undefined, titre: titre, artiste: $('#artiste').value.trim(), description: desc.value.trim(), duree: son.duree, taille: f.size, tranches: n })
+          body: JSON.stringify({ id: id, genre: genreEnvoi, debut: debut ? new Date(debut).toISOString() : undefined, archive: genreEnvoi === 'emission' && debut < Date.now(), titre: titre, artiste: $('#artiste').value.trim(), description: desc.value.trim(), duree: son.duree, taille: f.size, tranches: n })
         });
       });
       barre(1);
       etat(etatEnvoi, genreEnvoi === 'emission'
-        ? '« ' + titre + ' » est programmée le ' + quand(debut) + '.\nElle passera en direct sur DBV Radio, puis restera dans les archives.'
+        ? debut < Date.now() ? '« ' + titre + ' » est dans les archives de DBV Radio.' : '« ' + titre + ' » est programmée le ' + quand(debut) + '.\nElle passera en direct sur DBV Radio, puis restera dans les archives.'
         : '« ' + titre + ' » est sur DBV Radio.\nIl entre dans la rotation dès qu\'on recharge le site.', 'ok');
       viderFormulaire();
       chargerListe();
@@ -332,9 +333,9 @@
         li.appendChild(element('span', 'titre', s.titre));
         if (s.genre === 'emission') {
           var t0 = Date.parse(s.debut), t1 = t0 + s.duree * 1000;
-          var statut = maintenant < t0 ? 'à venir' : maintenant < t1 ? 'en direct maintenant' : 'dans les archives';
+          var statut = s.archive ? 'dans les archives' : maintenant < t0 ? 'à venir' : maintenant < t1 ? 'en direct maintenant' : 'dans les archives';
           var ligne = element('span', 'infos', 'émission, ' + quand(t0) + ', ' + minutes(s.duree) + (s.artiste ? ', avec ' + s.artiste : '') + ', ');
-          ligne.appendChild(element('span', 'statut' + (maintenant >= t1 ? ' passee' : ''), statut));
+          ligne.appendChild(element('span', 'statut' + (s.archive || maintenant >= t1 ? ' passee' : ''), statut));
           li.appendChild(ligne);
         } else {
           li.appendChild(element('span', 'infos', [s.artiste, minutes(s.duree), date ? 'ajouté le ' + date : ''].filter(Boolean).join(', ')));
